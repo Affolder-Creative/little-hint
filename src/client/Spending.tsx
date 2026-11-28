@@ -1398,48 +1398,64 @@ export function SpendingPage() {
         <>
           <section className="spending-overview" aria-label="Spending totals">
             <div className="spending-numbers">
+              <p className="sr-only">
+                Recorded spending plus outstanding planning estimates equals the
+                estimated total. Missing amounts are excluded.
+              </p>
               <div>
                 <span>
                   {shared ? "Recorded spending together" : "Recorded spending"}
                 </span>
                 <strong>{totalLabel(totals)}</strong>
-                {totals.missingActual > 0 && (
-                  <p className="spending-completeness">
-                    {totals.missingActual}{" "}
-                    {totals.missingActual === 1
-                      ? "entry needs"
-                      : "entries need"}{" "}
-                    an amount.{" "}
-                    <button
-                      className="text-button"
-                      onClick={() => review("actual")}
-                    >
-                      Review
-                    </button>
-                  </p>
-                )}
+                <div className="spending-number-details">
+                  {totals.missingActual > 0 && (
+                    <p className="spending-completeness">
+                      {totals.missingActual}{" "}
+                      {totals.missingActual === 1
+                        ? "entry needs"
+                        : "entries need"}{" "}
+                      an amount.{" "}
+                      <button
+                        className="text-button"
+                        onClick={() => review("actual")}
+                      >
+                        Review
+                      </button>
+                    </p>
+                  )}
+                </div>
               </div>
+              <span className="spending-operator" aria-hidden="true">
+                +
+              </span>
               <div>
                 <span>Still planning</span>
                 <strong>{totalLabel(totals, true)}</strong>
-                {totals.usesRangeMaximum && (
-                  <small>Price ranges use the upper price.</small>
-                )}
-                <small>Estimated</small>
-                {totals.missingPlanned > 0 && (
-                  <p className="spending-completeness">
-                    {totals.missingPlanned}{" "}
-                    {totals.missingPlanned === 1 ? "plan needs" : "plans need"}{" "}
-                    an estimate.{" "}
-                    <button
-                      className="text-button"
-                      onClick={() => review("planned")}
-                    >
-                      Review
-                    </button>
-                  </p>
-                )}
+                <div className="spending-number-details">
+                  {totals.usesRangeMaximum && (
+                    <small>Price ranges use the upper price.</small>
+                  )}
+                  <small>Estimated</small>
+                  {totals.missingPlanned > 0 && (
+                    <p className="spending-completeness">
+                      {totals.missingPlanned}{" "}
+                      {totals.missingPlanned === 1
+                        ? "plan needs"
+                        : "plans need"}{" "}
+                      an estimate.{" "}
+                      <button
+                        className="text-button"
+                        onClick={() => review("planned")}
+                      >
+                        Review
+                      </button>
+                    </p>
+                  )}
+                </div>
               </div>
+              <span className="spending-operator" aria-hidden="true">
+                =
+              </span>
               <div className="spending-total">
                 <span>Total</span>
                 <strong>
@@ -1447,14 +1463,16 @@ export function SpendingPage() {
                     ? "Not estimated"
                     : dollars(totals.spent + totals.planned)}
                 </strong>
-                <small>Estimated</small>
-                {totals.missing > 0 && (
-                  <p className="spending-completeness">
-                    Incomplete: {totals.missing}{" "}
-                    {totals.missing === 1 ? "entry needs" : "entries need"} an
-                    amount or estimate.
-                  </p>
-                )}
+                <div className="spending-number-details">
+                  <small>Estimated</small>
+                  {totals.missing > 0 && (
+                    <p className="spending-completeness">
+                      Incomplete: {totals.missing}{" "}
+                      {totals.missing === 1 ? "entry needs" : "entries need"} an
+                      amount or estimate.
+                    </p>
+                  )}
+                </div>
               </div>
             </div>
             <section className="spending-budget">

@@ -414,3 +414,18 @@
   justify-content: flex-start;
   padding-inline-start: 0;
 }
+
+/* Keep each phone card's facts together instead of aligning adjacent prices. */
+@media (max-width: 650px) {
+  .gift-grid-large-photos .gift-card .gift-title {
+    margin-bottom: 0;
+  }
+  .gift-grid-large-photos .gift-context {
+    width: 100%;
+    margin-bottom: 0;
+  }
+  .gift-grid-large-photos .gift-card-content > .gift-meta {
+    margin-top: 0;
+    padding-top: 0;
+  }
+}

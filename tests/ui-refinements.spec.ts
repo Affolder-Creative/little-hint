@@ -1396,6 +1396,32 @@ for (const layout of ["compact", "large-photos"] as const) {
       const card = page.locator(".gift-card").filter({ hasText: gift.title });
       await expect(card).toBeVisible();
       await expect(card).not.toContainText("Not on a wish list");
+      if (layout === "large-photos" && width <= 650) {
+        const gaps = await card.evaluate((el) => {
+          const title = el
+            .querySelector(".gift-title")!
+            .getBoundingClientRect();
+          const context = el
+            .querySelector(".gift-context")!
+            .getBoundingClientRect();
+          const price = el.querySelector(".gift-meta")!.getBoundingClientRect();
+          const help = el
+            .querySelector(".info-help-trigger")!
+            .getBoundingClientRect();
+          return {
+            above: context.top - title.bottom,
+            below: price.top - context.bottom,
+            target: help.height,
+            titleClearance: help.top - title.bottom,
+            priceClearance: price.top - help.bottom,
+          };
+        });
+        expect(gaps.above).toBeCloseTo(0);
+        expect(gaps.below).toBeCloseTo(0);
+        expect(gaps.target).toBeGreaterThanOrEqual(44);
+        expect(gaps.titleClearance).toBeGreaterThanOrEqual(0);
+        expect(gaps.priceClearance).toBeGreaterThanOrEqual(0);
+      }
       const overlaps = await page
         .locator(".gift-context-card .gift-context-line")
         .evaluateAll((rows) =>

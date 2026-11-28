@@ -180,7 +180,11 @@ export function Buying() {
       <Header
         title="Your gift plans"
         description="Keep track of gifts you’re buying and helping pay for."
-      />
+      >
+        <Link className="button secondary" to="/buying/shared">
+          Manage recipient sharing
+        </Link>
+      </Header>
       <GiftPlanDetail />
       <SpendingSummary />
       {allCount > 0 && (
@@ -821,7 +825,12 @@ export function Buying() {
                         r.cancellation?.reason === "system"
                       ? "Cancelled automatically"
                       : "Cancelled"}{" "}
-                  · first reserved {new Date(r.createdAt).toLocaleDateString()}
+                  · first reserved by {world.me.name} on{" "}
+                  {new Date(r.createdAt).toLocaleDateString("en-US", {
+                    month: "2-digit",
+                    day: "2-digit",
+                    year: "numeric",
+                  })}
                 </p>
               </div>
             </div>
@@ -845,11 +854,6 @@ export function Buying() {
           </button>
         )}
       </details>
-      <p>
-        <Link className="text-button" to="/buying/shared">
-          Shared with recipients
-        </Link>
-      </p>
       <ContributionOfferHistory />
       {history.isPending && <p role="status">Loading contributions…</p>}
       {history.error && (

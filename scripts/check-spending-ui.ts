@@ -168,6 +168,12 @@ try {
   ).toBeVisible();
   await expect(page.locator(".spending-numbers")).toContainText("$85");
   await expect(page.locator(".spending-total strong")).toHaveText("$85");
+  const summaryWidth = (await page.locator(".spending-overview").boundingBox())!
+    .width;
+  for (const operator of await page.locator(".spending-operator").all()) {
+    if (summaryWidth >= 760) await expect(operator).toBeVisible();
+    else await expect(operator).toBeHidden();
+  }
   await expect(page.locator(".spending-total small")).toHaveText("Estimated");
   for (const badge of await page.locator(".spending-row-status").all())
     expect((await badge.innerText()).trim()).not.toMatch(/^·/);

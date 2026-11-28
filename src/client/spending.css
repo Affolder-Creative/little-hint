@@ -543,3 +543,38 @@ dialog[data-compact="true"] .spending-dialog-form > .form-content {
     grid-column: 1 / -1;
   }
 }
+
+.spending-overview {
+  container-type: inline-size;
+}
+.spending-operator {
+  display: none;
+}
+.spending-number-details {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+@container (min-width: 760px) {
+  .spending-numbers {
+    grid-template-columns: minmax(0, 1fr) 24px minmax(0, 1fr) 24px minmax(
+        0,
+        1fr
+      );
+    gap: 8px 16px;
+  }
+  .spending-numbers > div {
+    display: grid;
+    grid-template-rows: subgrid;
+    grid-row: 1 / span 3;
+    align-items: start;
+  }
+  .spending-operator {
+    display: block;
+    grid-row: 2;
+    align-self: center;
+    color: var(--muted);
+    font-size: 24px;
+    text-align: center;
+  }
+}

@@ -89,12 +89,10 @@ export function ListIndex() {
         <Link to="/capture" className="button secondary">
           Capture a product
         </Link>
-      </Header>
-      <p>
-        <Link to="/lists/received" className="text-button">
-          Gifts received <ArrowRight size={16} aria-hidden="true" />
+        <Link to="/lists/received" className="button secondary">
+          People to thank <ArrowRight size={16} aria-hidden="true" />
         </Link>
-      </p>
+      </Header>
       <WishlistDrafts />
       <ImportDrafts />
       <div className="tabs" role="group" aria-label="List status">

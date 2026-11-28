@@ -55,6 +55,8 @@ for (const width of [320, 768, 1440]) {
         try {
           if (path === "world")
             return route.fulfill({ json: world(f.state, viewer) });
+          if (path === "items" && query.publicationState === "draft")
+            return route.fulfill({ json: { rows: [], total: 0 } });
           if (path === "buying/giving")
             return route.fulfill({
               json: givingContext(f.state, viewer, query),
@@ -94,6 +96,19 @@ for (const width of [320, 768, 1440]) {
       const errors: string[] = [];
       page.on("pageerror", (error) => errors.push(error.message));
       await page.goto("/buying");
+      const sharingLink = page.getByRole("link", {
+        name: "Manage recipient sharing",
+        exact: true,
+      });
+      await expect(sharingLink).toBeVisible();
+      await page.screenshot({
+        path: info.outputPath(`buying-header-${width}-${theme}.png`),
+      });
+      await sharingLink.click();
+      await expect(
+        page.getByRole("heading", { name: "Manage recipient sharing" }),
+      ).toBeVisible();
+      await page.getByRole("link", { name: "Back to Buying" }).click();
       await page.getByRole("button", { name: /^Purchased \(/ }).click();
       const row = page
         .locator(".buying-row")
@@ -140,7 +155,21 @@ for (const width of [320, 768, 1440]) {
       ]);
       expect(receivedGifts(f.state, f.actors[2]).rows).toEqual([]);
       viewer = recipient;
-      await page.goto("/lists/received");
+      await page.goto("/lists");
+      await expect(
+        page.getByRole("link", { name: "People to thank", exact: true }),
+      ).toBeVisible();
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      ).toBe(true);
+      await page.screenshot({
+        path: info.outputPath(`lists-header-${width}-${theme}.png`),
+      });
+      await page
+        .getByRole("link", { name: "People to thank", exact: true })
+        .click();
       await expect(
         page.getByRole("heading", { name: "People to thank" }),
       ).toBeVisible();

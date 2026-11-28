@@ -43,4 +43,10 @@ Cards keep privacy in a fixed right-hand column with wrapping source text. Large
 
 ## Gift history and wish reuse refinement
 
-Home uses a compact View your people gap on phones. Source-free idea privacy icons align with item text while retaining 44px targets. Wish-list filters combine with People and retain navigation state. Gifts received is reachable from My lists; Shared with recipients is reachable from Buying independently of Spending.
+Home uses a compact View your people gap on phones. Source-free idea privacy icons align with item text while retaining 44px targets. Wish-list filters combine with People and retain navigation state. People to thank is an outlined action in the My lists header. Manage recipient sharing is an outlined action in the Buying header, independently of Spending. List actions use People to thank from this list.
+
+## Card and giving polish
+
+Large photos at 650px and below keeps title, source/privacy and price together with zero extra margins or metadata padding. The existing 44px privacy target retains its own space; adjacent prices can sit at different heights. Mark as given uses GiftArrowRight at 20px, while GiftCheck remains available in the local icon library and arrival keeps PackageCheck. Cancelled rows add the original buyer name using the buyer-only history context and retain known cancellation attribution and honest legacy fallbacks.
+
+Verification covers light/dark card layouts, phone/tablet/desktop navigation, recipient sharing privacy and cancellation history. No new palette, type scale, routing or data migration.

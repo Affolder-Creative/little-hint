@@ -2940,7 +2940,13 @@ test("consistent image frames preserve mixed grids, real photos, and reading ord
           const r = el.getBoundingClientRect();
           const content = el.lastElementChild!.getBoundingClientRect();
           const media = el.firstElementChild!.getBoundingClientRect();
+          const meta = el.querySelector(".gift-meta")!;
+          const previous = meta.previousElementSibling!;
           return {
+            extraPriceGap:
+              meta.getBoundingClientRect().top -
+              previous.getBoundingClientRect().bottom -
+              parseFloat(getComputedStyle(previous).marginBottom),
             x: r.x,
             y: r.y,
             bottom: r.bottom,
@@ -2965,7 +2971,9 @@ test("consistent image frames preserve mixed grids, real photos, and reading ord
         for (const other of row) {
           expect(other.mediaHeight).toBeCloseTo(bounds[i].mediaHeight, 0);
           expect(other.contentTop).toBeCloseTo(bounds[i].contentTop, 0);
-          expect(other.priceTop).toBeCloseTo(bounds[i].priceTop, 0);
+          if (width > 650)
+            expect(other.priceTop).toBeCloseTo(bounds[i].priceTop, 0);
+          else expect(other.extraPriceGap).toBeCloseTo(0, 0);
           expect(other.bottom).toBeCloseTo(bounds[i].bottom, 0);
         }
         if (!enlarged)
@@ -3810,7 +3818,7 @@ for (const width of [320, 360, 389, 390, 650, 900, 1440]) {
       ).toBeVisible();
       await expect(
         page.getByRole("link", {
-          name: "Gifts received from this list",
+          name: "People to thank from this list",
           exact: true,
         }),
       ).toBeVisible();
@@ -4045,6 +4053,9 @@ for (const width of [1440, 390]) {
     await expect(
       page.getByText("Cancelled gift", { exact: true }),
     ).toBeVisible();
+    await expect(
+      page.locator(".reservation-row").filter({ hasText: "Cancelled gift" }),
+    ).toContainText(`first reserved by ${actor.name} on`);
     await page.screenshot({
       path: testInfo.outputPath(`buying-needs-${width}.png`),
       fullPage: true,
@@ -5253,10 +5264,19 @@ test("failed form submissions focus the recovery message and retain edits", asyn
 test("confirmation Cancel preserves the list and returns focus to its actions", async ({
   page,
 }) => {
-  const { state } = await preview(page);
+  const { state, actor } = await preview(page);
+  const owner = state.people.find((person) => person.userId === actor.id)!;
+  const list = command(state, actor, "lists.create", {
+    name: "Cancel trash confirmation",
+    ownerIds: [owner.id],
+    groupIds: [],
+    mode: "surprise",
+  }) as List;
   const before = state.lists.length;
   await page.goto("/lists");
-  const row = page.locator(".managed-list-row").first();
+  const row = page.locator(".managed-list-row").filter({
+    has: page.locator(`a[href="/lists/${list.id}"]`),
+  });
   const actions = row.locator("summary");
   await actions.click();
   await row.getByRole("button", { name: "Move to Trash", exact: true }).click();
