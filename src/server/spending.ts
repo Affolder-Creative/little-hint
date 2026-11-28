@@ -572,6 +572,7 @@ export function spendingView(s: State, a: Actor): SpendingView {
     : [];
   const records = allowed.map((r) => ({
     ...r,
+    givenQuantity: r.ownerId === a.id ? r.givenQuantity : undefined,
     inHandQuantity:
       r.ownerId === a.id
         ? r.reservationId
@@ -887,7 +888,9 @@ export function spendingCommand(
   if (action === "spending.purchase") {
     const p = z
       .object({
-        expectedListMode: z.enum(["surprise", "transparent"]).optional(),
+        expectedListMode: z
+          .enum(["surprise", "transparent", "after-giving"])
+          .optional(),
         reservationId: id.optional(),
         itemId: id.optional(),
         itemRevision: z.number().int().optional(),

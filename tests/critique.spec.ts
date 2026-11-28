@@ -3805,6 +3805,15 @@ for (const width of [320, 360, 389, 390, 650, 900, 1440]) {
         await expect(menu.locator(".entry-actions-label")).toBeVisible();
       }
       await menu.click();
+      await expect(
+        page.getByRole("button", { name: "Copy or move wishes", exact: true }),
+      ).toBeVisible();
+      await expect(
+        page.getByRole("link", {
+          name: "Gifts received from this list",
+          exact: true,
+        }),
+      ).toBeVisible();
       await page
         .getByRole("button", { name: "Edit list", exact: true })
         .click();
@@ -6970,5 +6979,101 @@ for (const width of [393, 1440]) {
     await expect(page.getByRole("dialog")).toContainText("Manual total");
     await page.getByRole("button", { name: "Cancel", exact: true }).click();
     expect(r.poolCostSource).toBe("recorded-spending");
+  });
+}
+
+for (const width of [393, 1440]) {
+  test(`wish-list filters restore navigation and clear at ${width}px`, async ({
+    page,
+  }) => {
+    const { state, actor } = await preview(page);
+    state.reservations = [];
+    if (width === 1440)
+      await page.route("**/api/v1/world", (route) =>
+        route.fulfill({
+          json: {
+            ...world(state, actor, true, true),
+            environment: "development",
+          },
+        }),
+      );
+    const wish = world(state, actor).items.find(
+      (item) => item.listId && !item.isRecipient && !item.archived,
+    )!;
+    const list = state.lists.find((entry) => entry.id === wish.listId)!;
+    const expected = world(state, actor).items.filter(
+      (item) => item.listId === list.id && !item.archived,
+    ).length;
+    await page.setViewportSize({ width, height: 852 });
+    await page.goto("/");
+    const browse = page.getByRole("button", { name: /^Sort & filter/ });
+    await browse.click();
+    await page
+      .getByRole("combobox", { name: "Wish lists", exact: true })
+      .fill(list.name);
+    await page.getByRole("option", { name: new RegExp(list.name) }).click();
+    await page.getByRole("button", { name: "Done", exact: true }).click();
+    await expect(page.locator(".gift-card")).toHaveCount(expected);
+    await page.getByRole("link", { name: "View your people" }).click();
+    await page.goBack();
+    await expect(page.locator(".gift-card")).toHaveCount(expected);
+    await page.reload();
+    await browse.click();
+    await expect(
+      page
+        .locator(".wish-list-filter")
+        .getByRole("button", { name: new RegExp(`Remove ${list.name}`) }),
+    ).toBeVisible();
+    await page
+      .getByRole("button", { name: "Clear filters", exact: true })
+      .last()
+      .click();
+    await expect(page.locator(".wish-list-filter .purchase-chip")).toHaveCount(
+      0,
+    );
+    await page.getByRole("button", { name: "Done", exact: true }).click();
+    await expect(page.locator(".gift-card")).not.toHaveCount(expected);
+  });
+
+  test(`event participant popover opens and closes by keyboard at ${width}px`, async ({
+    page,
+  }, testInfo) => {
+    const { state, actor } = await preview(page);
+    const group = state.groups.find((entry) => entry.ownerId === actor.id)!;
+    const participants = state.people.filter(
+      (person) => person.userId && group.memberIds.includes(person.userId),
+    );
+    command(state, actor, "group-events.create", {
+      name: "Participant preview event",
+      groupId: group.id,
+      participantIds: participants.map((person) => person.id),
+      mode: "surprise",
+    });
+    await page.setViewportSize({ width, height: 852 });
+    await page.goto("/lists");
+    const trigger = page.getByRole("button", {
+      name: /participants in participant preview event/i,
+    });
+    await trigger.scrollIntoViewIfNeeded();
+    await trigger.focus();
+    await page.keyboard.press("Enter");
+    const popover = page.getByRole("dialog", {
+      name: /participants in participant preview event/i,
+    });
+    await expect(popover).toBeVisible();
+    for (const person of participants)
+      await expect(
+        popover.getByRole("listitem").filter({ hasText: person.name }),
+      ).toBeVisible();
+    const bounds = (await popover.boundingBox())!;
+    expect(bounds.x).toBeGreaterThanOrEqual(0);
+    expect(bounds.x + bounds.width).toBeLessThanOrEqual(width);
+    await page.screenshot({
+      path: testInfo.outputPath(`participants-${width}.png`),
+      fullPage: true,
+    });
+    await page.keyboard.press("Escape");
+    await expect(popover).not.toBeVisible();
+    await expect(trigger).toBeFocused();
   });
 }

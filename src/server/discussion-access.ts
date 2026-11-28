@@ -20,7 +20,7 @@ export function discussionProtection(s: State, item: Item, giverId?: string) {
     protectedRecipientIds:
       giverId ||
       (item.listId
-        ? mode(s, item) === "surprise"
+        ? mode(s, item) !== "transparent"
         : item.visibility !== "visible")
         ? [...item.recipientIds]
         : [],
@@ -28,7 +28,7 @@ export function discussionProtection(s: State, item: Item, giverId?: string) {
     excludeRecipients:
       !!giverId ||
       (item.listId
-        ? mode(s, item) === "surprise"
+        ? mode(s, item) !== "transparent"
         : item.visibility !== "visible"),
   };
 }

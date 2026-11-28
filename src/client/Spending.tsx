@@ -1440,6 +1440,22 @@ export function SpendingPage() {
                   </p>
                 )}
               </div>
+              <div className="spending-total">
+                <span>Total</span>
+                <strong>
+                  {!totals.knownActual && !totals.knownPlanned && totals.missing
+                    ? "Not estimated"
+                    : dollars(totals.spent + totals.planned)}
+                </strong>
+                <small>Estimated</small>
+                {totals.missing > 0 && (
+                  <p className="spending-completeness">
+                    Incomplete: {totals.missing}{" "}
+                    {totals.missing === 1 ? "entry needs" : "entries need"} an
+                    amount or estimate.
+                  </p>
+                )}
+              </div>
             </div>
             <section className="spending-budget">
               <h2>Budget{budget ? " " + dollars(budget.amountCents) : ""}</h2>

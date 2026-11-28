@@ -1,3 +1,4 @@
+import { receivedGifts, sharedGifts, givingContext } from "./giving";
 import { registerAdminGiftProtection } from "./admin-gift-protection";
 import { contributionOfferHistory } from "./buying-history";
 import { accountFingerprint } from "./closed-accounts";
@@ -581,6 +582,8 @@ export async function makeApp(options: { browserTest?: boolean } = {}) {
     "lists/update": "lists.update",
     items: "items.create",
     "items/update": "items.update",
+    "items/reuse": "items.reuse",
+    "items/reuse-options": "items.reuse-options",
     "items/publish": "items.publish",
     "privacy/review": "privacy.review",
     "reservations/review": "reservations.review",
@@ -589,6 +592,10 @@ export async function makeApp(options: { browserTest?: boolean } = {}) {
     reservations: "reservations.create",
     "reservations/update": "reservations.update",
     "buying/arrival": "buying.arrival",
+    "buying/given": "buying.given",
+    "received-gifts/update": "received-gifts.update",
+    "received-gifts/hide": "received-gifts.hide",
+    "contributions/credit": "contributions.credit",
     "contribution-offers": "contribution-offers.create",
     "contribution-offers/update": "contribution-offers.update",
     contributions: "contributions.create",
@@ -615,6 +622,15 @@ export async function makeApp(options: { browserTest?: boolean } = {}) {
     "imports/discard": "imports.discard",
     "imports/retry": "imports.retry",
   };
+  app.get("/api/v1/buying/giving", async (req) =>
+    givingContext(await readState(), await actor(req), req.query),
+  );
+  app.get("/api/v1/received-gifts", async (req) =>
+    receivedGifts(await readState(), await actor(req), req.query),
+  );
+  app.get("/api/v1/received-gifts/shared", async (req) =>
+    sharedGifts(await readState(), await actor(req)),
+  );
   app.get("/api/v1/trash", async (req) =>
     trash(await readState(), await actor(req)),
   );

@@ -22,6 +22,7 @@ export function standaloneBuying(s: State, a: Actor): World["buying"] {
       purchased: r.quantity,
       former: false,
       inHandQuantity: r.inHandQuantity,
+      givenQuantity: r.givenQuantity,
       standalonePurchase: r,
     }));
 }

@@ -1,3 +1,4 @@
+import { PersonalOccasionField } from "./PersonalOccasionField";
 import { formatPrice, isPriceRange, priceTotal } from "../shared/price";
 import { productItems } from "../shared/item-groups";
 import { SpendingAllocations, defaultAllocations } from "./SpendingAllocations";
@@ -42,6 +43,7 @@ export function PurchaseForm({
     queryFn: () => api<SpendingView>("spending"),
     enabled: world.spendingAvailable !== false,
   });
+  const [savingOccasion, setSavingOccasion] = useState(false);
   const [selectedItem, setSelectedItem] = useState<GiftView>();
   const [selectedReservation, setSelectedReservation] =
     useState<PurchaseReservation>();
@@ -276,7 +278,7 @@ export function PurchaseForm({
       )}
       dirty={selectionDirty || undefined}
       submit="Save purchase"
-      disabled={modeReview.blocked}
+      disabled={modeReview.blocked || savingOccasion}
       cancel={() => dismiss?.()}
       onSubmit={async () => {
         if (!recipientIds.length)
@@ -528,23 +530,12 @@ export function PurchaseForm({
         <summary>
           Occasion details, optional{occasionId || eventId ? " · Selected" : ""}
         </summary>
-        <Field
-          label="Personal occasion"
-          hint="Organize your gift history, such as a birthday."
-        >
-          <select
-            name="occasion"
-            value={occasionId}
-            onChange={(e) => setOccasion(e.target.value)}
-          >
-            <option value="">No personal occasion</option>
-            {data.occasions.map((o) => (
-              <option key={o.id} value={o.id}>
-                {o.name}
-              </option>
-            ))}
-          </select>
-        </Field>
+        <PersonalOccasionField
+          occasions={data.occasions}
+          value={occasionId}
+          onChange={setOccasion}
+          onPendingChange={setSavingOccasion}
+        />
         {allocations.some((v) => v.listId) ? (
           allocationEvents.length > 0 && (
             <p className="purchase-hint">

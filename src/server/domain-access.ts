@@ -232,6 +232,8 @@ export function reconcileAccess(s: State) {
       !itemSharedWith(s, { id: r.buyerId, email: "", name: "" }, i)
     ) {
       r.quantity = r.purchased;
+      if (!r.quantity)
+        r.cancellation = { reason: "access", at: new Date().toISOString() };
       r.former = true;
       touch(r);
       emitActivity(s, "access", [r.buyerId], { action: "access-lost" });

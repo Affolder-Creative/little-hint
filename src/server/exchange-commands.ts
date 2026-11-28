@@ -73,6 +73,7 @@ export function exchangeCommand(
       }
       const p = z
         .object({
+          revealGivenGivers: z.boolean().default(false),
           spendingGuidelineCents: spendingGuideline.optional(),
           name: text,
           groupId: id,
@@ -209,7 +210,7 @@ export function exchangeCommand(
               (l) =>
                 !l.deletedAt &&
                 !listIsArchived(l) &&
-                l.mode === "surprise" &&
+                l.mode !== "transparent" &&
                 l.ownerIds.includes(p) &&
                 l.groupIds.includes(e.groupId),
             ),

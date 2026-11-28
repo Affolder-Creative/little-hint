@@ -40,7 +40,7 @@ export function resolveShoppingContext(
         (!p.exchangeRecipientId ||
           c.exchangeRecipientId === p.exchangeRecipientId),
     );
-    if (p.ordinary || mode(s, item) !== "surprise" || matches.length !== 1)
+    if (p.ordinary || mode(s, item) === "transparent" || matches.length !== 1)
       fail(
         409,
         "This exchange choice is unavailable. Choose who this gift is for again in Buying for.",

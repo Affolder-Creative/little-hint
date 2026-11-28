@@ -1,3 +1,5 @@
+import { reuseWishes, wishReuseOptions } from "./wish-reuse";
+import { givingActions, givingCommand } from "./giving";
 import { assertRemovalAllowed, protection } from "./purchase-protection";
 import { reconcileSharedCosts } from "./shared-cost";
 import { canOffer, giftOffers, reconcileOffers } from "./contribution-offers";
@@ -196,7 +198,7 @@ const eventInput = z.object({
   name: text,
   description: z.string().max(2000).default(""),
   participantIds: ids,
-  mode: z.enum(["surprise", "transparent"]),
+  mode: z.enum(["surprise", "transparent", "after-giving"]),
 });
 
 function managedEventGroup(s: State, a: Actor, groupId: string): Group {
@@ -333,6 +335,8 @@ export function giftSummary(s: State, a: Actor, listId: string): GiftSummary {
         !l.deletedAt &&
         l.ownerIds.some((p) => controls(s, a, p)),
     ) ?? fail(404, "List not found.");
+  if (list.mode === "after-giving")
+    fail(409, "This list shares only given gift names and giver names.");
   if (!dateHasElapsed(list.revealAfter, list.timeZone))
     fail(409, "Gift details are not available before this list's reveal date.");
   return {
@@ -478,7 +482,7 @@ export function giftView(s: State, a: Actor, i: Item): GiftView {
         : {}),
     }));
   }
-  if (own && canShop(s, a, i) && view.mode === "surprise") {
+  if (own && canShop(s, a, i) && view.mode !== "transparent") {
     const reservations = s.reservations.filter(
       (r) => r.itemId === i.id && r.quantity > 0,
     );
@@ -621,7 +625,7 @@ export function noticeAllowed(s: State, n: Notice): boolean {
     if (!i || !itemVisible(s, a, i)) return false;
     if (
       recipient(s, a, i) &&
-      (mode(s, i) === "surprise" ||
+      (mode(s, i) !== "transparent" ||
         !preferences(s, a).recipientUpdates ||
         n.event === "discussion" ||
         n.event === "contribution")
@@ -1276,10 +1280,34 @@ export function command(
   action: string,
   raw: unknown,
 ): unknown {
+  const activeReservations =
+    commandDepth === 0
+      ? new Set(s.reservations.filter((r) => r.quantity > 0).map((r) => r.id))
+      : undefined;
   commandDepth++;
   try {
     const result = executeCommand(s, a, action, raw);
-    if (commandDepth === 1) reconcileSharedCosts(s);
+    if (commandDepth === 1) {
+      reconcileSharedCosts(s);
+      for (const reservation of s.reservations) {
+        if (
+          activeReservations?.has(reservation.id) &&
+          reservation.quantity === 0
+        ) {
+          reservation.cancellation = {
+            actorId: s.people.some((person) => person.userId === a.id)
+              ? a.id
+              : undefined,
+            reason: action.startsWith("admin.")
+              ? "admin"
+              : reservation.buyerId === a.id
+                ? "buyer"
+                : "access",
+            at: new Date().toISOString(),
+          };
+        }
+      }
+    }
     return result;
   } finally {
     commandDepth--;
@@ -1420,7 +1448,10 @@ function commandCore(
   if (action.startsWith("co-management."))
     return coManagementCommand(s, a, action, raw);
   if (action.startsWith("friends.")) return friendCommand(s, a, action, raw);
+  if (action === "items.reuse") return reuseWishes(s, a, raw);
+  if (action === "items.reuse-options") return wishReuseOptions(s, a, raw);
   if (listActions.includes(action)) return listCommand(s, a, action, raw);
+  if (givingActions.includes(action)) return givingCommand(s, a, action, raw);
   if (buyingActions.includes(action)) return buyingCommand(s, a, action, raw);
   if (exchangeActions.includes(action))
     return exchangeCommand(s, a, action, raw);
@@ -1634,6 +1665,8 @@ function commandCore(
       return { ok: true };
     }
     case "group-events.create": {
+      if (b.mode === "after-giving" && b.revealAfter)
+        fail(400, "Reveal after giving cannot use a scheduled gift summary.");
       const p = eventInput
         .extend({ groupId: id, participantIds: ids.min(1) })
         .parse(b);

@@ -243,6 +243,23 @@ export function acceptFriend(s: State, a: Actor, inv: Invitation) {
     ];
     touch(i);
   }
+  for (const gift of s.receivedGifts ?? []) {
+    if (!gift.recipientIds.includes(old)) continue;
+    gift.recipientIds = [
+      ...new Set(gift.recipientIds.map((id) => (id === old ? person.id : id))),
+    ];
+    // Connecting an account does not opt the buyer into sharing a past gift.
+    touch(gift);
+  }
+  for (const r of s.reservations) {
+    if (!r.sourceRecipientIds?.includes(old)) continue;
+    r.sourceRecipientIds = [
+      ...new Set(
+        r.sourceRecipientIds.map((id) => (id === old ? person.id : id)),
+      ),
+    ];
+    touch(r);
+  }
   for (const c of s.comments.filter((c) =>
     c.protectedRecipientIds?.includes(old),
   )) {

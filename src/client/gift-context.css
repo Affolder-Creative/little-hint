@@ -403,3 +403,14 @@
     justify-content: center;
   }
 }
+
+/* Source-free ideas align their privacy help with the surrounding content. */
+.gift-card .gift-context-line:not(:has(> .gift-source-list)) > .info-help {
+  margin-left: 0;
+}
+.gift-card
+  .gift-context-line:not(:has(> .gift-source-list))
+  .info-help-trigger {
+  justify-content: flex-start;
+  padding-inline-start: 0;
+}

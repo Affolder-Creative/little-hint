@@ -5637,3 +5637,17 @@ a.button:is(:hover, :focus, :active),
 .event-list-picker-results .person-list-link > svg {
   color: var(--muted);
 }
+
+@media (max-width: 650px) {
+  .page-heading.home-heading {
+    margin-bottom: 12px;
+  }
+  .page-heading.home-heading > .actions {
+    margin-top: 4px;
+  }
+}
+
+.received-gift-list h2 {
+  font-size: 17px;
+  margin: 0;
+}

@@ -15,7 +15,7 @@ import type {
   GiftEvidence,
   DiscoveryConfig,
 } from "./gift-discovery";
-export type Mode = "surprise" | "transparent";
+export type Mode = "surprise" | "transparent" | "after-giving";
 export type Visibility = "private" | "hidden" | "visible" | "restricted";
 export interface LifecyclePermissions {
   canArchive: boolean;
@@ -275,6 +275,17 @@ export interface Item extends Base {
 }
 export type GiftSourceState = "active" | "archived" | "removed" | "unavailable";
 export interface Reservation extends Base {
+  sourceExchangeRevealGivenGivers?: boolean;
+  sourceListId?: string;
+  sourceListMode?: Mode;
+  sourceRevealAfter?: string;
+  sourceTimeZone?: string;
+  cancellation?: {
+    actorId?: string;
+    reason: "buyer" | "access" | "admin" | "system";
+    at: string;
+  };
+  givenQuantity?: number;
   /** Buyer-private possession count; absent means not recorded. */
   inHandQuantity?: number;
   planActions?: {
@@ -305,6 +316,7 @@ export interface Reservation extends Base {
   purchasedAt?: string;
 }
 export interface ContributionOffer extends Base {
+  recipientCreditConsent?: boolean;
   itemId: string;
   userId: string;
   amountCents: number;
@@ -333,6 +345,7 @@ export interface ContributionReturn extends Base {
   status: "sent" | "received" | "voided";
 }
 export interface Contribution extends Base {
+  recipientCreditConsent?: boolean;
   returns?: ContributionReturn[];
   sentAt?: string;
   receivedAt?: string;
@@ -363,6 +376,7 @@ export interface Mention {
   end: number;
 }
 export interface Exchange extends Base {
+  revealGivenGivers?: boolean;
   spendingGuidelineCents?: number | null;
   deletedAt?: string;
   archived?: boolean;
@@ -650,7 +664,31 @@ export interface SmsGrant extends Base {
   sessionId: string;
   expiresAt: string;
 }
+export interface ReceivedGift extends Base {
+  exchangeRevealGivenGivers?: boolean;
+  givenQuantity: number;
+  exchangeId?: string;
+  mode?: Mode;
+  revealAfter?: string;
+  timeZone?: string;
+  sourceId: string;
+  source: "reservation" | "purchase";
+  ownerId: string;
+  recipientIds: string[];
+  title: string;
+  listId?: string;
+  automatic: boolean;
+  shared: boolean;
+  hiddenBy: string[];
+  giverIds: string[];
+}
+export interface ReceivedGiftView {
+  id: string;
+  title: string;
+  giverNames: string[];
+}
 export interface Records {
+  receivedGifts: ReceivedGift;
   coManagement: import("./co-management").CoManagement;
   recoveredDrafts: import("./co-management").RecoveredDraft;
   priceChecks: PriceCheck;
@@ -700,6 +738,7 @@ export interface Records {
 export type Kind = keyof Records;
 export type State = { [K in Kind]: Records[K][] };
 export const kinds: Kind[] = [
+  "receivedGifts",
   "coManagement",
   "recoveredDrafts",
   "priceChecks",
@@ -879,6 +918,7 @@ export interface World {
   items: GiftView[];
   buying: Array<
     Reservation & {
+      cancellationActorName?: string;
       item?: GiftView;
       recordedCost?: {
         totalCents?: number;

@@ -1,3 +1,4 @@
+import { InfoHelp } from "./InfoHelp";
 import { EventDate } from "./EventDate";
 import { SpendingSummary } from "./Spending";
 import { PrivacyDetails } from "./PrivacyDetails";
@@ -534,15 +535,39 @@ export function GroupEventsSection({ archived }: { archived: boolean }) {
                     <EventDate date={event.eventDate} />
                   </p>
                 )}
-                <p>
+                <div className="event-participants-context">
                   Shared with:{" "}
                   {world.groups.find((g) => g.id === event.groupId)?.name ??
                     "Family group"}{" "}
-                  · {event.participantIds.length}{" "}
-                  {event.participantIds.length === 1
-                    ? "participant"
-                    : "participants"}
-                </p>
+                  ·{" "}
+                  <InfoHelp
+                    title={`${event.participantIds.length} ${event.participantIds.length === 1 ? "participant" : "participants"} in ${event.name}`}
+                    triggerLabel={
+                      <span>
+                        {event.participantIds.length}{" "}
+                        {event.participantIds.length === 1
+                          ? "participant"
+                          : "participants"}
+                      </span>
+                    }
+                  >
+                    <strong>Participants</strong>
+                    {event.participantIds.length ? (
+                      <ul>
+                        {world.people
+                          .filter((person) =>
+                            event.participantIds.includes(person.id),
+                          )
+                          .sort((a, b) => a.name.localeCompare(b.name))
+                          .map((person) => (
+                            <li key={person.id}>{person.name}</li>
+                          ))}
+                      </ul>
+                    ) : (
+                      <p>No participants yet.</p>
+                    )}
+                  </InfoHelp>
+                </div>
               </div>
               <Privacy mode={event.mode} />
             </div>

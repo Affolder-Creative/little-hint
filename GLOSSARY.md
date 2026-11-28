@@ -49,5 +49,14 @@ The lowest and highest listed price for one item or gift idea. A range can descr
 **In hand**:
 The buyer has possession of purchased gift units. This is a private checklist status, separate from delivery to the recipient and receipt of contribution payments.
 
+**Given**:
+Purchased gift units that the buyer has handed over or delivered to the recipient. Given units are no longer in hand; a directly shipped or digital gift can be given without being in hand first.
+
+**Reveal after giving**:
+A gifting mode that keeps plans private and shows recipients only the gift name and eligible giver names after the buyer marks the gift Given.
+
+**Received gift**:
+A record of a gift and the people who gave it, visible to its recipient and the current guardians of a managed recipient. It does not include the giver's planning, purchase, or discussion details.
+
 **Contribution offer**:
 An amount someone offers toward a gift before a buyer accepts responsibility for that contribution. It does not reserve the gift or record a payment.

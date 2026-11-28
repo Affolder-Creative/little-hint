@@ -24,9 +24,12 @@ export function listPolicyValues(form: FormData, list?: Policy) {
   const revealLocked =
     revealPolicyIsLocked(list) &&
     (!list?.revealAfter || dateHasElapsed(list?.revealAfter, list?.timeZone));
-  const revealAfter = revealLocked
-    ? (list?.revealAfter ?? null)
-    : String(form.get("revealAfter") ?? "") || null;
+  const revealAfter =
+    (list?.modeLocked ? list.mode : form.get("mode")) === "after-giving"
+      ? null
+      : revealLocked
+        ? (list?.revealAfter ?? null)
+        : String(form.get("revealAfter") ?? "") || null;
   return {
     mode: list?.modeLocked
       ? list.mode
@@ -127,6 +130,26 @@ export function ListPolicyFields({
             </small>
           </span>
         </label>
+        <label
+          className={`mode-choice ${mode === "after-giving" ? "chosen" : ""}`}
+        >
+          <input
+            type="radio"
+            name="mode"
+            value="after-giving"
+            checked={mode === "after-giving"}
+            disabled={!!list?.revealAfter && revealPolicyIsLocked(list)}
+            onChange={() => setMode("after-giving")}
+          />
+          <EyeOff size={20} />
+          <span>
+            <strong>Reveal after giving</strong>
+            <small>
+              Keep plans a surprise. After a gift is marked given, see only the
+              gift name and who gave it.
+            </small>
+          </span>
+        </label>
         <small id={privacyHintId}>
           {list?.modeLocked
             ? "Gifting mode can no longer be changed."
@@ -157,97 +180,101 @@ export function ListPolicyFields({
               defaultValue={list?.archiveAfter ?? ""}
             />
           </Field>
-          <div className="policy-summary">
-            <Field
-              label={
-                mode === "transparent"
-                  ? "Gift summary available after"
-                  : "Reveal gifts after"
-              }
-              hint={
-                <span className="policy-guidance">
-                  {revealPolicyIsLocked(list) && !list?.revealAfter ? (
-                    <span>
-                      Locked without a reveal date. Gift summaries stay hidden.
-                    </span>
-                  ) : (
-                    <>
-                      <span>
-                        Optional. After this day,{" "}
-                        {event ? "each recipient" : "list owners"} can view
-                        purchased gifts, buyers, and contributor names
-                        {mode === "surprise"
-                          ? ", even with Keep it a surprise."
-                          : "."}
-                        {mode === "transparent" &&
-                          " Purchase activity is already visible with See the plans."}
-                      </span>
-                      <span>
-                        {revealPolicyIsLocked(list)
-                          ? revealLocked
-                            ? "Gift summaries are now available. This date is fixed."
-                            : "Once privacy is locked, this date can only move later."
-                          : event
-                            ? "Choose before creating the event. After creation, this date can only move later."
-                            : "Choose before first sharing. Once privacy is locked, this date can only move later."}
-                      </span>
-                    </>
-                  )}
-                  <span>
-                    Contribution amounts and private notes always stay private.
-                  </span>
-                </span>
-              }
-            >
-              <input
-                type="date"
-                name="revealAfter"
-                // iOS Reset falls back to the HTML default value. Keep it at
-                // the initial date instead of mirroring each picker selection.
-                defaultValue={list?.revealAfter ?? ""}
-                disabled={readOnly || revealLocked}
-                min={
-                  revealPolicyIsLocked(list)
-                    ? (list?.revealAfter ?? undefined)
-                    : undefined
+          {mode !== "after-giving" && (
+            <div className="policy-summary">
+              <Field
+                label={
+                  mode === "transparent"
+                    ? "Gift summary available after"
+                    : "Reveal gifts after"
                 }
-                onInput={syncRevealDate}
-                onChange={syncRevealDate}
-                onBlur={syncRevealDate}
-              />
-            </Field>
-            <div className="policy-exchange">
-              <label className="check">
+                hint={
+                  <span className="policy-guidance">
+                    {revealPolicyIsLocked(list) && !list?.revealAfter ? (
+                      <span>
+                        Locked without a reveal date. Gift summaries stay
+                        hidden.
+                      </span>
+                    ) : (
+                      <>
+                        <span>
+                          Optional. After this day,{" "}
+                          {event ? "each recipient" : "list owners"} can view
+                          purchased gifts, buyers, and contributor names
+                          {mode === "surprise"
+                            ? ", even with Keep it a surprise."
+                            : "."}
+                          {mode === "transparent" &&
+                            " Purchase activity is already visible with See the plans."}
+                        </span>
+                        <span>
+                          {revealPolicyIsLocked(list)
+                            ? revealLocked
+                              ? "Gift summaries are now available. This date is fixed."
+                              : "Once privacy is locked, this date can only move later."
+                            : event
+                              ? "Choose before creating the event. After creation, this date can only move later."
+                              : "Choose before first sharing. Once privacy is locked, this date can only move later."}
+                        </span>
+                      </>
+                    )}
+                    <span>
+                      Contribution amounts and private notes always stay
+                      private.
+                    </span>
+                  </span>
+                }
+              >
                 <input
-                  type="checkbox"
-                  name="revealExchangeGivers"
-                  aria-describedby={exchangeHintId}
-                  checked={!!revealAfter && revealExchangeGivers}
-                  disabled={
-                    readOnly || revealPolicyIsLocked(list) || !revealAfter
+                  type="date"
+                  name="revealAfter"
+                  // iOS Reset falls back to the HTML default value. Keep it at
+                  // the initial date instead of mirroring each picker selection.
+                  defaultValue={list?.revealAfter ?? ""}
+                  disabled={readOnly || revealLocked}
+                  min={
+                    revealPolicyIsLocked(list)
+                      ? (list?.revealAfter ?? undefined)
+                      : undefined
                   }
-                  onChange={(e) => setRevealExchangeGivers(e.target.checked)}
+                  onInput={syncRevealDate}
+                  onChange={syncRevealDate}
+                  onBlur={syncRevealDate}
                 />
-                Include secret exchange gifts and giver names
-              </label>
-              <small id={exchangeHintId} className="policy-guidance">
-                <span>
-                  {revealPolicyIsLocked(list)
-                    ? "This choice cannot change after sharing."
-                    : !revealAfter
-                      ? mode === "transparent"
-                        ? "Choose a gift summary date above to enable this option."
-                        : "Choose a reveal date above to enable this option."
-                      : "This choice cannot change after sharing."}
-                </span>
-                <span>
-                  Leave unchecked to keep secret exchange gifts and giver names
-                  out of the summary. Other purchased gifts are included either
-                  way.
-                </span>
-              </small>
+              </Field>
+              <div className="policy-exchange">
+                <label className="check">
+                  <input
+                    type="checkbox"
+                    name="revealExchangeGivers"
+                    aria-describedby={exchangeHintId}
+                    checked={!!revealAfter && revealExchangeGivers}
+                    disabled={
+                      readOnly || revealPolicyIsLocked(list) || !revealAfter
+                    }
+                    onChange={(e) => setRevealExchangeGivers(e.target.checked)}
+                  />
+                  Include secret exchange gifts and giver names
+                </label>
+                <small id={exchangeHintId} className="policy-guidance">
+                  <span>
+                    {revealPolicyIsLocked(list)
+                      ? "This choice cannot change after sharing."
+                      : !revealAfter
+                        ? mode === "transparent"
+                          ? "Choose a gift summary date above to enable this option."
+                          : "Choose a reveal date above to enable this option."
+                        : "This choice cannot change after sharing."}
+                  </span>
+                  <span>
+                    Leave unchecked to keep secret exchange gifts and giver
+                    names out of the summary. Other purchased gifts are included
+                    either way.
+                  </span>
+                </small>
+              </div>
             </div>
-          </div>
+          )}
           <Field
             label={event ? "Event time zone" : "List time zone"}
             hint="Dates take effect after the selected day ends in this time zone. The time zone cannot change after sharing."
@@ -325,11 +352,15 @@ export function SharingReview({
             <strong>
               {policy.mode === "surprise"
                 ? "Keep it a surprise"
-                : "See the plans"}
+                : policy.mode === "after-giving"
+                  ? "Reveal after giving"
+                  : "See the plans"}
             </strong>
             <p>
-              {policy.mode === "surprise"
-                ? "Recipients cannot see gift plans or discussion."
+              {policy.mode !== "transparent"
+                ? policy.mode === "after-giving"
+                  ? "After giving, recipients see only the gift name and giver names. Plans and discussion stay private."
+                  : "Recipients cannot see gift plans or discussion."
                 : "Recipients can see who reserves or buys their gifts and can join the discussion."}
             </p>
             {modeChange && (
@@ -337,7 +368,9 @@ export function SharingReview({
                 Previously:{" "}
                 {list.mode === "surprise"
                   ? "Keep it a surprise"
-                  : "See the plans"}
+                  : list.mode === "after-giving"
+                    ? "Reveal after giving"
+                    : "See the plans"}
                 .{event && " This changes every wish list in the event."}
               </p>
             )}
@@ -351,6 +384,8 @@ export function SharingReview({
                 <>
                   Available after <EventDate date={policy.revealAfter} />
                 </>
+              ) : policy.mode === "after-giving" ? (
+                "Gift names and givers after giving"
               ) : (
                 "Not scheduled"
               )}
@@ -369,8 +404,9 @@ export function SharingReview({
               </>
             ) : (
               <p>
-                A gift summary cannot be added after sharing or co-manager
-                access.
+                {policy.mode === "after-giving"
+                  ? "No purchase details, comments, quantities, or dates are shared."
+                  : "A gift summary cannot be added after sharing or co-manager access."}
               </p>
             )}
           </dd>

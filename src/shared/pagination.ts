@@ -7,6 +7,13 @@ export interface Page<T> {
   total: number;
 }
 export interface ItemPage extends Page<GiftView> {
+  lists?: Array<{
+    id: string;
+    name: string;
+    recipientIds: string[];
+    recipientNames: string[];
+  }>;
+  hasUnassigned?: boolean;
   tags: string[];
   people: string[];
   showAvailability: boolean;
@@ -20,6 +27,8 @@ export interface BuyingPage extends Page<World["buying"][number]> {
     needsBuying: number;
     awaiting?: number;
     inHand?: number;
+    given?: number;
+    arrivalUnknown?: number;
   };
 }
 export type PagedWorld = World & {

@@ -1,3 +1,4 @@
+import { WishReuse } from "./WishReuse";
 import { ideaAssignedToList } from "../shared/list-ideas";
 import { EventDate } from "./EventDate";
 import { WishlistDrafts } from "./WishlistDrafts";
@@ -60,6 +61,13 @@ export function Lists() {
       </Empty>
     );
   const managesListPolicy = list?.canManagePolicy ?? list?.canEdit;
+  const canViewReceivedGifts = list?.ownerIds.some((id) =>
+    world.people.some(
+      (p) =>
+        p.id === id &&
+        (p.userId === world.me.id || p.guardians.includes(world.me.id)),
+    ),
+  );
   const event = world.groupEvents.find((e) => e.id === list?.groupEventId);
   const eventName = event?.name ?? list?.name;
   const eventDescription = event?.description ?? list?.description;
@@ -212,35 +220,64 @@ export function Lists() {
               listId={list.id}
             />
           )}
-          {list.canManageSettings ? (
+          {list.canManageSettings ||
+          managesListPolicy ||
+          canViewReceivedGifts ? (
             <ActionMenu name={list.name} label="List actions">
-              <button
-                className="text-button"
-                onClick={() => open("Edit list", <ListForm list={list} />)}
-              >
-                <Pencil size={16} aria-hidden="true" /> Edit list
-              </button>
+              {list.canManageSettings && (
+                <button
+                  className="text-button"
+                  onClick={() => open("Edit list", <ListForm list={list} />)}
+                >
+                  <Pencil size={16} aria-hidden="true" /> Edit list
+                </button>
+              )}
               {(!managesListPolicy || list.hasOtherItemEditors) && (
                 <FollowButton target="list" targetId={list.id} />
               )}
-              <Action
-                secondary
-                onClick={() =>
-                  mutate("lists/update", {
-                    ...list,
-                    archived: !list.archived,
-                    ...(list.archived ? { archiveAfter: null } : {}),
-                  })
-                }
-              >
-                {list.archived ? (
-                  <ArchiveRestore size={16} aria-hidden="true" />
-                ) : (
-                  <Archive size={16} aria-hidden="true" />
-                )}{" "}
-                {list.archived ? "Restore list" : "Archive list"}
-              </Action>
-              <TrashButton kind="lists" entry={list} />
+              {managesListPolicy && (
+                <button
+                  className="text-button"
+                  onClick={() =>
+                    open(
+                      "Copy or move wishes",
+                      <WishReuse sourceListId={list.id} />,
+                    )
+                  }
+                >
+                  Copy or move wishes
+                </button>
+              )}
+              {canViewReceivedGifts && (
+                <Link
+                  className="text-button"
+                  to={`/lists/received?list=${list.id}`}
+                >
+                  Gifts received from this list
+                </Link>
+              )}
+              {list.canManageSettings && (
+                <>
+                  <Action
+                    secondary
+                    onClick={() =>
+                      mutate("lists/update", {
+                        ...list,
+                        archived: !list.archived,
+                        ...(list.archived ? { archiveAfter: null } : {}),
+                      })
+                    }
+                  >
+                    {list.archived ? (
+                      <ArchiveRestore size={16} aria-hidden="true" />
+                    ) : (
+                      <Archive size={16} aria-hidden="true" />
+                    )}{" "}
+                    {list.archived ? "Restore list" : "Archive list"}
+                  </Action>
+                  <TrashButton kind="lists" entry={list} />
+                </>
+              )}
             </ActionMenu>
           ) : !managesListPolicy || list.hasOtherItemEditors ? (
             <FollowButton target="list" targetId={list.id} />

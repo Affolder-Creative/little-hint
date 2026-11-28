@@ -1,3 +1,4 @@
+import { receivedGiftVisible } from "./giving";
 import { reconcileCoManagement } from "./co-management";
 import { itemPhotos, removeItemPhoto } from "../shared/item-photos";
 import { reconcileEventParticipants, reconcileHouseholds } from "./domain";
@@ -296,6 +297,23 @@ export function closeAccountData(
   );
   s.recoveredDrafts = s.recoveredDrafts.filter((d) => d.userId !== a.id);
   const anonymous = randomUUID();
+  s.receivedGifts = (s.receivedGifts ?? []).filter(
+    (g) =>
+      !g.recipientIds.every((id) => plan.own.has(id)) &&
+      (g.ownerId !== a.id || receivedGiftVisible(s, g)),
+  );
+  for (const g of s.receivedGifts) {
+    g.recipientIds = g.recipientIds.filter((id) => !plan.own.has(id));
+    g.hiddenBy = g.hiddenBy.filter((id) => id !== a.id);
+    g.giverIds = g.giverIds.map((id) =>
+      id === a.id || plan.own.has(id) ? anonymous : id,
+    );
+    if (g.ownerId === a.id) g.ownerId = anonymous;
+    touch(g);
+  }
+  for (const r of s.reservations)
+    if (r.cancellation?.actorId === a.id) delete r.cancellation.actorId;
+
   const formerNames = new Set(
     s.people.filter((p) => plan.own.has(p.id)).map((p) => p.name),
   );

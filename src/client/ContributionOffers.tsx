@@ -32,12 +32,23 @@ export function ContributionOfferForm({
       cancel={() => dismiss?.()}
       onSubmit={async (f) => {
         const amountCents = Math.round(Number(f.get("amount")) * 100);
+        const recipientCreditConsent = f.get("recipientCreditConsent") === "on";
         await modeReview.run((expectedListMode) =>
           mutate(
             offer ? "contribution-offers/update" : "contribution-offers",
             offer
-              ? { id: offer.id, revision: offer.revision, amountCents }
-              : { itemId: gift.id, amountCents, expectedListMode },
+              ? {
+                  id: offer.id,
+                  revision: offer.revision,
+                  amountCents,
+                  recipientCreditConsent,
+                }
+              : {
+                  itemId: gift.id,
+                  amountCents,
+                  expectedListMode,
+                  recipientCreditConsent,
+                },
           ),
         );
         close();
@@ -59,6 +70,31 @@ export function ContributionOfferForm({
           defaultValue={offer ? offer.amountCents / 100 : ""}
         />
       </Field>
+      {gift.listId ? (
+        <p className="notice">
+          {gift.mode === "after-giving"
+            ? "After this gift is marked given, your confirmed contribution will be credited by name to the recipients and their current guardians."
+            : "When this wish list’s gifting settings allow it, your confirmed contribution is credited by name after the gift is marked given."}{" "}
+          Your contribution amount and payment details stay private.
+        </p>
+      ) : (
+        <>
+          <label className="check">
+            <input
+              name="recipientCreditConsent"
+              type="checkbox"
+              defaultChecked={offer?.recipientCreditConsent ?? false}
+            />{" "}
+            Allow my name in {gift.recipientNames.join(" & ")}’s gift history
+          </label>
+          <p className="muted">
+            If the buyer shares this gift after giving and confirms your
+            contribution, recipients and their current guardians can see your
+            name. Amounts and payment details stay private. You can change this
+            later from Buying.
+          </p>
+        </>
+      )}
       {modeReview.notice}
       <p className="muted">
         Whoever reserves this gift can accept your offer. This does not reserve

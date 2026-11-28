@@ -281,6 +281,8 @@ it("keeps purchase counts independent of pages", async () => {
     needsBuying: 30,
     awaiting: 0,
     inHand: 0,
+    given: 0,
+    arrivalUnknown: 19,
   });
   expect(page.total).toBe(30);
 });

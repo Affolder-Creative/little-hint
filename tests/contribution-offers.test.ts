@@ -43,6 +43,28 @@ function setup() {
   return { ...f, owner, buyer, donor, other, offer, reserve };
 }
 describe("contribution offers", () => {
+  it("keeps recipient credit opt-in through offer acceptance without enabling legacy offers", () => {
+    const f = setup();
+    const opted = f.offer();
+    expect(opted.recipientCreditConsent).toBe(false);
+    command(f.state, f.donor, "contribution-offers.update", {
+      id: opted.id,
+      revision: opted.revision,
+      amountCents: opted.amountCents,
+      recipientCreditConsent: true,
+    });
+    const legacy = f.offer(1000, f.other);
+    delete legacy.recipientCreditConsent;
+    f.reserve([opted, legacy]);
+    expect(
+      f.state.contributions.find((c) => c.userId === f.donor.id)
+        ?.recipientCreditConsent,
+    ).toBe(true);
+    expect(
+      f.state.contributions.find((c) => c.userId === f.other.id)
+        ?.recipientCreditConsent,
+    ).toBe(false);
+  });
   it("preserves surprise data and quantity while recording an editable offer", () => {
     const f = setup(),
       s = f.state;

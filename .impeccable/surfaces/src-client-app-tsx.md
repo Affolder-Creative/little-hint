@@ -40,3 +40,7 @@ related_targets: ["src/client/Browser.tsx", "src/client/Buying.tsx", "src/client
 - Detail privacy help uses concise copy and a Privacy details disclosure for policy exceptions; hover/open fill stays on the inner label without changing line spacing.
 
 Cards keep privacy in a fixed right-hand column with wrapping source text. Large photos show Full product using contain in full-width frames. Arrival actions use PackageCheck. Person following and co-management share More actions; co-management opens focused dialogs. Privacy disclosure expands without moving the panel origin.
+
+## Gift history and wish reuse refinement
+
+Home uses a compact View your people gap on phones. Source-free idea privacy icons align with item text while retaining 44px targets. Wish-list filters combine with People and retain navigation state. Gifts received is reachable from My lists; Shared with recipients is reachable from Buying independently of Spending.

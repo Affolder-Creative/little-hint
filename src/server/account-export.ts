@@ -1,3 +1,4 @@
+import { receivedGiftRows, sharedGifts } from "./giving";
 import { noteVisible } from "./discussion-access";
 import { listCanManagePolicy } from "./co-management";
 import { draftAccess } from "./domain-access";
@@ -80,6 +81,8 @@ export function accountExport(s: State, a: Actor) {
         deletedAt: i.deletedAt,
         createdAt: i.createdAt,
       })),
+    receivedGifts: receivedGiftRows(s, a),
+    sharedGiftHistory: sharedGifts(s, a),
     reservations: s.reservations.filter((r) => r.buyerId === a.id),
     contributionOffers: s.contributionOffers.filter((o) => o.userId === a.id),
     contributions: s.contributions.filter(

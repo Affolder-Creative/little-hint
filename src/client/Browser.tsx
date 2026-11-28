@@ -1,4 +1,8 @@
-import { orderedListGifts } from "../shared/list-ideas";
+import {
+  orderedListGifts,
+  browseListIds,
+  matchesBrowseLists,
+} from "../shared/list-ideas";
 import { api } from "./api";
 import {
   CollectionStatus,
@@ -36,7 +40,7 @@ import {
 import type { GiftView } from "../shared/model";
 import { useApp } from "./context";
 import { Empty, GiftCard } from "./components";
-import { SearchSelect } from "./SearchSelect";
+import { SearchSelect, SelectionTags } from "./SearchSelect";
 import { X } from "lucide-react";
 function subscribeSmallScreens(notify: () => void) {
   const query = matchMedia("(max-width: 650px)");
@@ -92,6 +96,12 @@ export function Browser({
     "all",
   );
   const [peopleSearch, setPeopleSearch] = useState("");
+  const [selectedLists, setSelectedLists] = useNavigationState<string[]>(
+    "wishLists",
+    [],
+  );
+  const [listSearch, setListSearch] = useState("");
+  const [listNotice, setListNotice] = useState("");
   const { world, open, mutate, toast } = useApp();
   const smallScreen = useSyncExternalStore(
     subscribeSmallScreens,
@@ -132,6 +142,7 @@ export function Browser({
     priority,
     visibility,
     people: selectedPeople.join(","),
+    lists: scope === "list" ? "" : selectedLists.join(","),
     available: String(availableOnly),
     type: itemType,
     status: itemStatus,
@@ -179,6 +190,67 @@ export function Browser({
   const chosenPeople = showPeople
     ? people.filter((person) => selectedPeople.includes(person.id))
     : [];
+  const accessibleLists = new Set(world.lists.map((list) => list.id));
+  const associatedLists = new Set(
+    items.flatMap((item) => browseListIds(item, accessibleLists)),
+  );
+  const listChoices = (
+    remote?.lists ??
+    world.lists
+      .filter((list) => associatedLists.has(list.id))
+      .map((list) => ({
+        id: list.id,
+        name: list.name,
+        recipientIds: list.ownerIds,
+        recipientNames: list.ownerIds.map(
+          (id) => world.people.find((p) => p.id === id)?.name ?? "Recipient",
+        ),
+      }))
+  )
+    .filter(
+      (list) =>
+        !chosenPeople.length ||
+        chosenPeople.some((p) => list.recipientIds.includes(p.id)),
+    )
+    .map((list) => ({
+      id: list.id,
+      label: `${list.name} · ${list.recipientNames.join(", ")}`,
+    }));
+  const hasUnassigned =
+    remote?.hasUnassigned ??
+    items.some((item) => !browseListIds(item, accessibleLists).length);
+  if (hasUnassigned)
+    listChoices.push({ id: "unassigned", label: "No wish list" });
+  const chosenLists = listChoices.filter((list) =>
+    selectedLists.includes(list.id),
+  );
+  const listChoiceKey = listChoices
+    .map((list) => list.id)
+    .sort()
+    .join(",");
+  useEffect(() => {
+    if (
+      scope === "list" ||
+      (world.paged && (!remote || query.isPlaceholderData || query.error))
+    )
+      return;
+    const allowed = new Set(listChoiceKey.split(","));
+    const next = selectedLists.filter((id) => allowed.has(id));
+    if (next.length !== selectedLists.length) {
+      setSelectedLists(next);
+      setListNotice(
+        "Some wish-list filters were cleared because the people or available lists changed.",
+      );
+    }
+  }, [
+    listChoiceKey,
+    selectedLists.join(","),
+    scope,
+    world.paged,
+    !!remote,
+    query.isPlaceholderData,
+    !!query.error,
+  ]);
   const filtered =
     remote?.rows ??
     sorted.filter(
@@ -189,6 +261,11 @@ export function Browser({
         (itemType === "all" || !!i.listId === (itemType === "wish")) &&
         (!tag || i.tags.includes(tag)) &&
         matchesPriority(i.priority, priority) &&
+        (scope === "list" ||
+          matchesBrowseLists(
+            browseListIds(i, accessibleLists),
+            selectedLists,
+          )) &&
         (visibility === "all" || i.visibilityScope === visibility) &&
         (!chosenPeople.length ||
           chosenPeople.some((person) => i.recipientIds.includes(person.id))) &&
@@ -287,7 +364,8 @@ export function Browser({
               Number(priority !== "all") +
               Number(showAvailability && availableOnly) +
               Number(itemType !== "all") +
-              Number(chosenPeople.length > 0)
+              Number(chosenPeople.length > 0) +
+              Number(scope !== "list" && chosenLists.length > 0)
             }
             summary={[
               ...(sort !== "manual" ? [sortLabels[sort]] : []),
@@ -307,6 +385,9 @@ export function Browser({
                     `For ${chosenPeople.map((person) => person.name).join(", ")}`,
                   ]
                 : []),
+              ...(scope !== "list" && chosenLists.length
+                ? [chosenLists.map((list) => list.label).join(", ")]
+                : []),
               ...(itemType !== "all"
                 ? [itemType === "wish" ? "Wishes" : "Gift ideas"]
                 : []),
@@ -325,6 +406,9 @@ export function Browser({
               setSelectedPeople([]);
               setItemType("all");
               setPeopleSearch("");
+              setSelectedLists([]);
+              setListSearch("");
+              setListNotice("");
             }}
           >
             <SortSelect
@@ -467,6 +551,43 @@ export function Browser({
                 )}
               </div>
             )}
+            {scope !== "list" &&
+              (listChoices.length > 0 || selectedLists.length > 0) && (
+                <div className="wish-list-filter">
+                  <SearchSelect
+                    label="Wish lists"
+                    value={listSearch}
+                    onChange={setListSearch}
+                    placeholder="Search wish lists"
+                    multiple
+                    optionKind="list"
+                    selected={selectedLists}
+                    choices={listChoices
+                      .filter((list) =>
+                        list.label
+                          .toLowerCase()
+                          .includes(listSearch.trim().toLowerCase()),
+                      )
+                      .slice(0, 20)}
+                    hint="No selection includes all wish lists. Type to narrow the results."
+                    onChoose={(id) => {
+                      setListNotice("");
+                      setSelectedLists(
+                        selectedLists.includes(id)
+                          ? selectedLists.filter((v) => v !== id)
+                          : [...selectedLists, id],
+                      );
+                    }}
+                  />
+                  <SelectionTags
+                    choices={chosenLists}
+                    onRemove={(id) =>
+                      setSelectedLists(selectedLists.filter((v) => v !== id))
+                    }
+                  />
+                </div>
+              )}
+            {listNotice && <p role="status">{listNotice}</p>}
             <label>
               Visibility
               <select

@@ -90,8 +90,11 @@ export function offerCommand(s: State, a: Actor, action: string, raw: unknown) {
   if (action === "contribution-offers.create") {
     const p = z
       .object({
-        expectedListMode: z.enum(["surprise", "transparent"]).optional(),
+        expectedListMode: z
+          .enum(["surprise", "transparent", "after-giving"])
+          .optional(),
         itemId: id,
+        recipientCreditConsent: z.boolean().default(false),
         amountCents: z.number().int().positive().max(100000000),
       })
       .parse(raw);
@@ -119,6 +122,7 @@ export function offerCommand(s: State, a: Actor, action: string, raw: unknown) {
       ...stamp(),
       itemId: p.itemId,
       amountCents: p.amountCents,
+      recipientCreditConsent: p.recipientCreditConsent,
       userId: a.id,
       status: "open",
       titleSnapshot: i.title,
@@ -139,6 +143,7 @@ export function offerCommand(s: State, a: Actor, action: string, raw: unknown) {
     .object({
       id,
       revision,
+      recipientCreditConsent: z.boolean().optional(),
       amountCents: z.number().int().positive().max(100000000).optional(),
       status: z.literal("cancelled").optional(),
     })
@@ -155,6 +160,8 @@ export function offerCommand(s: State, a: Actor, action: string, raw: unknown) {
     fail(409, "This offer has changed. Refresh Buying to review it.");
   if (p.amountCents !== undefined && !offerActive(s, o))
     fail(409, "This gift is no longer available for offers.");
+  if (p.recipientCreditConsent !== undefined)
+    o.recipientCreditConsent = p.recipientCreditConsent;
   if (p.status) o.status = p.status;
   if (p.amountCents !== undefined) o.amountCents = p.amountCents;
   touch(o);
@@ -214,6 +221,7 @@ export function acceptOffers(
       ...stamp(),
       reservationId: r.id,
       userId: o.userId,
+      recipientCreditConsent: o.recipientCreditConsent ?? false,
       amountCents: o.amountCents,
       status: "pledged" as const,
     };

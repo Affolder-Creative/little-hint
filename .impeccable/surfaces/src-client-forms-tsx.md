@@ -38,3 +38,7 @@ Price sits beside shop entry outside More details. Show the selected shop amount
 Private idea list organization is available without spending tracking. Plan for a wish list, optional selects one list per recipient, preselected when starting from that list. Tracking controls joint-share inputs and financial review only. Saving while tracking is off leaves existing financial records unchanged.
 
 Standalone list forms put a searchable bundled Lucide picker under List name. Default/reset retains ListChecks; events retain their calendar. Six-column desktop and four-column mobile grids use 44px targets, selected-state checks, arrow navigation, and Escape/focus restoration. First sharing/access and actual gifting-mode changes use a labeled privacy review with semibold facts and compact guidance. Routine icon/name edits save directly. Stale giver submissions retain entries and require explicit review of the current mode.
+
+## Gift history and wish reuse refinement
+
+Giving distinguishes Quantity given from Still in hand, preserves direct delivery, and reviews the exact published name and eligible givers/recipients. Off-list sharing begins unchecked. Copy/move reviews destination privacy and duplicates; inline list creation stays in the same transaction. Fixed dialog controls and existing field styling remain the visual authority.

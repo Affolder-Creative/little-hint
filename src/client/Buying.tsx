@@ -1,3 +1,4 @@
+import { GivingAction } from "./Giving";
 import { ContributionOfferHistory } from "./ContributionOffers";
 import {
   buyingSorts,
@@ -113,12 +114,15 @@ export function Buying() {
     remote?.rows ?? world.buying.filter((r) => r.quantity > 0);
   const needsBuying = reservations.filter((r) => r.purchased < r.quantity);
   const matchesView = (
-    r: Pick<Reservation, "quantity" | "purchased" | "inHandQuantity">,
+    r: Pick<
+      Reservation,
+      "quantity" | "purchased" | "inHandQuantity" | "givenQuantity"
+    >,
   ) =>
     view === "all" ||
     (view === "purchased"
       ? r.purchased > 0 &&
-        matchesArrival(r.purchased, r.inHandQuantity, arrival)
+        matchesArrival(r.purchased, r.inHandQuantity, arrival, r.givenQuantity)
       : r.purchased < r.quantity);
   const visible = sortBuying(reservations.filter(matchesView), sort);
   const focusView = (arrivalChanged = false) => {
@@ -219,6 +223,7 @@ export function Buying() {
               ["all", "All purchased"],
               ["awaiting", "Awaiting arrival"],
               ["in-hand", "In hand"],
+              ["given", "Given"],
             ] as const
           ).map(([key, label]) => {
             const count =
@@ -227,11 +232,18 @@ export function Buying() {
                   reservations.filter((r) => r.purchased > 0).length)
                 : ((key === "awaiting"
                     ? remote?.counts.awaiting
-                    : remote?.counts.inHand) ??
+                    : key === "given"
+                      ? remote?.counts.given
+                      : remote?.counts.inHand) ??
                   reservations.filter(
                     (r) =>
                       r.purchased > 0 &&
-                      matchesArrival(r.purchased, r.inHandQuantity, key),
+                      matchesArrival(
+                        r.purchased,
+                        r.inHandQuantity,
+                        key,
+                        r.givenQuantity,
+                      ),
                   ).length);
             return (
               <button
@@ -252,14 +264,11 @@ export function Buying() {
       {view === "purchased" &&
         (() => {
           const unknown = remote
-            ? remote.counts.awaiting !== undefined &&
-              remote.counts.inHand !== undefined
-              ? remote.counts.purchased -
-                remote.counts.awaiting -
-                remote.counts.inHand
-              : 0
+            ? (remote.counts.arrivalUnknown ?? 0)
             : reservations.filter(
-                (r) => r.purchased > 0 && r.inHandQuantity === undefined,
+                (r) =>
+                  r.purchased > (r.givenQuantity ?? 0) &&
+                  r.inHandQuantity === undefined,
               ).length;
           return unknown > 0 ? (
             <p className="muted arrival-unknown">
@@ -287,7 +296,7 @@ export function Buying() {
         {visible.length > 0 ? (
           <div className="buying-list">
             {visible.map((r) => {
-              const arrivalAction = r.purchased > 0 && (
+              const arrivalAction = r.purchased > (r.givenQuantity ?? 0) && (
                 <Action
                   secondary
                   onClick={async (button) => {
@@ -325,7 +334,11 @@ export function Buying() {
                         setFocusRequest((request) => request + 1);
                       }
                     };
-                    if (r.purchased === 1 && r.inHandQuantity === 0) {
+                    if (
+                      r.purchased === 1 &&
+                      r.inHandQuantity === 0 &&
+                      !r.givenQuantity
+                    ) {
                       await save(1);
                       return;
                     }
@@ -353,7 +366,7 @@ export function Buying() {
                             name="inHandQuantity"
                             type="number"
                             min="0"
-                            max={r.purchased}
+                            max={r.purchased - (r.givenQuantity ?? 0)}
                             defaultValue={r.inHandQuantity ?? 0}
                             required
                           />
@@ -592,7 +605,9 @@ export function Buying() {
                     </span>
                     {r.purchased > 0 && (
                       <p className="muted">
-                        {arrivalLabel(r.purchased, r.inHandQuantity)}
+                        {r.givenQuantity
+                          ? `${r.givenQuantity} of ${r.purchased} given${r.inHandQuantity ? ` · ${r.inHandQuantity} still in hand` : ""}`
+                          : arrivalLabel(r.purchased, r.inHandQuantity)}
                       </p>
                     )}
                     {r.exchangeId && (
@@ -623,6 +638,7 @@ export function Buying() {
                           : quickPurchase
                             ? markAction
                             : updateAction}
+                    <GivingAction reservation={r} />
                     <ActionMenu name={r.titleSnapshot} label="More actions">
                       {arrivalComplete && arrivalAction}
                       {r.standalonePurchase ? (
@@ -799,8 +815,13 @@ export function Buying() {
               <div>
                 <strong>{r.titleSnapshot}</strong>
                 <p>
-                  Cancelled · first reserved{" "}
-                  {new Date(r.createdAt).toLocaleDateString()}
+                  {r.cancellationActorName
+                    ? `Cancelled by ${r.cancellationActorName}`
+                    : r.cancellation?.reason === "access" ||
+                        r.cancellation?.reason === "system"
+                      ? "Cancelled automatically"
+                      : "Cancelled"}{" "}
+                  · first reserved {new Date(r.createdAt).toLocaleDateString()}
                 </p>
               </div>
             </div>
@@ -824,6 +845,11 @@ export function Buying() {
           </button>
         )}
       </details>
+      <p>
+        <Link className="text-button" to="/buying/shared">
+          Shared with recipients
+        </Link>
+      </p>
       <ContributionOfferHistory />
       {history.isPending && <p role="status">Loading contributions…</p>}
       {history.error && (
@@ -862,6 +888,22 @@ export function Buying() {
                     {dollars(c.amountCents)} · {contributionStatus[c.status]}
                     {c.userId === world.me.id ? " · Your contribution" : ""}
                   </p>
+                  {c.userId === world.me.id && (
+                    <Action
+                      secondary
+                      onClick={async () => {
+                        await mutate("contributions/credit", {
+                          id: c.id,
+                          revision: c.revision,
+                          consent: !c.recipientCreditConsent,
+                        });
+                      }}
+                    >
+                      {c.recipientCreditConsent
+                        ? "Remove my name from off-list gift history"
+                        : "Allow my name in off-list gift history"}
+                    </Action>
+                  )}
                   {c.userId === world.me.id && c.status !== "cancelled" && (
                     <ContributionSpendingGuidance
                       reservationId={c.reservationId}

@@ -11,6 +11,7 @@ type Plan = Pick<
   | "exclusions"
   | "previousId"
   | "spendingGuidelineCents"
+  | "revealGivenGivers"
 >;
 
 export function participantLabel(world: World, id: string) {
@@ -30,7 +31,7 @@ export function exchangeMissingLists(world: World, exchange: Plan) {
       !world.lists.some(
         (list) =>
           !list.archived &&
-          list.mode === "surprise" &&
+          list.mode !== "transparent" &&
           list.ownerIds.includes(id) &&
           list.groupIds.includes(exchange.groupId),
       ),
@@ -48,6 +49,12 @@ export function ExchangeReview({
   return (
     <section aria-label="Exchange review">
       <h3>Participants and rules</h3>
+      <p>
+        {exchange.revealGivenGivers
+          ? "Giver names may appear after gifts are given, when the gift’s sharing settings allow it."
+          : "Giver names stay out of recipients’ given-gift history."}{" "}
+        This choice locks at the draw.
+      </p>
       <GuidelineLabel amount={exchange.spendingGuidelineCents} />
       <ul>
         {exchange.participantIds.map((id) => (
@@ -58,7 +65,7 @@ export function ExchangeReview({
               "Former member: edit participants before drawing"
             )}
             {missing.includes(id)
-              ? " · Needs a wish list set to Keep it a surprise and shared with this group"
+              ? " · Needs a wish list that hides plans and is shared with this group"
               : " · List ready"}
           </li>
         ))}

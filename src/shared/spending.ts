@@ -27,6 +27,7 @@ export interface SpendingAllocation {
   eventName?: string;
 }
 export interface SpendingRecord extends Base {
+  givenQuantity?: number;
   contributionOfferId?: string;
   /** Owner-private, only for standalone purchases. */
   inHandQuantity?: number;

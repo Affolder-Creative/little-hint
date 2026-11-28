@@ -55,10 +55,12 @@ export function listCommand(
           name: text,
           ownerIds: ids.min(1),
           groupIds: ids,
-          mode: z.enum(["surprise", "transparent"]),
+          mode: z.enum(["surprise", "transparent", "after-giving"]),
           description: z.string().max(2000).default(""),
         })
         .parse(b);
+      if (p.mode === "after-giving" && p.revealAfter)
+        fail(400, "Reveal after giving cannot use a scheduled gift summary.");
       checkRecipients(s, a, p.ownerIds);
       if (
         p.ownerIds.some((id) =>
@@ -138,7 +140,7 @@ export function listCommand(
           revision,
           name: text,
           groupIds: ids,
-          mode: z.enum(["surprise", "transparent"]),
+          mode: z.enum(["surprise", "transparent", "after-giving"]),
           archived: z.boolean(),
           description: z.string().max(2000),
         })
