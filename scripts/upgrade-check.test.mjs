@@ -1324,3 +1324,38 @@ test("upgrade compares list membership and permissions independently of database
     assert.throws(() => assertPreserved(changed, before));
   }
 });
+
+test("upgrade compares Buying identities independently of database row order", () => {
+  const before = structuredClone(original);
+  before.views.buyer.buying = [
+    { id: "b", purchased: 2, inHandQuantity: 1, item: { title: "Gift B" } },
+    { id: "a", purchased: 0, item: { title: "Gift A" } },
+  ];
+  const reordered = structuredClone(before);
+  reordered.views.buyer.buying.reverse();
+  assertPreserved(reordered, before);
+  for (const corrupt of [
+    (v) => {
+      v.views.buyer.buying[0].purchased = 1;
+    },
+    (v) => {
+      v.views.buyer.buying[1].inHandQuantity = 2;
+    },
+    (v) => {
+      v.views.buyer.buying[1].givenQuantity = 1;
+    },
+    (v) => {
+      v.views.buyer.buying[1].item.title = "Changed";
+    },
+    (v) => {
+      v.views.buyer.buying.pop();
+    },
+    (v) => {
+      v.views.recipient.buying = [{ id: "b", purchased: 2 }];
+    },
+  ]) {
+    const changed = structuredClone(reordered);
+    corrupt(changed);
+    assert.throws(() => assertPreserved(changed, before));
+  }
+});

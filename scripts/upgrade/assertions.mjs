@@ -793,21 +793,16 @@ function givingMigrationContract(evidence) {
   return migrated;
 }
 
-// World lists have no API ordering contract: the UI applies saved sorting.
+// World lists and buying have no API ordering contract: the UI applies saved sorting.
 // PostgreSQL row updates may change their physical order during migration.
-// Keep every list, permission and explicit itemOrder value in the comparison.
-function stableListViews(views) {
-  return Object.fromEntries(
-    Object.entries(views).map(([actor, view]) => [
-      actor,
-      Array.isArray(view?.lists)
-        ? {
-            ...view,
-            lists: [...view.lists].sort((a, b) => a.id.localeCompare(b.id)),
-          }
-        : view,
-    ]),
-  );
+// Keep every record, permission and explicit itemOrder value in the comparison.
+function stableCollectionViews(views) {
+  const stable = structuredClone(views);
+  for (const view of Object.values(stable))
+    for (const key of ["lists", "buying"])
+      if (Array.isArray(view?.[key]))
+        view[key].sort((a, b) => a.id.localeCompare(b.id));
+  return stable;
 }
 
 export function assertPreserved(actual, expected) {
@@ -837,11 +832,14 @@ export function assertPreserved(actual, expected) {
     );
     assert.deepEqual(
       field === "views"
-        ? currentViewContract(stableListViews(actual[field]), expected.records)
+        ? currentViewContract(
+            stableCollectionViews(actual[field]),
+            expected.records,
+          )
         : actual[field],
       field === "views"
         ? currentViewContract(
-            stableListViews(expected[field]),
+            stableCollectionViews(expected[field]),
             expected.records,
           )
         : expected[field],
