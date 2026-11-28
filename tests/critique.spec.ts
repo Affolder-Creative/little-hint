@@ -5264,10 +5264,19 @@ test("failed form submissions focus the recovery message and retain edits", asyn
 test("confirmation Cancel preserves the list and returns focus to its actions", async ({
   page,
 }) => {
-  const { state } = await preview(page);
+  const { state, actor } = await preview(page);
+  const owner = state.people.find((person) => person.userId === actor.id)!;
+  const list = command(state, actor, "lists.create", {
+    name: "Cancel trash confirmation",
+    ownerIds: [owner.id],
+    groupIds: [],
+    mode: "surprise",
+  }) as List;
   const before = state.lists.length;
   await page.goto("/lists");
-  const row = page.locator(".managed-list-row").first();
+  const row = page.locator(".managed-list-row").filter({
+    has: page.locator(`a[href="/lists/${list.id}"]`),
+  });
   const actions = row.locator("summary");
   await actions.click();
   await row.getByRole("button", { name: "Move to Trash", exact: true }).click();
