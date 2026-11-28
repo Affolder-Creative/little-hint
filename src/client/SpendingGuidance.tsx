@@ -427,10 +427,11 @@ export function ContributionForm({
   return (
     <Form
       submit="Save contribution"
-      onSubmit={async () => {
+      onSubmit={async (f) => {
         await mutate("contributions", {
           reservationId: r.id,
           amountCents: cents,
+          recipientCreditConsent: f.get("recipientCreditConsent") === "on",
         });
         toast(
           "Contribution saved. Send your payment to the person buying the gift.",
@@ -454,6 +455,28 @@ export function ContributionForm({
           onChange={(e) => setAmount(e.target.value)}
         />
       </Field>
+      {gift.listId && (
+        <p className="notice">
+          {gift.mode === "after-giving"
+            ? "After this gift is marked given, your confirmed contribution will be credited by name to the recipients and their current guardians."
+            : "When this wish list’s gifting settings allow it, your confirmed contribution is credited by name after the gift is marked given."}{" "}
+          Your contribution amount and payment details stay private.
+        </p>
+      )}
+      {!gift.listId && (
+        <>
+          <label className="check">
+            <input name="recipientCreditConsent" type="checkbox" /> Allow my
+            name in {gift.recipientNames.join(" & ")}’s gift history
+          </label>
+          <p className="muted">
+            If the buyer shares this gift after giving and confirms your
+            contribution, recipients and their current guardians can see your
+            name. Amounts and payment details stay private. You can change this
+            from Buying.
+          </p>
+        </>
+      )}
       <SpendingGuidance
         context={eventSpendingContext(world, gift)}
         preview={{ contributionReservationId: r.id, amountCents: cents }}

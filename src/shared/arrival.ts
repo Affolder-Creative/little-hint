@@ -1,14 +1,17 @@
-export type ArrivalFilter = "all" | "awaiting" | "in-hand";
+export type ArrivalFilter = "all" | "awaiting" | "in-hand" | "given";
 export function matchesArrival(
   purchased: number,
   inHand: number | undefined,
   filter: ArrivalFilter,
+  given = 0,
 ) {
   return (
     filter === "all" ||
-    (filter === "awaiting"
-      ? inHand !== undefined && inHand < purchased
-      : inHand === purchased && purchased > 0)
+    (filter === "given"
+      ? given > 0
+      : filter === "awaiting"
+        ? inHand !== undefined && inHand + given < purchased
+        : inHand === purchased - given && inHand > 0)
   );
 }
 export function arrivalLabel(purchased: number, inHand: number | undefined) {

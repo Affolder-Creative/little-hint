@@ -92,7 +92,10 @@ export function buyingCommand(
       if (!r) fail(404, "Purchase not found.");
       checkRevision(r, p.revision);
       const purchased = "purchased" in r ? r.purchased : r.quantity;
-      if (p.inHandQuantity !== null && p.inHandQuantity > purchased)
+      if (
+        p.inHandQuantity !== null &&
+        p.inHandQuantity + (r.givenQuantity ?? 0) > purchased
+      )
         fail(400, "The quantity in hand cannot exceed the quantity purchased.");
       r.inHandQuantity = p.inHandQuantity ?? undefined;
       touch(r);
@@ -192,7 +195,9 @@ export function buyingCommand(
     case "reservations.create": {
       const p = z
         .object({
-          expectedListMode: z.enum(["surprise", "transparent"]).optional(),
+          expectedListMode: z
+            .enum(["surprise", "transparent", "after-giving"])
+            .optional(),
           acceptedOffers: acceptedOffersInput,
           poolTotalCents: z.number().int().positive().max(100000000).optional(),
           poolOwnContributionCents: z
@@ -231,7 +236,7 @@ export function buyingCommand(
           !e.assignments.some(
             ([g, r]) => g === p.giverId && i.recipientIds.includes(r),
           ) ||
-          mode(s, i) !== "surprise"
+          mode(s, i) === "transparent"
         )
           fail(403, "Choose a gift for one of your assigned recipients.");
         const recipients = e.assignments
@@ -350,6 +355,8 @@ export function buyingCommand(
           400,
           "Review the total and your contribution before changing the cost link.",
         );
+      if (p.purchased < (r.givenQuantity ?? 0))
+        fail(400, "Correct giving before reducing purchased quantity.");
       if (p.quantity > r.quantity || p.purchased > p.quantity)
         fail(
           400,
@@ -407,7 +414,10 @@ export function buyingCommand(
       acceptOffers(s, a, r, offers);
       if (!r.purchased) r.inHandQuantity = undefined;
       else if (r.inHandQuantity !== undefined)
-        r.inHandQuantity = Math.min(r.inHandQuantity, r.purchased);
+        r.inHandQuantity = Math.min(
+          r.inHandQuantity,
+          r.purchased - (r.givenQuantity ?? 0),
+        );
       touch(r);
       if (
         !offers.length &&
@@ -466,6 +476,7 @@ export function buyingCommand(
       const p = z
         .object({
           reservationId: id,
+          recipientCreditConsent: z.boolean().default(false),
           amountCents: z.number().int().positive().max(100000000),
         })
         .parse(b);

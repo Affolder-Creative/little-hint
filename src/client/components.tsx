@@ -143,7 +143,11 @@ export function GiftRecipientMarker({
     </Avatar>
   );
 }
-export function Privacy({ mode }: { mode: "surprise" | "transparent" }) {
+export function Privacy({
+  mode,
+}: {
+  mode: "surprise" | "transparent" | "after-giving";
+}) {
   return (
     <span className={`privacy ${mode}`}>
       {mode === "surprise" ? (
@@ -152,7 +156,11 @@ export function Privacy({ mode }: { mode: "surprise" | "transparent" }) {
         <Eye size={13} aria-hidden="true" />
       )}
       <span className="privacy-label">
-        {mode === "surprise" ? "Keep it a surprise" : "See the plans"}
+        {mode === "surprise"
+          ? "Keep it a surprise"
+          : mode === "after-giving"
+            ? "Reveal after giving"
+            : "See the plans"}
       </span>
       {mode === "surprise" && (
         <span className="privacy-short-label" aria-hidden="true">

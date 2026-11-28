@@ -759,9 +759,11 @@ function DiscoveryFlow({
                             .join(", ")}`
                         : "Private to the list owners"}
                       .{" "}
-                      {list.mode === "surprise"
-                        ? "Keep it a surprise"
-                        : "See the plans"}
+                      {list.mode === "after-giving"
+                        ? "Reveal after giving"
+                        : list.mode === "surprise"
+                          ? "Keep it a surprise"
+                          : "See the plans"}
                       .
                     </p>
                   </>

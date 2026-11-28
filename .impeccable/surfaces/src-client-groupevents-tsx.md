@@ -37,3 +37,7 @@ Event actions retains the ellipsis and includes View event, other wish lists wit
 Event rows have Your wish list and Event actions. Other wish lists is one action inside Event actions that opens a searchable, scrollable picker. Never enumerate participant lists in the menu. Spending-to-collection separation is 24px on desktop and 20px on phones.
 
 Authorized event managers may change gifting mode before activity; the review explicitly applies the change to every participant list. Once locked, show only Gifting mode can no longer be changed, without a cause, actor, count or timestamp. Reveal scheduling remains a separate restriction. Group-event calendar identity is unchanged.
+
+## Gift history and wish reuse refinement
+
+Participant counts open the existing accessible InfoHelp popover with alphabetical authorized names and bounded overflow. Phone and desktop tests cover keyboard opening, Escape dismissal and focus return.

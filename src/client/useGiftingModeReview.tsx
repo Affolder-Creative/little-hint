@@ -43,13 +43,17 @@ export function useGiftingModeReview(gift?: Gift) {
             Gifting mode changed to{" "}
             {changed.mode === "surprise"
               ? "Keep it a surprise"
-              : "See the plans"}
+              : changed.mode === "after-giving"
+                ? "Reveal after giving"
+                : "See the plans"}
             .
           </strong>
         </p>
         <p>
-          {changed.mode === "surprise"
-            ? "Your gift plans stay hidden from recipients."
+          {changed.mode !== "transparent"
+            ? changed.mode === "after-giving"
+              ? "Plans stay private. After giving, recipients see only the gift name and giver names."
+              : "Your gift plans stay hidden from recipients."
             : "Recipients can see who reserves or purchases their gifts."}{" "}
           Your entries are kept. Review this setting before saving again.
         </p>

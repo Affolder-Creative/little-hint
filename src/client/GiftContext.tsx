@@ -37,10 +37,13 @@ export function giftPrivacy(gift: GiftView) {
         description: "Recipients can see this wish and ordinary gift plans.",
       }
     : {
-        label: "Surprise",
+        label:
+          gift.mode === "after-giving" ? "Reveal after giving" : "Surprise",
         icon: EyeOff,
         description:
-          "Recipients can see this wish. Reservations, purchases, and discussion stay hidden.",
+          gift.mode === "after-giving"
+            ? "Plans stay private. After giving, recipients see only the gift name and giver names."
+            : "Recipients can see this wish. Reservations, purchases, and discussion stay hidden.",
       };
 }
 

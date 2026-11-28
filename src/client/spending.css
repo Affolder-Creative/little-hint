@@ -115,14 +115,14 @@
 }
 .spending-overview {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: 32px;
   padding: 28px 0;
   border-bottom: 1px solid var(--border);
 }
 .spending-numbers {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 24px;
   align-content: start;
 }
@@ -150,12 +150,16 @@
   color: var(--muted);
   font-size: 13px;
 }
+.spending-total > span,
+.spending-total > strong {
+  color: var(--accent);
+}
 .spending-completeness {
   margin: 0;
 }
 .spending-budget {
-  padding-left: 28px;
-  border-left: 1px solid var(--border);
+  padding: 20px 0 0;
+  border-top: 1px solid var(--border);
 }
 .spending-budget h2 {
   font-size: 17px;
@@ -372,9 +376,6 @@
   .spending-overview {
     gap: 20px;
   }
-  .spending-budget {
-    padding-left: 20px;
-  }
 }
 @media (max-width: 600px) {
   .spending-filters {
@@ -384,11 +385,6 @@
   .spending-overview {
     grid-template-columns: 1fr;
     gap: 24px;
-  }
-  .spending-budget {
-    padding: 20px 0 0;
-    border-left: 0;
-    border-top: 1px solid var(--border);
   }
   .spending-row {
     grid-template-columns: minmax(0, 1fr);
@@ -537,4 +533,13 @@ dialog[data-compact="true"] .spending-dialog-form > .form-content {
   font-size: 14px;
   font-weight: 500;
   overflow-wrap: anywhere;
+}
+
+@media (max-width: 650px) {
+  .spending-numbers {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .spending-total {
+    grid-column: 1 / -1;
+  }
 }

@@ -2310,6 +2310,7 @@ export function ExchangeForm({
     participantIds: participants,
     count: Number(value(f, "count")) as 1 | 2 | 3,
     spendingGuidelineCents: guidelineValue(f),
+    revealGivenGivers: f.get("revealGivenGivers") === "on",
     excludeHousehold,
     exclusions,
     previousId: previousId || undefined,
@@ -2340,6 +2341,19 @@ export function ExchangeForm({
         close();
       }}
     >
+      <label className="check">
+        <input
+          type="checkbox"
+          name="revealGivenGivers"
+          defaultChecked={exchange?.revealGivenGivers ?? false}
+        />{" "}
+        Allow giver names after gifts are given
+      </label>
+      <p className="muted">
+        Gift names and giver names can appear in recipients’ gift history when
+        their wish list allows it, or the giver chooses to share an off-list
+        gift. This choice locks when names are drawn.
+      </p>
       <Field label="Exchange name">
         <input
           name="name"

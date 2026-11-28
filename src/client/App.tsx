@@ -1,3 +1,4 @@
+import { ReceivedGifts, SharedGifts } from "./Giving";
 import { ActionMenu } from "./Management";
 import { ListIcon } from "./ListIcon";
 import { useGiftingModeReview } from "./useGiftingModeReview";
@@ -527,10 +528,12 @@ export function App() {
                     }
                   />
                   <Route path="/people/:id" element={<PersonPage />} />
+                  <Route path="/lists/received" element={<ReceivedGifts />} />
                   <Route path="/lists" element={<Lists />} />
                   <Route path="/lists/:id" element={<Lists />} />
                   <Route path="/events/:id" element={<EventPage />} />
                   <Route path="/gift/:id" element={<GiftDetail />} />
+                  <Route path="/buying/shared" element={<SharedGifts />} />
                   <Route path="/buying" element={<Buying />} />
                   <Route
                     path="/buying/spending"
@@ -794,6 +797,7 @@ function Home() {
   return (
     <>
       <Header
+        className="home-heading"
         title={`Hi, ${world.me.name.split(" ")[0]}.`}
         description={
           feedMode === "gifting"
@@ -1409,7 +1413,7 @@ function GiftDetail() {
               : gift.archived
                 ? "Archived"
                 : gift.isRecipient && !gift.canShop
-                  ? gift.mode === "surprise"
+                  ? gift.mode !== "transparent"
                     ? "On your list · Buying plans stay a surprise"
                     : "On your list · You can see the gift plans"
                   : gift.available
@@ -1497,7 +1501,7 @@ function GiftDetail() {
           <LockKeyhole size={18} />
           {gift.publicationState === "draft"
             ? "Publish this draft when you’re ready to share it with your wish-list viewers."
-            : gift.mode === "surprise"
+            : gift.mode !== "transparent"
               ? "The rest is a surprise. Your people will take it from here."
               : "You can see who is reserving and buying this gift below."}
         </p>

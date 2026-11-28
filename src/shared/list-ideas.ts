@@ -37,3 +37,34 @@ export function orderedListGifts<T extends Item | GiftView>(
       ]
     : ordered(items, sort, order);
 }
+
+/** Associations are passed only after creator and list-access authorization. */
+export function browseListIds(
+  item: Pick<
+    Item,
+    "listId" | "recipientIds" | "spendingListId" | "spendingAllocations"
+  >,
+  accessible: ReadonlySet<string>,
+): string[] {
+  return [
+    ...new Set(
+      (item.listId
+        ? [item.listId]
+        : ideaAllocationChoices(item)
+            .filter((allocation) =>
+              item.recipientIds.includes(allocation.recipientId),
+            )
+            .map((allocation) => allocation.listId)
+            .filter((id): id is string => !!id)
+      ).filter((id) => accessible.has(id)),
+    ),
+  ];
+}
+export function matchesBrowseLists(ids: string[], selected: string[]) {
+  return (
+    !selected.length ||
+    selected.some((id) =>
+      id === "unassigned" ? !ids.length : ids.includes(id),
+    )
+  );
+}

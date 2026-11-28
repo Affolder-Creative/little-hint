@@ -20,9 +20,20 @@ export function sourceState(s: State, r: Reservation): GiftSourceState {
 }
 export function lifecycleBaseline(s: State) {
   for (const r of s.reservations) {
+    const exchange = s.exchanges.find((e) => e.id === r.exchangeId);
+    if (exchange?.status === "drawn")
+      r.sourceExchangeRevealGivenGivers = !!exchange.revealGivenGivers;
     const item = s.items.find((i) => i.id === r.itemId);
-    if (item && itemVisible(s, { id: r.buyerId, name: "", email: "" }, item))
+    if (item && itemVisible(s, { id: r.buyerId, name: "", email: "" }, item)) {
       r.sourceRecipientIds ??= item.recipientIds.slice();
+      const list = s.lists.find((l) => l.id === item.listId);
+      if (list) {
+        r.sourceListId = list.id;
+        r.sourceListMode = list.mode;
+        r.sourceRevealAfter = list.revealAfter ?? undefined;
+        r.sourceTimeZone = list.timeZone;
+      }
+    }
     r.sourceState ??= sourceState(s, r);
     r.sourceVersion ??= 1;
   }
@@ -135,9 +146,16 @@ export function sourceView(s: State, r: Reservation, a: Actor) {
     state !== "active" && r.sourceReviewedBy?.[a.id] !== version;
   return {
     ...r,
+    sourceExchangeRevealGivenGivers: undefined,
+    sourceListId: undefined,
+    sourceListMode: undefined,
+    sourceRevealAfter: undefined,
+    sourceTimeZone: undefined,
     recordedCost: r.buyerId === a.id ? recordedGiftCost(s, r) : undefined,
     poolCostSource: r.buyerId === a.id ? r.poolCostSource : undefined,
     poolCostReview: r.buyerId === a.id ? r.poolCostReview : undefined,
+    cancellation: r.buyerId === a.id ? r.cancellation : undefined,
+    givenQuantity: r.buyerId === a.id ? r.givenQuantity : undefined,
     inHandQuantity: r.buyerId === a.id ? r.inHandQuantity : undefined,
     planActions: {
       canRecordPurchase:

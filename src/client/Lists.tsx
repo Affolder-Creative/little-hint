@@ -1,3 +1,4 @@
+import { WishReuse } from "./WishReuse";
 import { ideaAssignedToList } from "../shared/list-ideas";
 import { EventDate } from "./EventDate";
 import { WishlistDrafts } from "./WishlistDrafts";
@@ -249,6 +250,22 @@ export function Lists() {
         {!list.ownerIds.some((id) =>
           world.people.some((p) => p.id === id && p.userId === world.me.id),
         ) && <SpendingSummary list={list.id} />}
+        {list.ownerIds.some((id) =>
+          world.people.some(
+            (p) =>
+              p.id === id &&
+              (p.userId === world.me.id || p.guardians.includes(world.me.id)),
+          ),
+        ) && (
+          <p>
+            <Link
+              className="text-button"
+              to={`/lists/received?list=${list.id}`}
+            >
+              Gifts received from this list
+            </Link>
+          </p>
+        )}
         {list.archived && (
           <p className="notice">
             This list is archived. Existing purchase history is preserved.
@@ -257,6 +274,16 @@ export function Lists() {
         {giftIdeas}
         {list.groupEventId && !giftIdeas && (
           <h2 className="event-wish-items-heading">On this wish list</h2>
+        )}
+        {managesListPolicy && (
+          <button
+            className="text-button"
+            onClick={() =>
+              open("Copy or move wishes", <WishReuse sourceListId={list.id} />)
+            }
+          >
+            Copy or move wishes
+          </button>
         )}
         {list.canEdit && (
           <>

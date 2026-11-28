@@ -90,6 +90,11 @@ export function ListIndex() {
           Capture a product
         </Link>
       </Header>
+      <p>
+        <Link to="/lists/received" className="text-button">
+          Gifts received <ArrowRight size={16} aria-hidden="true" />
+        </Link>
+      </p>
       <WishlistDrafts />
       <ImportDrafts />
       <div className="tabs" role="group" aria-label="List status">

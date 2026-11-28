@@ -89,7 +89,11 @@ try {
     );
     try {
       if (path === "world") return route.fulfill({ json: world(s, a) });
-      if (path === "buying/contributions" || path === "buying/cancelled")
+      if (
+        path === "buying/contributions" ||
+        path === "buying/cancelled" ||
+        path === "buying/contribution-offers"
+      )
         return route.fulfill({ json: { rows: [], nextCursor: null } });
       if (path === "spending") {
         const view = spendingView(s, a);
@@ -163,6 +167,8 @@ try {
     page.getByRole("heading", { name: "Your spending" }),
   ).toBeVisible();
   await expect(page.locator(".spending-numbers")).toContainText("$85");
+  await expect(page.locator(".spending-total strong")).toHaveText("$85");
+  await expect(page.locator(".spending-total small")).toHaveText("Estimated");
   for (const badge of await page.locator(".spending-row-status").all())
     expect((await badge.innerText()).trim()).not.toMatch(/^·/);
   await page.screenshot({ path: out + "/desktop.png", fullPage: true });
@@ -308,6 +314,43 @@ try {
   await expect(amountHelp).toBeFocused();
   await expect(page.locator(".info-help-panel:popover-open")).toHaveCount(0);
   await page.getByLabel("Gift name").fill("Art easel");
+  const recordsBeforeOccasion = s.spendingRecords.length;
+  await page.getByText("Occasion details, optional", { exact: true }).click();
+  const purchaseDialog = page.getByRole("dialog");
+  await purchaseDialog
+    .getByRole("button", { name: "Add personal occasion", exact: true })
+    .click();
+  await page.getByLabel("New occasion name").fill("Birthday art supplies");
+  await page.getByRole("button", { name: "Add occasion", exact: true }).click();
+  await expect(
+    page.getByRole("status").filter({ hasText: "Occasion added." }),
+  ).toBeVisible();
+  await expect(page.getByLabel("Gift name")).toHaveValue("Art easel");
+  const newOccasion = s.spendingOccasions.find(
+    (o) => o.name === "Birthday art supplies",
+  )!;
+  expect(newOccasion.connectionId).toBeUndefined();
+  expect(newOccasion.ownerId).toBe(a.id);
+  expect(s.spendingRecords.length).toBe(recordsBeforeOccasion);
+  await expect(
+    page.getByLabel("Personal occasion", { exact: true }),
+  ).toHaveValue(newOccasion.id);
+  await expect(
+    page.getByLabel("Personal occasion", { exact: true }),
+  ).toBeFocused();
+  await page.screenshot({ path: out + "/inline-occasion-desktop.png" });
+  await purchaseDialog
+    .getByRole("button", { name: "Add personal occasion", exact: true })
+    .click();
+  await page.getByLabel("New occasion name").fill("Unsaved occasion");
+  await page
+    .locator(".personal-occasion-field")
+    .getByRole("button", { name: "Cancel", exact: true })
+    .click();
+  await expect(page.getByLabel("Gift name")).toHaveValue("Art easel");
+  expect(s.spendingOccasions.some((o) => o.name === "Unsaved occasion")).toBe(
+    false,
+  );
   await page.getByRole("combobox", { name: "Search people" }).fill("Emma");
   await page.getByRole("dialog").getByRole("option", { name: /Emma/ }).click();
   await page
@@ -320,6 +363,7 @@ try {
     .getByRole("button", { name: "Save purchase", exact: true })
     .click();
   await expect(page.locator(".spending-numbers")).toContainText("$145");
+  await expect(page.locator(".spending-total strong")).toHaveText("$145");
   await page.setViewportSize({ width: 390, height: 844 });
   await page.screenshot({ path: out + "/mobile.png", fullPage: true });
   await checkFilters("mobile");
@@ -799,6 +843,7 @@ try {
   await page.waitForLoadState("networkidle");
   await page.getByRole("button", { name: /^Purchased \(/ }).click();
   const buyingRow = page.locator(".buying-row").filter({ hasText: longTitle });
+  await buyingRow.locator(".entry-actions > summary").click();
   await buyingRow
     .getByRole("button", { name: "Update purchase", exact: true })
     .click();

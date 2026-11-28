@@ -74,6 +74,8 @@ export function checkSharedListPolicy(
   current: ListPolicy & { modeLocked: boolean; revealPolicyLocked?: boolean },
   next: ListPolicy,
 ) {
+  if (next.mode === "after-giving" && next.revealAfter)
+    fail(400, "Reveal after giving cannot use a scheduled gift summary.");
   if (current.modeLocked && next.mode !== current.mode)
     fail(409, "Gifting mode can no longer be changed.");
   if (current.revealPolicyLocked ?? current.modeLocked) {

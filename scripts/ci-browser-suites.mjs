@@ -12,12 +12,13 @@ export const suites = {
       "pagination",
       "buying-sort",
       "contribution-offers",
+      "giving",
       "co-management",
     ],
   },
   "sign-in": { files: ["sign-in", "sms", "account-email"] },
   "list-features": {
-    files: ["list-features"],
+    files: ["list-features", "wish-reuse"],
     scripts: [
       "tests/shopping-ui.browser.mjs",
       "tests/price-source.browser.mjs",

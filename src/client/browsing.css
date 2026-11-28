@@ -51,15 +51,15 @@
   font-size: 14px;
   font-weight: 400;
 }
-.people-filter .purchase-chips {
+:is(.people-filter, .wish-list-filter) .purchase-chips {
   margin: 8px 0 0;
 }
-.people-filter .purchase-search > label {
+:is(.people-filter, .wish-list-filter) .purchase-search > label {
   font-size: 14px;
   font-weight: 550;
 }
 /* Helper copy is supporting type, not an inherited field-label weight. */
-.people-filter .purchase-hint {
+:is(.people-filter, .wish-list-filter) .purchase-hint {
   margin: 8px 0 0;
   font-size: 13px;
   font-weight: 400;
@@ -255,4 +255,9 @@
 .event-list-status {
   display: block;
   color: var(--muted);
+}
+
+.event-participants-context {
+  color: var(--muted);
+  font-size: 13px;
 }

@@ -1,0 +1,5 @@
+# Separate received gifts from private plans
+
+Store recipient-facing gift history separately from buying and spending records. This permits wish-list and explicitly shared off-list gifts to appear together without granting access to a private idea, its comments, prices, quantities, or purchase timeline. Publish a reviewed gift-name snapshot and eligible giver identities only; later private edits do not silently change that name. Buyers can correct or withdraw sharing, and recipients can hide a record without changing financial history.
+
+Reveal after giving is a third list policy governed by the permanent locks in ADR 0008. It cannot combine with scheduled reveal; existing locked policies retain their promises. Secret exchanges require a separate organizer opt-in locked at draw, and off-list gifts require an explicit buyer sharing choice regardless of spending assignments. Confirmed contributors are named only under the applicable attribution consent. Current recipient and guardian access is separate from list co-management, administrative authority, and spending partnerships. See [issue #305](https://github.com/Affolder-Creative/little-hint/issues/305).

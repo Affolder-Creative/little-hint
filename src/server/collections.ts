@@ -1,4 +1,9 @@
-import { ideaAssignedToList, orderedListGifts } from "../shared/list-ideas";
+import {
+  ideaAssignedToList,
+  orderedListGifts,
+  browseListIds,
+  matchesBrowseLists,
+} from "../shared/list-ideas";
 import { buyingSorts, sortBuying } from "../shared/buying-sort";
 import { groupProducts } from "./item-groups";
 import { visibilityScope } from "./visibility";
@@ -61,6 +66,7 @@ export const browseQuery = z.object({
     .default("all"),
   visibility: z.enum(["all", "only-me", "shared"]).default("all"),
   people: z.string().max(10000).default(""),
+  lists: z.string().max(10000).default(""),
   available: z.enum(["true", "false"]).default("true"),
   type: z.enum(["all", "wish", "idea"]).default("all"),
   status: z.enum(["active", "archived"]).default("active"),
@@ -127,6 +133,31 @@ export async function itemPage(
     !(list && listIsArchived(list));
   const tags = [...new Set(items.flatMap((i) => i.tags))].sort();
   const people = [...new Set(items.flatMap((i) => i.recipientIds))];
+  const accessibleLists = new Set(
+    s.lists.filter((l) => listVisible(s, a, l)).map((l) => l.id),
+  );
+  const itemLists = (i: State["items"][number]) =>
+    browseListIds(
+      i.listId || i.creatorId === a.id
+        ? i
+        : { ...i, spendingListId: undefined, spendingAllocations: undefined },
+      accessibleLists,
+    );
+  const associated = new Set(items.flatMap(itemLists));
+  const lists = s.lists
+    .filter((l) => associated.has(l.id))
+    .map((l) => ({
+      id: l.id,
+      name: l.name,
+      recipientIds: l.ownerIds,
+      recipientNames: l.ownerIds.map(
+        (id) => s.people.find((p) => p.id === id)?.name ?? "Recipient",
+      ),
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
+  const selectedLists =
+    q.scope === "list" ? [] : q.lists.split(",").filter(Boolean);
+  const hasUnassigned = items.some((i) => !itemLists(i).length);
   const quantities = new Map<string, number>();
   for (const r of s.reservations)
     if (r.quantity > 0)
@@ -178,6 +209,7 @@ export async function itemPage(
       (q.type === "all" || !!i.listId === (q.type === "wish")) &&
       (!q.tag || i.tags.includes(q.tag)) &&
       matchesPriority(i.priority, q.priority) &&
+      matchesBrowseLists(itemLists(i), selectedLists) &&
       (q.visibility === "all" || visibilityScope(s, a, i) === q.visibility) &&
       (!chosen.length || i.recipientIds.some((id) => chosen.includes(id))) &&
       (!showAvailability ||
@@ -219,6 +251,8 @@ export async function itemPage(
     }),
     tags,
     people,
+    lists,
+    hasUnassigned,
     showAvailability,
     canManage,
     collectionTotal,
@@ -232,7 +266,7 @@ export async function buyingPage(
   const q = z
     .object({
       page,
-      arrival: z.enum(["all", "awaiting", "in-hand"]).default("all"),
+      arrival: z.enum(["all", "awaiting", "in-hand", "given"]).default("all"),
       sort: z.enum(buyingSorts).default("newest"),
       view: z
         .enum(["needs-buying", "purchased", "all"])
@@ -255,7 +289,12 @@ export async function buyingPage(
             q.view === "all" ||
             (q.view === "purchased"
               ? r.purchased > 0 &&
-                matchesArrival(r.purchased, r.inHandQuantity, q.arrival)
+                matchesArrival(
+                  r.purchased,
+                  r.inHandQuantity,
+                  q.arrival,
+                  r.givenQuantity,
+                )
               : r.purchased < r.quantity),
         )
         .map((r) => ({
@@ -281,18 +320,43 @@ export async function buyingPage(
         : undefined,
     })),
     counts: {
+      arrivalUnknown: rows.filter(
+        (r) =>
+          r.purchased > (r.givenQuantity ?? 0) &&
+          r.inHandQuantity === undefined,
+      ).length,
       all: rows.length,
       purchased,
       needsBuying: rows.filter((r) => r.purchased < r.quantity).length,
       awaiting: rows.filter(
         (r) =>
           r.purchased > 0 &&
-          matchesArrival(r.purchased, r.inHandQuantity, "awaiting"),
+          matchesArrival(
+            r.purchased,
+            r.inHandQuantity,
+            "awaiting",
+            r.givenQuantity,
+          ),
+      ).length,
+      given: rows.filter(
+        (r) =>
+          r.purchased > 0 &&
+          matchesArrival(
+            r.purchased,
+            r.inHandQuantity,
+            "given",
+            r.givenQuantity,
+          ),
       ).length,
       inHand: rows.filter(
         (r) =>
           r.purchased > 0 &&
-          matchesArrival(r.purchased, r.inHandQuantity, "in-hand"),
+          matchesArrival(
+            r.purchased,
+            r.inHandQuantity,
+            "in-hand",
+            r.givenQuantity,
+          ),
       ).length,
     },
   };

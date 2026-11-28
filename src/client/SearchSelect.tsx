@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Check, Gift, Plus, Users, X } from "lucide-react";
+import { Check, Gift, Plus, Users, ListChecks, X } from "lucide-react";
 import { Avatar } from "./components";
 import "./spending-purchase.css";
 
@@ -32,7 +32,7 @@ export function SearchSelect({
   multiple?: boolean;
   selected?: string[];
   minSearchLength?: number;
-  optionKind?: "person" | "group";
+  optionKind?: "person" | "group" | "list";
 }) {
   const id = useId();
   const [requestedOpen, setOpen] = useState(false);
@@ -217,7 +217,9 @@ export function SearchSelect({
                       </span>
                     )}
                     {multiple ? (
-                      optionKind === "group" ? (
+                      optionKind === "list" ? (
+                        <ListChecks size={18} aria-hidden="true" />
+                      ) : optionKind === "group" ? (
                         <Users size={18} aria-hidden="true" />
                       ) : (
                         <Avatar small name={choice.label} />
@@ -239,9 +241,11 @@ export function SearchSelect({
               {!choices.length && (
                 <p className="purchase-hint">
                   {multiple
-                    ? optionKind === "group"
-                      ? "No matching family groups."
-                      : "No matching people."
+                    ? optionKind === "list"
+                      ? "No matching wish lists."
+                      : optionKind === "group"
+                        ? "No matching family groups."
+                        : "No matching people."
                     : "No matching items. Enter any gift name."}
                 </p>
               )}

@@ -56,7 +56,15 @@ export function cancelledBuying(
   raw: unknown,
 ): HistoryPage<World["buying"][number]> {
   return page(
-    s.reservations.filter((r) => r.buyerId === a.id && r.quantity === 0),
+    s.reservations
+      .filter((r) => r.buyerId === a.id && r.quantity === 0)
+      .map((r) => ({
+        ...r,
+        cancellationActorName: r.cancellation?.actorId
+          ? s.people.find((person) => person.userId === r.cancellation?.actorId)
+              ?.name
+          : undefined,
+      })),
     raw,
   );
 }

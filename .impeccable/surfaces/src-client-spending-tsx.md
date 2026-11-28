@@ -32,3 +32,7 @@ Recipient spending allocations use one optional list per person and an equal/cus
 History event labels read saved recipient allocations, deduplicate event names in recipient order, and retain personal occasions and source-list context. Reuse the muted metadata row and natural mobile wrapping. Regression checks cover edit selection, event/list totals, shared and distinct allocation events, legacy records, and absent context.
 
 Polish: inspected light/dark history rows at phone, tablet and desktop widths. Existing metadata typography, action spacing and responsive layout remain consistent; no CSS changes were needed. Chromium regression workflow passes.
+
+## Gift history and wish reuse refinement
+
+Recorded spending, Still planning and Total use three columns on desktop; Total spans a second row on phones. Its label and amount use the existing theme accent, while Estimated stays muted. Inline private occasion creation preserves the purchase draft. Browser verification covers desktop/mobile, light/dark, incomplete totals, creation and cancellation.

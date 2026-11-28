@@ -1,3 +1,4 @@
+import { WishReuse } from "./WishReuse";
 import { CollectionStatus, useCollection } from "./Pagination";
 import { Trash2 } from "lucide-react";
 import { dismissActionMenu } from "./menu-dismiss";
@@ -557,6 +558,47 @@ export function ItemActions({ gift }: { gift: GiftView }) {
       {!parentArchived && !gift.archived && (
         <AdminOverrideButton kind="items" entry={gift} operation="archive" />
       )}
+      {gift.listId &&
+        !gift.parentItemId &&
+        gift.publicationState !== "draft" &&
+        !gift.adminDetailsOnly &&
+        world.lists.find((l) => l.id === gift.listId)?.canManagePolicy && (
+          <>
+            <button
+              type="button"
+              className="text-button"
+              onClick={() =>
+                open(
+                  "Copy wish",
+                  <WishReuse
+                    sourceListId={gift.listId!}
+                    initialIds={[gift.id]}
+                  />,
+                )
+              }
+            >
+              Copy to another list
+            </button>
+            {!gift.archived && (
+              <button
+                type="button"
+                className="text-button"
+                onClick={() =>
+                  open(
+                    "Move wish",
+                    <WishReuse
+                      sourceListId={gift.listId!}
+                      initialIds={[gift.id]}
+                      operation="move"
+                    />,
+                  )
+                }
+              >
+                Move to another list
+              </button>
+            )}
+          </>
+        )}
       <TrashButton kind="items" entry={gift} />
     </ActionMenu>
   );
