@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.14.0](https://github.com/Affolder-Creative/little-hint/compare/v1.13.2...v1.14.0) (2026-11-28)
+
+
+### Features
+
+* preserve gift history and reuse wishes ([#306](https://github.com/Affolder-Creative/little-hint/issues/306)) ([ceae74c](https://github.com/Affolder-Creative/little-hint/commit/ceae74cf7fffa8ecdb80ec761e3d38e66fb92c0f))
+
+
+### Fixes
+
+* polish gift cards and clarify gift history ([#309](https://github.com/Affolder-Creative/little-hint/issues/309)) ([0ba31f9](https://github.com/Affolder-Creative/little-hint/commit/0ba31f99e6d7d1a4348b64049d34cb7b6854aee1))
+
 ## [1.13.2](https://github.com/Affolder-Creative/little-hint/compare/v1.13.1...v1.13.2) (2026-11-28)
 
 
