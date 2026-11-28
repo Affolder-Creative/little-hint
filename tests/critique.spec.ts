@@ -3805,6 +3805,15 @@ for (const width of [320, 360, 389, 390, 650, 900, 1440]) {
         await expect(menu.locator(".entry-actions-label")).toBeVisible();
       }
       await menu.click();
+      await expect(
+        page.getByRole("button", { name: "Copy or move wishes", exact: true }),
+      ).toBeVisible();
+      await expect(
+        page.getByRole("link", {
+          name: "Gifts received from this list",
+          exact: true,
+        }),
+      ).toBeVisible();
       await page
         .getByRole("button", { name: "Edit list", exact: true })
         .click();

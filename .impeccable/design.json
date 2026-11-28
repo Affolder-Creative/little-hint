@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-28T20:03:38.185648+00:00",
+  "generatedAt": "2026-11-28T20:21:58.461886+00:00",
   "title": "Design System: Little Hint",
   "extensions": {
     "peopleDirectory": {
@@ -1343,7 +1343,9 @@
     "givingAndHistory": {
       "status": "Given follows purchase and possession; Purchased includes a Given filter. Quantity forms distinguish delivery from gifts still in hand.",
       "privacy": "Recipient history renders only the published gift name and eligible giver names in open rows. Off-list sharing is explicit and reviewed.",
-      "reuse": "Existing action menus and fixed-footer review dialogs support whole-group copy/move, destination creation, and duplicate confirmation."
+      "reuse": "Existing action menus and fixed-footer review dialogs support whole-group copy/move, destination creation, and duplicate confirmation.",
+      "listActions": "Batch copy/move and list-specific received history live in List actions, preserving compact mobile headers.",
+      "exchangeForm": "Exchange name and participants precede the optional reveal-after-giving choice; initial focus remains on the name."
     },
     "collectionRefinements": {
       "wishLists": "Searchable multiselect below People, including No wish list. Recipient names disambiguate list labels.",

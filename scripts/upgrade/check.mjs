@@ -31,7 +31,7 @@ const schemaVersion = async () =>
 const records = () =>
   query(
     "SELECT id,kind,data FROM app_record WHERE kind = ANY($1) ORDER BY kind,id",
-    [kinds],
+    [[...kinds, "receivedGifts"]],
   );
 const users = () =>
   query('SELECT id,name,email,email_verified FROM "user" ORDER BY id');

@@ -1209,3 +1209,118 @@ test("schema 21 never explains exchange or hidden-source purchases to another ed
     assert.throws(() => assertPreserved(leaked, before));
   }
 });
+
+test("schema 22 retains source policy without inventing given status or exposing history", () => {
+  const before = structuredClone(original);
+  before.schemaVersion = 21;
+  before.records = [
+    {
+      id: "list",
+      kind: "lists",
+      data: {
+        id: "list",
+        mode: "surprise",
+        revealAfter: "2026-12-26",
+        timeZone: "UTC",
+      },
+    },
+    { id: "wish", kind: "items", data: { id: "wish", listId: "list" } },
+    { id: "draw", kind: "exchanges", data: { id: "draw", status: "drawn" } },
+    {
+      id: "purchase",
+      kind: "reservations",
+      data: {
+        id: "purchase",
+        itemId: "wish",
+        purchased: 1,
+        exchangeId: "draw",
+      },
+    },
+    {
+      id: "unavailable",
+      kind: "reservations",
+      data: { id: "unavailable", itemId: "removed", purchased: 1 },
+    },
+  ];
+  before.views = {
+    buyer: { buying: [{ id: "purchase", item: { id: "wish" } }] },
+    recipient: { items: [{ id: "wish" }] },
+  };
+  const after = structuredClone(before);
+  after.schemaVersion = 22;
+  Object.assign(after.records[3].data, {
+    sourceListId: "list",
+    sourceListMode: "surprise",
+    sourceRevealAfter: "2026-12-26",
+    sourceTimeZone: "UTC",
+    sourceExchangeRevealGivenGivers: false,
+  });
+  assertPreserved(after, before);
+  assertPreserved(after, after);
+  for (const corrupt of [
+    (v) => {
+      v.records[3].data.sourceListMode = "transparent";
+    },
+    (v) => {
+      v.records[3].data.sourceExchangeRevealGivenGivers = true;
+    },
+    (v) => {
+      v.records[3].data.givenQuantity = 1;
+    },
+    (v) => {
+      v.records[3].data.purchased = 2;
+    },
+    (v) => {
+      v.records.push({
+        kind: "receivedGifts",
+        id: "invented",
+        data: { title: "Wish" },
+      });
+    },
+    (v) => {
+      v.views.recipient.giverNames = ["Buyer"];
+    },
+    (v) => {
+      v.views.buyer.buying[0].sourceListMode = "surprise";
+    },
+    (v) => {
+      v.records[4].data.sourceListMode = "surprise";
+    },
+  ]) {
+    const changed = structuredClone(after);
+    corrupt(changed);
+    assert.throws(() => assertPreserved(changed, before));
+  }
+});
+
+test("upgrade compares list membership and permissions independently of database row order", () => {
+  const before = structuredClone(original);
+  before.views.recipient.lists = [
+    { id: "b", mode: "surprise", itemOrder: ["second", "first"] },
+    { id: "a", mode: "transparent", canEdit: false },
+  ];
+  const reordered = structuredClone(before);
+  reordered.views.recipient.lists.reverse();
+  assertPreserved(reordered, before);
+  for (const corrupt of [
+    (v) => {
+      v.views.recipient.lists[0].canEdit = true;
+    },
+    (v) => {
+      v.views.recipient.lists[1].itemOrder.reverse();
+    },
+    (v) => {
+      v.views.recipient.lists[1].mode = "transparent";
+    },
+    (v) => {
+      v.views.recipient.lists.pop();
+    },
+    (v) => {
+      v.views.recipient.lists.push({ id: "private" });
+    },
+  ]) {
+    const changed = structuredClone(reordered);
+    corrupt(changed);
+    assert.throws(() => assertPreserved(changed, before));
+  }
+});

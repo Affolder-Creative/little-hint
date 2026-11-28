@@ -195,6 +195,9 @@ for (const [width, theme] of [
 
     await page.goto(`/lists/${f.source.id}`);
     await page
+      .getByLabel(`List actions for ${f.source.name}`, { exact: true })
+      .click();
+    await page
       .getByRole("button", { name: "Copy or move wishes", exact: true })
       .click();
     await dialog

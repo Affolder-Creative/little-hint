@@ -760,6 +760,56 @@ function purchaseProtectionMigrationContract(evidence) {
   return migrated;
 }
 
+// Schema 22 retains the policy already known to each buyer, without creating
+// received gifts or inventing delivery state. Derive it from baseline evidence;
+// never accept values copied from the candidate or expose them in world views.
+function givingMigrationContract(evidence) {
+  const migrated = structuredClone(evidence);
+  const buying = Object.values(migrated.views).flatMap((v) => v.buying ?? []);
+  for (const row of migrated.records) {
+    if (row.kind !== "reservations") continue;
+    const r = row.data;
+    const exchange = migrated.records.find(
+      (v) => v.kind === "exchanges" && v.id === r.exchangeId,
+    )?.data;
+    if (exchange?.status === "drawn")
+      r.sourceExchangeRevealGivenGivers = !!exchange.revealGivenGivers;
+    const visible = buying.find((v) => v.id === r.id)?.item;
+    const item =
+      visible &&
+      migrated.records.find((v) => v.kind === "items" && v.id === r.itemId)
+        ?.data;
+    const list =
+      item &&
+      migrated.records.find((v) => v.kind === "lists" && v.id === item.listId)
+        ?.data;
+    if (!list) continue;
+    r.sourceListId = list.id;
+    r.sourceListMode = list.mode;
+    if (list.revealAfter != null) r.sourceRevealAfter = list.revealAfter;
+    else delete r.sourceRevealAfter;
+    if (list.timeZone !== undefined) r.sourceTimeZone = list.timeZone;
+  }
+  return migrated;
+}
+
+// World lists have no API ordering contract: the UI applies saved sorting.
+// PostgreSQL row updates may change their physical order during migration.
+// Keep every list, permission and explicit itemOrder value in the comparison.
+function stableListViews(views) {
+  return Object.fromEntries(
+    Object.entries(views).map(([actor, view]) => [
+      actor,
+      Array.isArray(view?.lists)
+        ? {
+            ...view,
+            lists: [...view.lists].sort((a, b) => a.id.localeCompare(b.id)),
+          }
+        : view,
+    ]),
+  );
+}
+
 export function assertPreserved(actual, expected) {
   if (actual.schemaVersion >= 9 && (expected.schemaVersion ?? 0) < 9)
     expected = lifecycleMigrationContract(expected);
@@ -777,6 +827,8 @@ export function assertPreserved(actual, expected) {
     expected = listPolicyMigrationContract(expected);
   if (actual.schemaVersion >= 21 && (expected.schemaVersion ?? 0) < 21)
     expected = purchaseProtectionMigrationContract(expected);
+  if (actual.schemaVersion >= 22 && (expected.schemaVersion ?? 0) < 22)
+    expected = givingMigrationContract(expected);
   for (const field of ["records", "users", "barrier", "uploadHash", "views"]) {
     assert.ok(Object.hasOwn(actual, field), `Missing ${field} evidence`);
     assert.ok(
@@ -785,10 +837,13 @@ export function assertPreserved(actual, expected) {
     );
     assert.deepEqual(
       field === "views"
-        ? currentViewContract(actual[field], expected.records)
+        ? currentViewContract(stableListViews(actual[field]), expected.records)
         : actual[field],
       field === "views"
-        ? currentViewContract(expected[field], expected.records)
+        ? currentViewContract(
+            stableListViews(expected[field]),
+            expected.records,
+          )
         : expected[field],
       `${field} changed during upgrade or recovery`,
     );
