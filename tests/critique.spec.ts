@@ -2940,7 +2940,13 @@ test("consistent image frames preserve mixed grids, real photos, and reading ord
           const r = el.getBoundingClientRect();
           const content = el.lastElementChild!.getBoundingClientRect();
           const media = el.firstElementChild!.getBoundingClientRect();
+          const meta = el.querySelector(".gift-meta")!;
+          const previous = meta.previousElementSibling!;
           return {
+            extraPriceGap:
+              meta.getBoundingClientRect().top -
+              previous.getBoundingClientRect().bottom -
+              parseFloat(getComputedStyle(previous).marginBottom),
             x: r.x,
             y: r.y,
             bottom: r.bottom,
@@ -2965,7 +2971,9 @@ test("consistent image frames preserve mixed grids, real photos, and reading ord
         for (const other of row) {
           expect(other.mediaHeight).toBeCloseTo(bounds[i].mediaHeight, 0);
           expect(other.contentTop).toBeCloseTo(bounds[i].contentTop, 0);
-          expect(other.priceTop).toBeCloseTo(bounds[i].priceTop, 0);
+          if (width > 650)
+            expect(other.priceTop).toBeCloseTo(bounds[i].priceTop, 0);
+          else expect(other.extraPriceGap).toBeCloseTo(0, 0);
           expect(other.bottom).toBeCloseTo(bounds[i].bottom, 0);
         }
         if (!enlarged)
