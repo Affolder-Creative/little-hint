@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
-import { Gift } from "lucide-react";
+import { GiftArrowRight } from "./GiftIcons";
 import type { ReceivedGiftView, World } from "../shared/model";
 import { api } from "./api";
 import { useApp } from "./context";
@@ -33,7 +33,7 @@ export function GivingAction({ reservation: r }: { reservation: GiftPlan }) {
         )
       }
     >
-      <Gift size={17} aria-hidden="true" />
+      <GiftArrowRight size={20} aria-hidden="true" />
       {r.givenQuantity ? "Edit given status" : "Mark as given"}
     </button>
   ) : null;
@@ -285,7 +285,7 @@ export function SharedGifts() {
   return (
     <>
       <Header
-        title="Shared with recipients"
+        title="Manage recipient sharing"
         description="Manage the gift names you share after giving."
       >
         <Link to="/buying" className="text-button">

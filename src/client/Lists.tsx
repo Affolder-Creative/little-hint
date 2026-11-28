@@ -253,7 +253,7 @@ export function Lists() {
                   className="text-button"
                   to={`/lists/received?list=${list.id}`}
                 >
-                  Gifts received from this list
+                  People to thank from this list
                 </Link>
               )}
               {list.canManageSettings && (

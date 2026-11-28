@@ -3810,7 +3810,7 @@ for (const width of [320, 360, 389, 390, 650, 900, 1440]) {
       ).toBeVisible();
       await expect(
         page.getByRole("link", {
-          name: "Gifts received from this list",
+          name: "People to thank from this list",
           exact: true,
         }),
       ).toBeVisible();
@@ -4045,6 +4045,9 @@ for (const width of [1440, 390]) {
     await expect(
       page.getByText("Cancelled gift", { exact: true }),
     ).toBeVisible();
+    await expect(
+      page.locator(".reservation-row").filter({ hasText: "Cancelled gift" }),
+    ).toContainText(`first reserved by ${actor.name} on`);
     await page.screenshot({
       path: testInfo.outputPath(`buying-needs-${width}.png`),
       fullPage: true,
