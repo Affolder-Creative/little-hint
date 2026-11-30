@@ -5499,7 +5499,7 @@ a.button:is(:hover, :focus, :active),
   grid-template-columns: 16px auto;
   align-items: center;
   justify-self: end;
-  column-gap: 6px;
+  column-gap: 4px;
   white-space: nowrap;
 }
 .buying-selection-toggle > svg {
