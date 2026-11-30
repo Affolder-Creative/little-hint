@@ -4,7 +4,7 @@ from importlib.metadata import distribution
 from pathlib import Path
 
 expected = {
-    "fonttools": ("4.68.0", "MIT"),
+    "fonttools": ("4.69.1", "MIT"),
     "uharfbuzz": ("0.57.0", "Apache License 2.0"),
 }
 inventory, notices = [], []
