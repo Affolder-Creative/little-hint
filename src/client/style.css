@@ -5468,7 +5468,7 @@ a.button:is(:hover, :focus, :active),
   transform: translateY(-50%);
 }
 .buying-toolbar {
-  margin-block: 20px;
+  margin-block: 8px;
 }
 .buying-toolbar .collection-pagination {
   display: grid;
@@ -5524,7 +5524,7 @@ a.button:is(:hover, :focus, :active),
   display: flex;
   flex-wrap: wrap;
   gap: 4px 20px;
-  margin-bottom: 16px;
+  margin-bottom: 0;
 }
 .buying-arrival-filters button {
   min-height: 44px;

@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import type { World } from "../shared/model";
 import {
@@ -13,83 +13,196 @@ import {
 import { useApp } from "./context";
 import { api } from "./api";
 import { Field, Form, useModalDismiss } from "./components";
+import { Check, ChevronDown, Gift, PackageCheck, Undo2 } from "lucide-react";
+import { ActionMenu } from "./Management";
 import "./buying-batch.css";
 export type BatchGift = World["buying"][number];
 export const batchKey = (r: BatchGift) =>
   `${r.standalonePurchase ? "purchase" : "reservation"}:${r.id}`;
 export function BuyingBatchToolbar({
   selected,
+  preferredOperations,
   visible,
   select,
   done,
   success,
 }: {
   selected: BatchGift[];
+  preferredOperations: BatchOperation[];
   visible: BatchGift[];
   select: (rows: BatchGift[]) => void;
   done: () => void;
   success: () => void;
 }) {
   const { open } = useApp();
-  const [operation, setOperation] = useState<BatchOperation>("in-hand");
-  const count = selected.filter((r) => batchMaximum(operation, r) > 0).length;
+  const pageCheckbox = useRef<HTMLInputElement>(null);
+  const controls = useRef<HTMLDivElement>(null);
+  const dock = useRef<HTMLElement>(null);
+  const selectedKeys = new Set(selected.map(batchKey));
+  const pageCount = visible.filter((r) => selectedKeys.has(batchKey(r))).length;
+  const allOnPage = visible.length > 0 && pageCount === visible.length;
+  useEffect(() => {
+    pageCheckbox.current?.focus({ preventScroll: true });
+  }, []);
+  useLayoutEffect(() => {
+    if (pageCheckbox.current)
+      pageCheckbox.current.indeterminate = pageCount > 0 && !allOnPage;
+  }, [pageCount, allOnPage]);
+  const hasSelection = selected.length > 0;
+  useLayoutEffect(() => {
+    if (!hasSelection || !dock.current || !controls.current) return;
+    const bar = dock.current,
+      anchor = controls.current;
+    const position = () => {
+      const bounds = anchor.getBoundingClientRect();
+      const width = Math.min(bounds.width, 1000);
+      bar.style.left = `${bounds.left + (bounds.width - width) / 2}px`;
+      bar.style.width = `${width}px`;
+      document.documentElement.style.setProperty(
+        "--buying-dock-height",
+        `${bar.getBoundingClientRect().height}px`,
+      );
+    };
+    position();
+    // The bar must not cover the checkbox that just received focus.
+    const frame = requestAnimationFrame(() => {
+      const active = document.activeElement as HTMLElement | null;
+      const row = active?.closest(".buying-row-selectable");
+      if (
+        row &&
+        active!.getBoundingClientRect().bottom >
+          bar.getBoundingClientRect().top - 12
+      )
+        row.scrollIntoView({ block: "nearest" });
+    });
+    const observer = new ResizeObserver(position);
+    observer.observe(anchor);
+    observer.observe(bar);
+    window.addEventListener("resize", position);
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+      window.removeEventListener("resize", position);
+      document.documentElement.style.removeProperty("--buying-dock-height");
+    };
+  }, [hasSelection]);
+  const available = batchOperations.filter((op) =>
+    selected.some((r) => batchMaximum(op, r) > 0),
+  );
+  const primary = preferredOperations.find((op) => available.includes(op));
+  const others = available.filter((op) => op !== primary);
+  const icons = {
+    purchase: Check,
+    "in-hand": PackageCheck,
+    given: Gift,
+    awaiting: Undo2,
+    "given-to-in-hand": Undo2,
+    "given-to-awaiting": Undo2,
+  };
+  const PrimaryIcon = primary ? icons[primary] : null;
+  const review = (operation: BatchOperation) =>
+    open(
+      batchLabels[operation],
+      <BuyingBatchReview
+        operation={operation}
+        selected={selected}
+        onSuccess={success}
+      />,
+    );
   return (
-    <section className="buying-batch-toolbar" aria-label="Selected gifts">
-      <p role="status">{selected.length} selected</p>
-      <button
-        className="button secondary small"
-        onClick={() =>
-          select(
-            [
-              ...new Map(
-                [...selected, ...visible].map((r) => [batchKey(r), r]),
-              ).values(),
-            ].slice(0, 500),
-          )
-        }
-      >
-        Select this page
-      </button>
-      <label>
-        <span className="sr-only">Status change</span>
-        <select
-          aria-label="Status change"
-          value={operation}
-          onChange={(e) => setOperation(e.target.value as BatchOperation)}
+    <>
+      <div ref={controls} className="buying-selection-controls">
+        <label className="check buying-page-selection">
+          <input
+            ref={pageCheckbox}
+            type="checkbox"
+            checked={allOnPage}
+            disabled={!visible.length}
+            onChange={() => {
+              const pageKeys = new Set(visible.map(batchKey));
+              select(
+                allOnPage
+                  ? selected.filter((r) => !pageKeys.has(batchKey(r)))
+                  : [
+                      ...new Map(
+                        [...selected, ...visible].map((r) => [batchKey(r), r]),
+                      ).values(),
+                    ].slice(0, 500),
+              );
+            }}
+          />
+          <span>Select this page</span>
+        </label>
+        <button className="text-button muted" onClick={done}>
+          Cancel selection
+        </button>
+        {!hasSelection && (
+          <p className="muted" role="status">
+            Select gifts to update together.
+          </p>
+        )}
+      </div>
+      {hasSelection && (
+        <section
+          ref={dock}
+          className="buying-batch-dock"
+          aria-label="Selected gifts"
         >
-          {batchOperations.map((op) => (
-            <option key={op} value={op}>
-              {batchLabels[op]} (
-              {selected.filter((r) => batchMaximum(op, r) > 0).length})
-            </option>
-          ))}
-        </select>
-      </label>
-      <button
-        className="button small"
-        disabled={!count}
-        onClick={() =>
-          open(
-            batchLabels[operation],
-            <BuyingBatchReview
-              operation={operation}
-              selected={selected}
-              onSuccess={success}
-            />,
-          )
-        }
-      >
-        Update status
-      </button>
-      <button className="text-button" onClick={done}>
-        Done
-      </button>
-      {selected.length === 500 && (
-        <p className="muted">You can update up to 500 gifts at a time.</p>
+          <div className="buying-selection-summary">
+            <p role="status">
+              {selected.length} {selected.length === 1 ? "gift" : "gifts"}{" "}
+              selected
+            </p>
+            <button
+              className="text-button"
+              onClick={() => {
+                select([]);
+                pageCheckbox.current?.focus({ preventScroll: true });
+              }}
+            >
+              Clear
+            </button>
+          </div>
+          <div className="buying-selection-actions">
+            {primary && PrimaryIcon && (
+              <button className="button" onClick={() => review(primary)}>
+                <PrimaryIcon size={17} aria-hidden="true" />
+                {batchLabels[primary]}
+              </button>
+            )}
+            {others.length > 0 && (
+              <ActionMenu
+                name="Selected gifts"
+                label={primary ? "Other statuses" : "Change status"}
+                icon={<ChevronDown size={16} aria-hidden="true" />}
+              >
+                {others.map((op) => {
+                  const Icon = icons[op];
+                  return (
+                    <button
+                      key={op}
+                      className="text-button"
+                      onClick={() => review(op)}
+                    >
+                      <Icon size={16} aria-hidden="true" />
+                      {batchLabels[op]}
+                    </button>
+                  );
+                })}
+              </ActionMenu>
+            )}
+          </div>
+          {selected.length === 500 && (
+            <p className="buying-selection-limit muted">
+              You can update up to 500 gifts at a time.
+            </p>
+          )}
+        </section>
       )}
-    </section>
+    </>
   );
 }
+
 export function BuyingBatchReview({
   operation,
   selected,
