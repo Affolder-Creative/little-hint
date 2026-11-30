@@ -1,3 +1,4 @@
+import { buyingBatchReview } from "./buying-batch";
 import { registerGiftPreviews } from "./gift-preview";
 import { receivedGifts, sharedGifts, givingContext } from "./giving";
 import { registerAdminGiftProtection } from "./admin-gift-protection";
@@ -531,7 +532,12 @@ export async function makeApp(options: { browserTest?: boolean } = {}) {
     const a = await actor(req);
     return spendingHistory(await spendingState(a), a, req.query);
   });
+  app.post("/api/v1/buying/batch-review", async (req) => {
+    const a = await actor(req);
+    return buyingBatchReview(await readState(), a, req.body);
+  });
   const routes: Record<string, string> = {
+    "buying/batch": "buying.batch",
     ...Object.fromEntries(
       [
         "settings",

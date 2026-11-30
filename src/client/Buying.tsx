@@ -1,3 +1,4 @@
+import { BuyingBatchToolbar, batchKey, type BatchGift } from "./BuyingBatch";
 import { GivingAction } from "./Giving";
 import { ContributionOfferHistory } from "./ContributionOffers";
 import {
@@ -77,6 +78,20 @@ export function Buying() {
     "buyingArrival",
     "all",
   );
+  const selectButton = useRef<HTMLButtonElement>(null);
+  const [selecting, setSelecting] = useState(false);
+  const [selected, setSelected] = useState<BatchGift[]>([]);
+  useEffect(() => {
+    setSelected([]);
+  }, [view, arrival]);
+  const toggleSelected = (row: BatchGift) =>
+    setSelected((rows) =>
+      rows.some((r) => batchKey(r) === batchKey(row))
+        ? rows.filter((r) => batchKey(r) !== batchKey(row))
+        : rows.length < 500
+          ? [...rows, row]
+          : rows,
+    );
   const activeView = useRef<HTMLButtonElement>(null);
   const activeArrival = useRef<HTMLButtonElement>(null);
   const rowFocus = useRef<HTMLElement | null>(null);
@@ -268,6 +283,43 @@ export function Buying() {
       <div className="buying-toolbar">
         {world.paged ? paging("above") : sortControl}
       </div>
+      {allCount > 0 &&
+        (selecting ? (
+          <BuyingBatchToolbar
+            selected={selected}
+            preferredOperations={
+              view === "needs-buying"
+                ? ["purchase"]
+                : view === "purchased"
+                  ? arrival === "given"
+                    ? []
+                    : arrival === "in-hand"
+                      ? ["given", "in-hand"]
+                      : ["in-hand", "given"]
+                  : ["purchase", "in-hand", "given"]
+            }
+            visible={visible}
+            select={setSelected}
+            done={() => {
+              setSelecting(false);
+              setSelected([]);
+              requestAnimationFrame(() => selectButton.current?.focus());
+            }}
+            success={() => {
+              setSelecting(false);
+              setSelected([]);
+              focusView(true);
+            }}
+          />
+        ) : (
+          <button
+            ref={selectButton}
+            className="button secondary small buying-batch-select"
+            onClick={() => setSelecting(true)}
+          >
+            Select gifts
+          </button>
+        ))}
       {sortError && (
         <p role="alert" className="error">
           {sortError}
@@ -515,8 +567,52 @@ export function Buying() {
                 </button>
               );
               return (
-                <div className="buying-row" key={r.id}>
-                  {r.item ? (
+                <div
+                  className={`buying-row${selecting ? " buying-row-selectable" : ""}`}
+                  data-selected={
+                    selecting &&
+                    selected.some((v) => batchKey(v) === batchKey(r))
+                  }
+                  key={r.id}
+                  onClick={
+                    selecting
+                      ? (event) => {
+                          if (
+                            (event.target as HTMLElement).closest(
+                              "a, button, input, label, summary",
+                            )
+                          )
+                            return;
+                          toggleSelected(r);
+                        }
+                      : undefined
+                  }
+                >
+                  {selecting && (
+                    <label className="check buying-gift-selection">
+                      <input
+                        type="checkbox"
+                        checked={selected.some(
+                          (v) => batchKey(v) === batchKey(r),
+                        )}
+                        disabled={
+                          selected.length >= 500 &&
+                          !selected.some((v) => batchKey(v) === batchKey(r))
+                        }
+                        onChange={() => toggleSelected(r)}
+                      />
+                      <span className="sr-only">Select {r.titleSnapshot}</span>
+                    </label>
+                  )}
+                  {selecting ? (
+                    <span className="buying-selection-photo">
+                      {r.item ? (
+                        <GiftPhoto gift={r.item} />
+                      ) : (
+                        <Gift size={36} />
+                      )}
+                    </span>
+                  ) : r.item ? (
                     <Link
                       to={`/gift/${r.item.id}`}
                       data-navigation-focus={`reservation-${r.id}`}
@@ -527,9 +623,9 @@ export function Buying() {
                   ) : (
                     <Gift size={36} />
                   )}
-                  <div>
+                  <div className="buying-gift-content">
                     <h2>
-                      {r.item ? (
+                      {r.item && !selecting ? (
                         <Link to={`/gift/${r.item.id}`}>{r.titleSnapshot}</Link>
                       ) : (
                         r.titleSnapshot
@@ -581,13 +677,15 @@ export function Buying() {
                         "Price not listed"
                       )}
                     </p>
-                    <span className="status">
-                      {r.purchased === r.quantity
-                        ? "Purchased"
-                        : r.purchased
-                          ? `${r.purchased} of ${r.quantity} purchased`
-                          : "Reserved"}
-                    </span>
+                    {(!selecting || r.purchased < r.quantity) && (
+                      <span className="status">
+                        {r.purchased === r.quantity
+                          ? "Purchased"
+                          : r.purchased
+                            ? `${r.purchased} of ${r.quantity} purchased`
+                            : "Reserved"}
+                      </span>
+                    )}
                     {r.purchased > 0 && (
                       <p className="muted">
                         {r.givenQuantity
@@ -613,124 +711,131 @@ export function Buying() {
                       }
                     />
                   </div>
-                  <div className="actions">
-                    {r.standalonePurchase
-                      ? pendingArrivalAction
-                      : !needsBuying || view === "purchased"
+                  {!selecting && (
+                    <div className="actions">
+                      {r.standalonePurchase
                         ? pendingArrivalAction
-                        : shopFirst
-                          ? shopAction
-                          : quickPurchase
-                            ? markAction
-                            : updateAction}
-                    <GivingAction reservation={r} />
-                    <ActionMenu name={r.titleSnapshot} label="More actions">
-                      {arrivalComplete && arrivalAction}
-                      {r.standalonePurchase ? (
-                        <button
-                          className="text-button"
-                          onClick={() =>
-                            open(
-                              "Edit purchase",
-                              <RecordForm record={r.standalonePurchase!} />,
-                            )
-                          }
-                        >
-                          {" "}
-                          <Pencil size={16} aria-hidden="true" /> Edit purchase
-                        </button>
-                      ) : (
-                        <>
-                          {(!needsBuying || view === "purchased") &&
-                            updateAction}
-                          {needsBuying &&
-                            view !== "purchased" &&
-                            !arrivalComplete &&
-                            arrivalAction}
-                          {shopFirst && quickPurchase && markAction}
-                          {(shopFirst || quickPurchase) &&
-                            view !== "purchased" &&
-                            updateAction}
-                          {(!needsBuying || view === "purchased") && shopAction}
-                          {!r.exchangeId && r.item && !r.item.archived && (
-                            <button
-                              className="text-button"
-                              onClick={() =>
-                                open(
-                                  "Share the cost",
-                                  <ShareCostForm reservation={r} />,
-                                )
-                              }
-                            >
-                              <Users size={16} aria-hidden="true" />
-                              {r.poolCostReview
-                                ? "Review shared cost"
-                                : r.poolTargetCents !== undefined
-                                  ? "Edit contribution goal"
-                                  : "Share the cost"}
-                            </button>
-                          )}
+                        : !needsBuying || view === "purchased"
+                          ? pendingArrivalAction
+                          : shopFirst
+                            ? shopAction
+                            : quickPurchase
+                              ? markAction
+                              : updateAction}
+                      <GivingAction reservation={r} />
+                      <ActionMenu name={r.titleSnapshot} label="More actions">
+                        {arrivalComplete && arrivalAction}
+                        {r.standalonePurchase ? (
                           <button
-                            className="text-button danger menu-destructive"
+                            className="text-button"
                             onClick={() =>
                               open(
-                                "Cancel reservation",
-                                <Form
-                                  submit="Cancel selected quantity"
-                                  onSubmit={async (f) => {
-                                    const release = Number(value(f, "release"));
-                                    const qty = r.quantity - release;
-                                    await mutate("reservations/update", {
-                                      id: r.id,
-                                      revision: r.revision,
-                                      quantity: qty,
-                                      purchased: Math.min(r.purchased, qty),
-                                    });
-                                    close();
-                                    if (
-                                      !qty ||
-                                      !matchesView({
-                                        quantity: qty,
-                                        purchased: Math.min(r.purchased, qty),
-                                      })
-                                    )
-                                      focusView();
-                                  }}
-                                >
-                                  <p>
-                                    <strong>{r.titleSnapshot}</strong>
-                                    {r.item
-                                      ? ` · For ${r.item.recipientNames.join(" & ")}`
-                                      : ""}
-                                  </p>
-                                  <Field label="Quantity to cancel">
-                                    <input
-                                      name="release"
-                                      type="number"
-                                      min="1"
-                                      max={r.quantity}
-                                      defaultValue={r.quantity}
-                                      required
-                                    />
-                                  </Field>
-                                  <p>
-                                    The quantity you cancel becomes available
-                                    for others to reserve. This also reduces the
-                                    quantity marked as purchased if it is higher
-                                    than your remaining reservation. It does not
-                                    cancel a shop order or refund a payment.
-                                  </p>
-                                </Form>,
+                                "Edit purchase",
+                                <RecordForm record={r.standalonePurchase!} />,
                               )
                             }
                           >
-                            <CircleX size={16} aria-hidden="true" /> Cancel
-                            reservation
+                            {" "}
+                            <Pencil size={16} aria-hidden="true" /> Edit
+                            purchase
                           </button>
-                        </>
-                      )}
-                    </ActionMenu>
-                  </div>
+                        ) : (
+                          <>
+                            {(!needsBuying || view === "purchased") &&
+                              updateAction}
+                            {needsBuying &&
+                              view !== "purchased" &&
+                              !arrivalComplete &&
+                              arrivalAction}
+                            {shopFirst && quickPurchase && markAction}
+                            {(shopFirst || quickPurchase) &&
+                              view !== "purchased" &&
+                              updateAction}
+                            {(!needsBuying || view === "purchased") &&
+                              shopAction}
+                            {!r.exchangeId && r.item && !r.item.archived && (
+                              <button
+                                className="text-button"
+                                onClick={() =>
+                                  open(
+                                    "Share the cost",
+                                    <ShareCostForm reservation={r} />,
+                                  )
+                                }
+                              >
+                                <Users size={16} aria-hidden="true" />
+                                {r.poolCostReview
+                                  ? "Review shared cost"
+                                  : r.poolTargetCents !== undefined
+                                    ? "Edit contribution goal"
+                                    : "Share the cost"}
+                              </button>
+                            )}
+                            <button
+                              className="text-button danger menu-destructive"
+                              onClick={() =>
+                                open(
+                                  "Cancel reservation",
+                                  <Form
+                                    submit="Cancel selected quantity"
+                                    onSubmit={async (f) => {
+                                      const release = Number(
+                                        value(f, "release"),
+                                      );
+                                      const qty = r.quantity - release;
+                                      await mutate("reservations/update", {
+                                        id: r.id,
+                                        revision: r.revision,
+                                        quantity: qty,
+                                        purchased: Math.min(r.purchased, qty),
+                                      });
+                                      close();
+                                      if (
+                                        !qty ||
+                                        !matchesView({
+                                          quantity: qty,
+                                          purchased: Math.min(r.purchased, qty),
+                                        })
+                                      )
+                                        focusView();
+                                    }}
+                                  >
+                                    <p>
+                                      <strong>{r.titleSnapshot}</strong>
+                                      {r.item
+                                        ? ` · For ${r.item.recipientNames.join(" & ")}`
+                                        : ""}
+                                    </p>
+                                    <Field label="Quantity to cancel">
+                                      <input
+                                        name="release"
+                                        type="number"
+                                        min="1"
+                                        max={r.quantity}
+                                        defaultValue={r.quantity}
+                                        required
+                                      />
+                                    </Field>
+                                    <p>
+                                      The quantity you cancel becomes available
+                                      for others to reserve. This also reduces
+                                      the quantity marked as purchased if it is
+                                      higher than your remaining reservation. It
+                                      does not cancel a shop order or refund a
+                                      payment.
+                                    </p>
+                                  </Form>,
+                                )
+                              }
+                            >
+                              <CircleX size={16} aria-hidden="true" /> Cancel
+                              reservation
+                            </button>
+                          </>
+                        )}
+                      </ActionMenu>
+                    </div>
+                  )}
                 </div>
               );
             })}

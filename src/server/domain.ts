@@ -1,3 +1,9 @@
+import {
+  applyIdeaOccasion,
+  validateIdeaOccasion,
+  occasionAssignmentPreview,
+} from "./spending";
+import { buyingBatchCommand } from "./buying-batch";
 import { reuseWishes, wishReuseOptions } from "./wish-reuse";
 import { givingActions, givingCommand } from "./giving";
 import { assertRemovalAllowed, protection } from "./purchase-protection";
@@ -382,6 +388,7 @@ export function giftView(s: State, a: Actor, i: Item): GiftView {
   const {
     creatorId,
     spendingListId,
+    spendingOccasionId,
     spendingAllocations,
     draftOwnerId,
     lastEditorId,
@@ -417,6 +424,7 @@ export function giftView(s: State, a: Actor, i: Item): GiftView {
   };
   if (!i.listId && creatorId === a.id) {
     view.spendingListId = spendingListId;
+    view.spendingOccasionId = spendingOccasionId;
     view.spendingAllocations = spendingAllocations;
     view.excludedUserIds = excludedUserIds ?? [];
     view.canEditRecipients = !ideaRecipientsLocked(s, i);
@@ -1117,7 +1125,10 @@ const productFields = z.object({
   images: photoUrls.optional(),
   spendingAllocations: allocationsInput.optional(),
   spendingListId: id.nullable().optional(),
+  spendingOccasionId: id.nullable().optional(),
   spendingAssignmentToken: z.string().max(128).optional(),
+  applyOccasionToExisting: z.boolean().optional(),
+  occasionAssignmentToken: z.string().max(128).optional(),
   priority: z
     .enum(["most-wanted", "would-love", "nice-to-have"])
     .nullable()
@@ -1445,6 +1456,7 @@ function commandCore(
   raw: unknown,
   wrapping = false,
 ): unknown {
+  if (action === "buying.batch") return buyingBatchCommand(s, a, raw);
   if (action.startsWith("co-management."))
     return coManagementCommand(s, a, action, raw);
   if (action.startsWith("friends.")) return friendCommand(s, a, action, raw);
@@ -2274,6 +2286,24 @@ function commandCore(
         if (p.visibility !== "private" && !p.groupIds.length)
           fail(400, "Select a family group to share this idea.");
       }
+      const savedIdeaOccasion = !p.listId
+        ? s.imports.find(
+            (j) =>
+              j.id === p.importId &&
+              j.userId === a.id &&
+              j.draft?.kind === "idea" &&
+              j.draft.state === "active",
+          )?.draft?.spendingOccasionId
+        : undefined;
+      // Hidden tracking controls must not erase a saved draft's private default.
+      if (p.spendingOccasionId === undefined && savedIdeaOccasion !== undefined)
+        p.spendingOccasionId = savedIdeaOccasion;
+      if (p.spendingOccasionId !== undefined) {
+        if (p.listId)
+          fail(400, "Personal occasion defaults belong to gift ideas.");
+        if (p.spendingOccasionId !== savedIdeaOccasion)
+          validateIdeaOccasion(s, a, p.spendingOccasionId);
+      }
       if (p.spendingAllocations) {
         if (p.listId) fail(400, "Wish-list items use their source list.");
         p.spendingAllocations = allocationContext(
@@ -2303,6 +2333,8 @@ function commandCore(
         importId,
         importDraftRevision,
         spendingAssignmentToken,
+        applyOccasionToExisting,
+        occasionAssignmentToken,
         products,
         ...fields
       } = p;
@@ -2620,6 +2652,26 @@ function commandCore(
         delete p.friendEntryId;
         delete p.excludedUserIds;
       }
+      // Validate the occasion before either independent assignment changes records.
+      if (
+        p.spendingOccasionId !== undefined &&
+        p.spendingOccasionId !== i.spendingOccasionId
+      )
+        validateIdeaOccasion(s, a, p.spendingOccasionId);
+      if (p.applyOccasionToExisting && p.spendingOccasionId) {
+        const preview = occasionAssignmentPreview(s, a, {
+          item: i.id,
+          occasion: p.spendingOccasionId,
+        });
+        if (preview.token !== p.occasionAssignmentToken)
+          fail(
+            409,
+            "Review the affected plans and purchases again before saving.",
+          );
+      }
+      const occasionReviewState = p.applyOccasionToExisting
+        ? structuredClone(s)
+        : s;
       if (
         p.spendingListId !== undefined &&
         p.spendingListId !== i.spendingListId
@@ -2678,14 +2730,19 @@ function commandCore(
             p.spendingAllocations,
           );
       }
+      applyIdeaOccasion(s, a, i, p, occasionReviewState);
       const {
         importId,
         importDraftRevision,
         spendingAssignmentToken,
+        applyOccasionToExisting,
+        occasionAssignmentToken,
         products,
         ...fields
       } = p;
       if (fields.spendingListId === undefined) delete fields.spendingListId;
+      if (fields.spendingOccasionId === undefined)
+        delete fields.spendingOccasionId;
       if (fields.priority === undefined) delete fields.priority;
       const imported = s.imports.find(
         (j) =>
@@ -3037,6 +3094,7 @@ function commandCore(
           listId: id.optional(),
           spendingAllocations: allocationsInput.optional(),
           spendingListId: id.nullable().optional(),
+          spendingOccasionId: id.nullable().optional(),
           kind: z.enum(["item", "idea"]).optional(),
           friendEntryId: id.optional(),
           recipientId: id.optional(),
@@ -3157,6 +3215,15 @@ function commandCore(
           p.visibility ?? j.draft!.visibility ?? "private",
           p.groupIds ?? j.draft!.groupIds ?? [],
         );
+        const spendingOccasionId =
+          p.spendingOccasionId !== undefined
+            ? p.spendingOccasionId
+            : j.draft!.spendingOccasionId;
+        if (
+          p.spendingOccasionId !== undefined &&
+          p.spendingOccasionId !== j.draft!.spendingOccasionId
+        )
+          validateIdeaOccasion(s, a, p.spendingOccasionId);
         const spendingListId =
           p.spendingListId !== undefined
             ? p.spendingListId
@@ -3169,6 +3236,7 @@ function commandCore(
         Object.assign(j.draft!, {
           spendingAllocations,
           spendingListId,
+          spendingOccasionId,
           friendEntryId: context?.id,
           recipientId,
           recipientIds,
@@ -3217,6 +3285,7 @@ function commandCore(
               listId: id.optional(),
               spendingAllocations: allocationsInput.optional(),
               spendingListId: id.nullable().optional(),
+              spendingOccasionId: id.nullable().optional(),
               kind: z.enum(["item", "idea"]).optional(),
               friendEntryId: id.optional(),
               recipientId: id.optional(),
@@ -3294,6 +3363,8 @@ function commandCore(
         if (selfRecipient(s, a, [p.draft.recipientId]))
           fail(400, "Choose another recipient.");
         checkGroups(s, a, p.draft.groupIds ?? []);
+        if (p.draft.spendingOccasionId)
+          validateIdeaOccasion(s, a, p.draft.spendingOccasionId);
         if (p.draft.spendingAllocations)
           allocationContext(s, a, p.draft.spendingAllocations, recipients);
         if (p.draft.spendingListId)

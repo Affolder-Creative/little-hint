@@ -23,7 +23,7 @@ import {
   type ImportJob,
   type FriendEntry,
 } from "../shared/model";
-const supportedSchemaVersion = 22;
+const supportedSchemaVersion = 23;
 export const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
   max: 10,
@@ -405,7 +405,7 @@ INSERT INTO schema_migration(version) VALUES (2);`);
       "CREATE TABLE IF NOT EXISTS gift_override_receipt (actor_hash text NOT NULL, request_key text NOT NULL, request_hash text NOT NULL, PRIMARY KEY(actor_hash, request_key))",
     );
     await client.query(
-      "INSERT INTO schema_migration(version) VALUES (21), (22) ON CONFLICT DO NOTHING",
+      "INSERT INTO schema_migration(version) VALUES (21), (22), (23) ON CONFLICT DO NOTHING",
     );
     await client.query("COMMIT");
   } catch (e) {

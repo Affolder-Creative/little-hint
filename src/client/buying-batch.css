@@ -1,0 +1,210 @@
+.buying-selection-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 16px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 8px;
+}
+.buying-selection-controls > p {
+  flex-basis: 100%;
+  margin: 4px 0 0;
+  font-size: 13px;
+}
+.buying-page-selection {
+  gap: 16px;
+  margin: 0;
+}
+.buying-selection-controls .buying-page-selection input {
+  margin-left: 14px;
+}
+.buying-batch-dock {
+  position: fixed;
+  bottom: calc(var(--mobile-nav-height) + 16px);
+  z-index: 35;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 24px;
+  padding: 12px 20px;
+  background: var(--paper);
+  border: 1px solid var(--control-border);
+  border-radius: 12px;
+}
+.buying-selection-summary {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+.buying-selection-summary p {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+.buying-selection-actions {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+.buying-selection-actions > .button {
+  gap: 8px;
+}
+.buying-selection-actions .entry-actions > summary {
+  height: 100%;
+  gap: 8px;
+  background: var(--paper);
+}
+.buying-selection-actions .entry-actions > summary::before {
+  display: none;
+}
+.buying-selection-actions .entry-actions > summary > svg {
+  order: 1;
+}
+.buying-selection-limit {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 13px;
+}
+main:has(.buying-batch-dock) {
+  padding-bottom: calc(var(--buying-dock-height, 120px) + 56px);
+}
+html:has(.buying-batch-dock) {
+  scroll-padding-bottom: calc(
+    var(--mobile-nav-height) + var(--buying-dock-height, 120px) + 32px
+  );
+}
+body:has(.buying-batch-dock) .toast {
+  bottom: calc(
+    var(--mobile-nav-height) + var(--buying-dock-height, 120px) + 32px
+  );
+}
+.buying-batch-select {
+  margin-bottom: 12px;
+}
+.buying-list > .buying-row.buying-row-selectable {
+  grid-template-columns: 44px 80px minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+  padding: 20px 16px 20px 0;
+  cursor: pointer;
+}
+.buying-row-selectable[data-selected="true"] {
+  background: var(--soft);
+  border-radius: 8px;
+  border-bottom-color: transparent;
+  margin-top: 8px;
+}
+.buying-row-selectable .buying-gift-content {
+  min-width: 0;
+}
+.buying-row-selectable .buying-gift-content > h2 {
+  margin-bottom: 6px;
+}
+.buying-row-selectable .buying-gift-content > p {
+  margin-bottom: 4px;
+}
+.buying-selection-photo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+}
+.buying-row-selectable .buying-selection-photo .gift-photo {
+  width: 100%;
+}
+.buying-gift-selection {
+  width: 44px;
+  min-height: 44px;
+  justify-content: center;
+  margin: 0;
+}
+.buying-gift-selection input {
+  width: 18px;
+  height: 18px;
+}
+@media (max-width: 650px) {
+  .buying-selection-controls {
+    gap: 0 8px;
+  }
+  .buying-page-selection {
+    font-size: 13px;
+    gap: 12px;
+  }
+  .buying-batch-dock {
+    padding: 8px 14px 12px;
+  }
+  .buying-selection-summary {
+    justify-content: space-between;
+    width: 100%;
+  }
+  .buying-selection-summary p {
+    font-size: 14px;
+  }
+  .buying-selection-actions {
+    width: 100%;
+  }
+  .buying-selection-actions > .button {
+    flex: 1;
+    padding: 11px 10px;
+    font-size: 13px;
+  }
+  .buying-selection-actions .entry-actions > summary {
+    padding: 11px 10px;
+    font-size: 13px;
+  }
+  .buying-list > .buying-row.buying-row-selectable {
+    grid-template-columns: 40px 48px minmax(0, 1fr);
+    gap: 10px;
+    padding: 16px 10px 16px 0;
+  }
+  .buying-row-selectable .buying-gift-content h2 {
+    font-size: 15px;
+  }
+  .buying-row-selectable .buying-gift-content > p {
+    font-size: 12px;
+  }
+}
+.buying-batch-review-row {
+  padding-block: 16px;
+  border-top: 1px solid var(--border);
+}
+.buying-batch-review-row h3 {
+  margin: 0 0 4px;
+}
+.buying-batch-review-row p {
+  margin-block: 4px 8px;
+}
+.buying-batch-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+@media (max-width: 650px) {
+  .buying-batch-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.form-dialog.buying-batch-form > .form-actions {
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 12px;
+}
+.form-dialog.buying-batch-form > .form-actions > .button {
+  min-width: 0;
+  align-self: stretch;
+}
+.form-dialog.buying-batch-form > .form-actions > .button[type="submit"] {
+  width: auto;
+  flex: 0 1 auto;
+}
+.form-dialog.buying-batch-form > .form-actions > .button.secondary {
+  flex: 0 0 auto;
+}
+@media (max-width: 650px) {
+  .form-dialog.buying-batch-form > .form-actions > .button[type="submit"] {
+    flex: 1 1 0;
+  }
+}

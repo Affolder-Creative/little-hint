@@ -844,6 +844,18 @@ Wish lists follows People in Sort & filter, with searchable multi-selection, rec
 
 Home's View your people action uses a compact phone heading gap: 4px above its action group and 12px below the heading. Source-free idea privacy help aligns with the card text while retaining a 44px touch target. These are local refinements; other page-heading spacing remains unchanged.
 
+### Person collections and protected actions
+
+Person collection descriptions use the existing muted 14px supporting role and 65ch measure beneath the main tabs. Own profiles with no visible ideas use an On my wish lists heading instead of a one-tab bar. Shared ideas retain an explicitly labeled tab. Loading and filtered-empty states preserve the correct navigation context.
+
+Protected item menus group available administrative overrides under Admin override, with one permitted explanation, matching outline icons, and one section divider. Archive stays neutral; Move to Trash uses destructive text. Required reasons and confirmations remain in operation-specific dialogs. The group omits duplicate disabled versions of its actions and avoids dividers between its own action rows.
+
+### Batch gift status and occasion organization
+
+Buying's Select gifts mode places checkboxes before gift photos and highlights selected rows with the soft theme fill. The whole row toggles selection; individual gift actions disappear during selection. Select this page and Cancel selection remain above the list. A bottom action bar shows the selected count, Clear, the next relevant status action and Other statuses. Its width follows the content column up to 1000px, with 16px clearance above mobile navigation. On phones the count and Clear share the first line, with status actions together below. Preserve focus visibility and enough scroll space to reveal the last row above the bar. Arrival filters have no extra bottom margin; the sort row uses 8px block margins to keep selection controls close. Reviews use flat gift rows, a compact quantity summary and an Adjust quantities disclosure. Expanded fields retain native number controls, full labels and the existing fixed dialog footer. Update and Cancel share one row at every width; on phones Update fills the remaining space and Cancel keeps its intrinsic width. Recipient-sharing consequences appear before confirmation. Failures retain selection and edits; successful updates announce changes and restore focus.
+
+Organize this gift groups independent wish-list and personal-occasion choices. When no list is available, show Personal occasion directly and omit the empty list picker. List-associated gifts keep list and derived event context visible, with a quieter Add a personal occasion disclosure. Saved occasions remain visible. Inline occasion creation retains the surrounding draft. Reuse existing text, fields, borders, spacing and light/dark colors.
+
 ## Do's and Don'ts
 
 ### Do:

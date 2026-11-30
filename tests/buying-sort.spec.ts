@@ -159,6 +159,8 @@ for (const width of [320, 390, 768, 1440])
           : path.includes("/spending")
             ? {
                 settings: { enabled: false },
+                occasions: [],
+                budgets: [],
                 records: [
                   {
                     ...stamp(),

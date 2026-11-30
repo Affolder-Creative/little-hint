@@ -1,3 +1,4 @@
+import { GiftOccasionField } from "./GiftOccasionField";
 import { SpendingAllocations } from "./SpendingAllocations";
 import {
   scopedCents,
@@ -317,17 +318,23 @@ export function RecordForm({
   record: SpendingRecord & { canAssignList?: boolean };
   onSuccess?: () => void;
 }) {
-  const { mutate, close } = useApp();
+  const { mutate, close, world } = useApp();
+  const [occasion, setOccasion] = useState(r.occasionId ?? "");
+  const [savingOccasion, setSavingOccasion] = useState(false);
   const [listId, setListId] = useState(r.listId ?? "");
   const [allocations, setAllocations] = useState(recordAllocations(r));
   const [previewAmount, setPreviewAmount] = useState(r.amountCents);
   return (
     <SpendingDialogForm
       submit="Save changes"
+      disabled={savingOccasion}
       onSubmit={async (f) => {
         await mutate("spending/record", {
           id: r.id,
           revision: r.revision,
+          ...(r.ownerId === world.me.id
+            ? { occasionId: occasion || null }
+            : {}),
           listId:
             r.canAssignList && listId !== (r.listId ?? "")
               ? listId || null
@@ -374,12 +381,27 @@ export function RecordForm({
           <input name="date" type="date" defaultValue={r.date ?? ""} />
         </Field>
       )}
+      <h3>Organize this gift</h3>
       {r.canAssignList && (
         <SpendingAllocations
           amountKind={r.kind === "plan" ? "estimate" : "payment"}
           value={allocations}
           onChange={setAllocations}
           amountCents={previewAmount}
+        />
+      )}
+      {!r.canAssignList && (r.listName || r.eventName) && (
+        <div className="text-stack">
+          {r.listName && <p className="muted">Wish list: {r.listName}</p>}
+          {r.eventName && <p className="muted">Group event: {r.eventName}</p>}
+        </div>
+      )}
+      {r.ownerId === world.me.id && (
+        <GiftOccasionField
+          value={occasion}
+          onChange={setOccasion}
+          hasList={allocations.some((a) => !!a.listId)}
+          onPendingChange={setSavingOccasion}
         />
       )}
       {!r.canAssignList && r.recipientIds.length > 1 && (
