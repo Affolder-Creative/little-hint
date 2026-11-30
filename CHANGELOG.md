@@ -1,5 +1,30 @@
 # Changelog
 
+## [1.14.1](https://github.com/Affolder-Creative/little-hint/compare/v1.14.0...v1.14.1) (2026-11-30)
+
+
+### Fixes
+
+* improve gift planning and occasion tracking ([#320](https://github.com/Affolder-Creative/little-hint/issues/320)) ([3144599](https://github.com/Affolder-Creative/little-hint/commit/314459901749baff7864d8b5be8b7962fcfbfe2d))
+* improve gift previews, privacy layout, and arrivals ([#317](https://github.com/Affolder-Creative/little-hint/issues/317)) ([40a070a](https://github.com/Affolder-Creative/little-hint/commit/40a070a6edc04f5b6347886091a8b451ae6f2883))
+* polish Buying toolbar and selection controls ([#321](https://github.com/Affolder-Creative/little-hint/issues/321)) ([aa4538e](https://github.com/Affolder-Creative/little-hint/commit/aa4538e2a5073935ac638af8b239fde0e8a01bb8))
+* tighten Buying toolbar spacing and alignment ([#323](https://github.com/Affolder-Creative/little-hint/issues/323)) ([e82c9b3](https://github.com/Affolder-Creative/little-hint/commit/e82c9b3af6e09c75643dd51499ef8e2fd265ca0b))
+* unify Buying selection actions ([#322](https://github.com/Affolder-Creative/little-hint/issues/322)) ([c642b5a](https://github.com/Affolder-Creative/little-hint/commit/c642b5aa06352679f364c3c9fe22195d53dcc871))
+
+
+### Dependencies
+
+* bump @fastify/static from 10.1.12 to 11.0.0 ([#315](https://github.com/Affolder-Creative/little-hint/issues/315)) ([ce958d2](https://github.com/Affolder-Creative/little-hint/commit/ce958d214ebb0f3eb1fd58760a3ea204af321bb5))
+* bump fonttools from 4.68.0 to 4.69.1 in /brand/little-hint-final/source ([#312](https://github.com/Affolder-Creative/little-hint/issues/312)) ([34a2c6f](https://github.com/Affolder-Creative/little-hint/commit/34a2c6f84c665edce6510274cbdc697ed408b70b))
+* bump the development group with 5 updates ([#314](https://github.com/Affolder-Creative/little-hint/issues/314)) ([81d8aa1](https://github.com/Affolder-Creative/little-hint/commit/81d8aa14fa8702a8f55b16d219bf2dfe63a5e872))
+* bump the runtime group with 11 updates ([#313](https://github.com/Affolder-Creative/little-hint/issues/313)) ([e941d89](https://github.com/Affolder-Creative/little-hint/commit/e941d8987ad1d90c85b0e8d17639a9339e431edd))
+
+
+### Build and packaging
+
+* bump cloudflare/cloudflared from `b94b96e` to `55c7e3e` ([#311](https://github.com/Affolder-Creative/little-hint/issues/311)) ([702cc9b](https://github.com/Affolder-Creative/little-hint/commit/702cc9bebec5e3286f81bb5cc73168fbeaa13d34))
+* bump postgres from 18-alpine to 18-alpine ([#310](https://github.com/Affolder-Creative/little-hint/issues/310)) ([1a30d15](https://github.com/Affolder-Creative/little-hint/commit/1a30d15a7d7413118e9d51a9cf41998af7ba6938))
+
 ## [1.14.0](https://github.com/Affolder-Creative/little-hint/compare/v1.13.2...v1.14.0) (2026-11-28)
 
 
