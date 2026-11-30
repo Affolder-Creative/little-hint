@@ -131,6 +131,14 @@ for (const width of [320, 390, 768, 1440])
       ),
     ).toBeLessThanOrEqual(2);
     const cancelBox = await cancel.boundingBox();
+    expect(Math.abs(cancelBox!.width - selectBox!.width)).toBeLessThan(1);
+    expect(Math.abs(cancelBox!.x - selectBox!.x)).toBeLessThan(1);
+    expect(cancelBox!.height).toBeGreaterThanOrEqual(44);
+    await expect(cancel.locator("svg")).toHaveAttribute("aria-hidden", "true");
+    if (width > 650)
+      expect(Math.abs((await sort.boundingBox())!.x - sortBox!.x)).toBeLessThan(
+        1,
+      );
     expect(
       Math.abs(
         masterBox!.y +

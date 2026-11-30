@@ -5495,7 +5495,27 @@ a.button:is(:hover, :focus, :active),
 }
 .buying-selection-toggle {
   grid-column: -2;
+  display: inline-grid;
+  grid-template-columns: 16px auto;
+  align-items: center;
+  justify-self: end;
+  column-gap: 4px;
   white-space: nowrap;
+}
+.buying-selection-toggle > svg {
+  grid-column: 1;
+  grid-row: 1;
+}
+.buying-selection-label,
+.buying-selection-size {
+  grid-column: 2;
+  grid-row: 1;
+}
+.buying-selection-label {
+  text-align: start;
+}
+.buying-selection-size {
+  visibility: hidden;
 }
 @media (max-width: 650px) {
   .buying-toolbar,
@@ -5546,6 +5566,12 @@ a.button:is(:hover, :focus, :active),
   }
   .buying-toolbar .collection-page-buttons {
     justify-content: space-between;
+  }
+}
+@media (max-width: 359px) {
+  .buying-toolbar,
+  .buying-toolbar .collection-pagination {
+    column-gap: 4px;
   }
 }
 .buying-sort {
