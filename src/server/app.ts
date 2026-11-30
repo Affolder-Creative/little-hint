@@ -1,3 +1,4 @@
+import { registerGiftPreviews } from "./gift-preview";
 import { receivedGifts, sharedGifts, givingContext } from "./giving";
 import { registerAdminGiftProtection } from "./admin-gift-protection";
 import { contributionOfferHistory } from "./buying-history";
@@ -76,7 +77,7 @@ import statics from "@fastify/static";
 import { fromNodeHeaders } from "better-auth/node";
 import { z, ZodError } from "zod";
 import { validationMessage } from "./validation-message";
-import { createReadStream, existsSync } from "node:fs";
+import { createReadStream, existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { makeAuth, appUrl } from "./auth";
 import { registerAccountClosure } from "./account-closure";
@@ -1126,6 +1127,12 @@ export async function makeApp(options: { browserTest?: boolean } = {}) {
   });
   const root = path.resolve("dist/client");
   if (existsSync(root)) {
+    registerGiftPreviews(
+      app,
+      readState,
+      appUrl,
+      readFileSync(path.join(root, "index.html"), "utf8"),
+    );
     await app.register(statics, {
       root,
       cacheControl: true,
