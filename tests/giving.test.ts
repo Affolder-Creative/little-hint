@@ -80,7 +80,7 @@ describe("given gift history", () => {
     ).toThrow();
     expect(() => f.give(2, 2)).toThrow("cannot exceed");
     f.give(2, null);
-    expect(f.r.inHandQuantity).toBeUndefined();
+    expect(f.r.inHandQuantity).toBe(0);
     expect(matchesArrival(3, undefined, "given", 2)).toBe(true);
     expect(() =>
       command(f.s, f.buyer, "reservations.update", {

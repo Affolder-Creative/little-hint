@@ -190,7 +190,7 @@ for (const width of [320, 390, 768, 1440])
       .click();
     await expect(
       page.getByText("Arrival not recorded", { exact: true }),
-    ).toBeVisible();
+    ).toHaveCount(0);
     const completed = page
       .locator(".buying-row")
       .filter({ hasText: "Wool scarf" });
@@ -206,14 +206,11 @@ for (const width of [320, 390, 768, 1440])
     const legacy = page
       .locator(".buying-row")
       .filter({ hasText: "An older gift" });
+    await expect(legacy).toContainText("Awaiting arrival");
     await legacy
-      .getByRole("button", { name: "Record arrival", exact: true })
+      .getByRole("button", { name: "Mark as in hand", exact: true })
       .click();
-    await expect(page.getByLabel("Quantity in hand")).toHaveValue("0");
-    await page.getByLabel("Quantity in hand").fill("1");
-    await page
-      .getByRole("button", { name: "Save arrival status", exact: true })
-      .click();
+    await expect(legacy).toContainText("In hand");
     await expect(legacy.locator("summary")).toBeFocused();
     const partial = page
       .locator(".buying-row")

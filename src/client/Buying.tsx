@@ -265,23 +265,6 @@ export function Buying() {
           })}
         </div>
       )}
-      {view === "purchased" &&
-        (() => {
-          const unknown = remote
-            ? (remote.counts.arrivalUnknown ?? 0)
-            : reservations.filter(
-                (r) =>
-                  r.purchased > (r.givenQuantity ?? 0) &&
-                  r.inHandQuantity === undefined,
-              ).length;
-          return unknown > 0 ? (
-            <p className="muted arrival-unknown">
-              {unknown} {unknown === 1 ? "purchase has" : "purchases have"} no
-              recorded arrival status. Find {unknown === 1 ? "it" : "them"} in
-              All purchased.
-            </p>
-          ) : null;
-        })()}
       <div className="buying-toolbar">
         {world.paged ? paging("above") : sortControl}
       </div>
@@ -300,11 +283,12 @@ export function Buying() {
         {visible.length > 0 ? (
           <div className="buying-list">
             {visible.map((r) => {
+              const remaining = r.purchased - (r.givenQuantity ?? 0);
               const arrivalAction = r.purchased > (r.givenQuantity ?? 0) && (
                 <Action
                   secondary
                   onClick={async (button) => {
-                    const completed = r.inHandQuantity === r.purchased;
+                    const completed = r.inHandQuantity === remaining;
                     const menu = button
                       .closest(".buying-row")
                       ?.querySelector<HTMLElement>("summary");
@@ -319,8 +303,8 @@ export function Buying() {
                       });
                       toast(
                         inHandQuantity === null
-                          ? "Arrival status cleared."
-                          : inHandQuantity === r.purchased
+                          ? "Marked as awaiting arrival."
+                          : inHandQuantity === remaining
                             ? "Marked as in hand."
                             : "Arrival status updated.",
                       );
@@ -330,19 +314,16 @@ export function Buying() {
                           r.purchased,
                           inHandQuantity ?? undefined,
                           arrival,
+                          r.givenQuantity,
                         )
                       )
                         focusView(true);
-                      else if (inHandQuantity === r.purchased && menu) {
+                      else if (inHandQuantity === remaining && menu) {
                         rowFocus.current = menu;
                         setFocusRequest((request) => request + 1);
                       }
                     };
-                    if (
-                      r.purchased === 1 &&
-                      r.inHandQuantity === 0 &&
-                      !r.givenQuantity
-                    ) {
+                    if (remaining === 1 && (r.inHandQuantity ?? 0) === 0) {
                       await save(1);
                       return;
                     }
@@ -376,27 +357,27 @@ export function Buying() {
                           />
                         </Field>
                         <label className="check">
-                          <input type="checkbox" name="clearArrival" /> Clear
-                          arrival status
+                          <input type="checkbox" name="clearArrival" /> Mark
+                          remaining units as awaiting arrival
                         </label>
                       </Form>,
                     );
                   }}
                 >
-                  {r.inHandQuantity === r.purchased ? (
+                  {r.inHandQuantity === remaining ? (
                     <PackagePen size={17} aria-hidden="true" />
                   ) : (
                     <PackageCheck size={17} aria-hidden="true" />
                   )}
-                  {r.inHandQuantity === r.purchased
+                  {r.inHandQuantity === remaining
                     ? "Edit arrival"
-                    : r.purchased === 1 && r.inHandQuantity === 0
+                    : remaining === 1 && (r.inHandQuantity ?? 0) === 0
                       ? "Mark as in hand"
                       : "Record arrival"}
                 </Action>
               );
               const arrivalComplete =
-                r.purchased > 0 && r.inHandQuantity === r.purchased;
+                r.purchased > 0 && r.inHandQuantity === remaining;
               const pendingArrivalAction = arrivalComplete
                 ? null
                 : arrivalAction;

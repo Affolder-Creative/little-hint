@@ -18,7 +18,7 @@ x-app: &app
   cap_drop: [ALL]
 services:
   db:
-    image: postgres:18-alpine@sha256:77f585114c32fbca283dc835b0596f4e52b51b4c6662d7810b2f4084f60a1873
+    image: postgres:18-alpine@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71
     restart: unless-stopped
     environment:
       POSTGRES_USER: little_hint_preview
@@ -115,7 +115,7 @@ services:
     # The upstream Caddy binary carries this file capability even on port 8080.
     cap_add: [NET_BIND_SERVICE]
   tunnel:
-    image: cloudflare/cloudflared@sha256:b94b96edf2c9c4360f8879c8580cfaa99077f19c849ec595ca2f711b27d4f344
+    image: cloudflare/cloudflared@sha256:55c7e3e8d89d5e8d20b75a82f3602cbf98e06db406e73e282073cfdc5a9a3af6
     profiles: [share]
     restart: "no"
     command:
