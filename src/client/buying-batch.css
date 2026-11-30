@@ -66,3 +66,25 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.form-dialog.buying-batch-form > .form-actions {
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 12px;
+}
+.form-dialog.buying-batch-form > .form-actions > .button {
+  min-width: 0;
+  align-self: stretch;
+}
+.form-dialog.buying-batch-form > .form-actions > .button[type="submit"] {
+  width: auto;
+  flex: 0 1 auto;
+}
+.form-dialog.buying-batch-form > .form-actions > .button.secondary {
+  flex: 0 0 auto;
+}
+@media (max-width: 650px) {
+  .form-dialog.buying-batch-form > .form-actions > .button[type="submit"] {
+    flex: 1 1 0;
+  }
+}

@@ -107,6 +107,16 @@ for (const width of [320, 390, 768, 1440])
         (await new AxeBuilder({ page }).include('[role="dialog"]').analyze())
           .violations,
       ).toEqual([]);
+      const primaryBounds = await dialog
+        .getByRole("button", { name: "Update 1 gift", exact: true })
+        .boundingBox();
+      const cancelBounds = await dialog
+        .getByRole("button", { name: "Cancel", exact: true })
+        .boundingBox();
+      expect(Math.abs(primaryBounds!.y - cancelBounds!.y)).toBeLessThan(1);
+      expect(primaryBounds!.x + primaryBounds!.width).toBeLessThan(
+        cancelBounds!.x,
+      );
       await page.screenshot({
         path: info.outputPath(`batch-review-${width}-${theme}.png`),
       });

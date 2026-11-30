@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-30T18:15:01Z",
+  "generatedAt": "2026-11-30T18:32:38Z",
   "title": "Design System: Little Hint",
   "extensions": {
     "peopleDirectory": {
@@ -1722,7 +1722,7 @@
     {
       "name": "Buying batch selection",
       "kind": "custom",
-      "description": "Explicit selection mode keeps a count, current-page selection, status choice, review action and Done in a wrapping toolbar.",
+      "description": "Explicit selection mode keeps a count, current-page selection, status choice, review action and Done in a wrapping toolbar. Review dialogs keep Update and Cancel on one row, including phones.",
       "html": "<section class=\"ds-batch\" aria-label=\"Selected gifts\"><p>3 selected</p><button class=\"ds-secondary\">Select this page</button><select aria-label=\"Status change\"><option>Mark as given (3)</option><option>Mark as in hand (2)</option></select><button>Update status</button><button class=\"ds-done\">Done</button></section>",
       "css": ".ds-batch{font-family:-apple-system,BlinkMacSystemFont,\"Segoe UI\",sans-serif;display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:12px 0;margin-bottom:16px;background:var(--paper,#fffdf9);border-block:1px solid var(--border,#e6d9cf);color:var(--text,#2b201d)}.ds-batch p{margin:0;line-height:1.6}.ds-batch button{min-height:44px;border:1px solid transparent;border-radius:8px;padding:9px 13px;font-size:13px;font-weight:600;line-height:1.25;cursor:pointer;background:var(--accent,#aa4d37);color:var(--on-accent,#fff8f0)}.ds-batch button:hover{filter:brightness(.94)}.ds-batch button:active{filter:brightness(.88)}.ds-batch .ds-secondary{background:var(--paper,#fffdf9);border-color:var(--control-border,#93796c);color:var(--text,#2b201d)}.ds-batch .ds-secondary:hover{background:var(--soft,#f4e4da);filter:none}.ds-batch select{flex:1 1 240px;min-width:0;max-width:100%;min-height:44px;border:1px solid var(--control-border,#93796c);border-radius:8px;background:var(--paper,#fffdf9);color:inherit;padding:11px 12px;font:inherit}.ds-batch .ds-done{background:transparent;color:var(--accent,#aa4d37);padding:8px 0;font-weight:550}.ds-batch .ds-done:hover{text-decoration:underline}.ds-batch button:focus-visible,.ds-batch select:focus-visible,.ds-admin button:focus-visible,.ds-occasion summary:focus-visible,.ds-occasion select:focus-visible{outline:3px solid var(--accent,#aa4d37);outline-offset:3px}"
     },

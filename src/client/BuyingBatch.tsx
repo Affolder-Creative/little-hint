@@ -138,6 +138,7 @@ export function BuyingBatchReview({
   return (
     <Form
       dialogLayout
+      className="buying-batch-form"
       cancel={() => dismiss?.()}
       submit={
         review

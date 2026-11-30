@@ -56,3 +56,5 @@ Verification covers light/dark card layouts, phone/tablet/desktop navigation, re
 Person descriptions distinguish wishes from separately shared ideas. Own profiles omit empty ideas navigation; authorized shared ideas remain reachable independent of browse filters. Admin overrides occupy one grouped menu section with a permitted explanation and operation-specific review.
 
 Buying selection spans pages and sorting, with current-page select all. Filters clear selection. The batch review starts with quantity summaries and reveals edits on demand; preserve keyboard focus, mobile navigation clearance, and recipient-sharing review. Occasion organization keeps list/event context distinct from optional personal occasions.
+
+- Batch review footers keep Update and Cancel side by side, with the primary action filling available phone width and both buttons matching height.
