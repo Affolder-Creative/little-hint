@@ -23,7 +23,13 @@ export function IdeaAudienceSummary({
       (id) =>
         world.people.find((p) => p.userId === id)?.name ?? "Unavailable person",
     );
-  if (visibility === "private") return <>Only you can see this idea.</>;
+  if (visibility === "private")
+    return (
+      <>
+        Only you can open this idea in Little Hint. Anyone with its link can
+        preview its name, photo, and description.
+      </>
+    );
   if (visibility === "visible") return <>Recipients can see this idea.</>;
   const visibleNames = expanded ? names : names.slice(0, 3);
   const list =
@@ -35,7 +41,8 @@ export function IdeaAudienceSummary({
         }).format(visibleNames);
   return (
     <>
-      Hidden from all recipients{names.length ? `, plus ${list}` : ""}
+      Hidden from all recipients in Little Hint
+      {names.length ? `, plus ${list}` : ""}
       {names.length > 3 && !expanded ? (
         <>
           {" "}
@@ -50,7 +57,8 @@ export function IdeaAudienceSummary({
         </>
       ) : (
         "."
-      )}
+      )}{" "}
+      Anyone with the link can preview its name, photo, and description.
       {names.length > 3 && expanded && (
         <button
           type="button"

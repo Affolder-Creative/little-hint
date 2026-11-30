@@ -97,7 +97,7 @@ export function buyingCommand(
         p.inHandQuantity + (r.givenQuantity ?? 0) > purchased
       )
         fail(400, "The quantity in hand cannot exceed the quantity purchased.");
-      r.inHandQuantity = p.inHandQuantity ?? undefined;
+      r.inHandQuantity = p.inHandQuantity ?? 0;
       touch(r);
       return { ok: true };
     }

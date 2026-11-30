@@ -320,11 +320,7 @@ export async function buyingPage(
         : undefined,
     })),
     counts: {
-      arrivalUnknown: rows.filter(
-        (r) =>
-          r.purchased > (r.givenQuantity ?? 0) &&
-          r.inHandQuantity === undefined,
-      ).length,
+      arrivalUnknown: 0,
       all: rows.length,
       purchased,
       needsBuying: rows.filter((r) => r.purchased < r.quantity).length,
