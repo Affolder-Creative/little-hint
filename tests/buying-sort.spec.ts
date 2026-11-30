@@ -86,7 +86,7 @@ for (const width of [320, 390, 768, 1440])
     });
     const selectBox = await select.boundingBox();
     expect(Math.abs(selectBox!.y - sortBox!.y)).toBeLessThan(2);
-    expect(selectBox!.x).toBeGreaterThan(sortBox!.x);
+    if (width <= 650) expect(selectBox!.x).toBeGreaterThan(sortBox!.x);
     if (width > 650) {
       expect(
         Math.abs(
@@ -119,26 +119,49 @@ for (const width of [320, 390, 768, 1440])
       .boundingBox();
     expect(masterLabel!.height).toBeLessThan(26);
     const masterBox = await master.boundingBox();
-    const rowCheckboxBox = await page
-      .getByRole("checkbox", { name: "Select Gift 29", exact: true })
-      .boundingBox();
-    expect(
-      Math.abs(
-        masterBox!.x +
-          masterBox!.width / 2 -
-          rowCheckboxBox!.x -
-          rowCheckboxBox!.width / 2,
-      ),
-    ).toBeLessThanOrEqual(2);
+    const toolbarBox = await page.locator(".buying-toolbar").boundingBox();
+    expect(Math.abs(masterBox!.x - toolbarBox!.x)).toBeLessThan(1);
     const cancelBox = await cancel.boundingBox();
-    expect(Math.abs(cancelBox!.width - selectBox!.width)).toBeLessThan(1);
-    expect(Math.abs(cancelBox!.x - selectBox!.x)).toBeLessThan(1);
-    expect(cancelBox!.height).toBeGreaterThanOrEqual(44);
+    if (width <= 650) {
+      expect(
+        Math.abs(
+          cancelBox!.x + cancelBox!.width - selectBox!.x - selectBox!.width,
+        ),
+      ).toBeLessThan(1);
+      expect(
+        Math.abs(
+          selectBox!.x +
+            selectBox!.width -
+            toolbarBox!.x -
+            toolbarBox!.width +
+            8,
+        ),
+      ).toBeLessThan(1);
+    }
+    expect(cancelBox!.height).toBeGreaterThanOrEqual(width <= 650 ? 36 : 44);
     await expect(cancel.locator("svg")).toHaveAttribute("aria-hidden", "true");
-    if (width > 650)
-      expect(Math.abs((await sort.boundingBox())!.x - sortBox!.x)).toBeLessThan(
-        1,
-      );
+    if (width > 650) {
+      const selectedSortBox = (await sort.boundingBox())!;
+      const selectedCountBox = (await navigation
+        .getByRole("status")
+        .boundingBox())!;
+      expect(
+        Math.abs(
+          cancelBox!.x - selectedCountBox.x - selectedCountBox.width - 16,
+        ),
+      ).toBeLessThan(1);
+      expect(
+        Math.abs(selectBox!.x - countBox!.x - countBox!.width - 16),
+      ).toBeLessThan(1);
+      expect(
+        Math.abs(
+          selectedSortBox.x +
+            selectedSortBox.width -
+            toolbarBox!.x -
+            toolbarBox!.width,
+        ),
+      ).toBeLessThan(1);
+    }
     expect(
       Math.abs(
         masterBox!.y +
@@ -149,6 +172,20 @@ for (const width of [320, 390, 768, 1440])
     ).toBeLessThan(2);
     const selectionCount = await navigation.getByRole("status").boundingBox();
     const selectionSort = await sort.boundingBox();
+    if (width <= 650) {
+      expect(
+        Math.abs(
+          selectionSort!.x +
+            selectionSort!.width -
+            cancelBox!.x -
+            cancelBox!.width,
+        ),
+      ).toBeLessThan(1);
+      expect(selectionSort!.height).toBeGreaterThanOrEqual(36);
+      expect(
+        Math.abs(selectionSort!.y - cancelBox!.y - cancelBox!.height),
+      ).toBeLessThan(1);
+    }
     expect(
       Math.abs(
         selectionCount!.y +

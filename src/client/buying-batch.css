@@ -4,7 +4,7 @@
   margin: 0;
 }
 .buying-toolbar .buying-page-selection input {
-  margin-left: 14px;
+  margin-left: 0;
 }
 .buying-batch-dock {
   position: fixed;
