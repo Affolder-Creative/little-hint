@@ -1,22 +1,9 @@
-.buying-selection-controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0 16px;
-  border-bottom: 1px solid var(--border);
-  padding-bottom: 8px;
-}
-.buying-selection-controls > p {
-  flex-basis: 100%;
-  margin: 4px 0 0;
-  font-size: 13px;
-}
 .buying-page-selection {
+  white-space: nowrap;
   gap: 16px;
   margin: 0;
 }
-.buying-selection-controls .buying-page-selection input {
+.buying-toolbar .buying-page-selection input {
   margin-left: 14px;
 }
 .buying-batch-dock {
@@ -80,9 +67,6 @@ body:has(.buying-batch-dock) .toast {
     var(--mobile-nav-height) + var(--buying-dock-height, 120px) + 32px
   );
 }
-.buying-batch-select {
-  margin-bottom: 12px;
-}
 .buying-list > .buying-row.buying-row-selectable {
   grid-template-columns: 44px 80px minmax(0, 1fr);
   align-items: center;
@@ -125,9 +109,6 @@ body:has(.buying-batch-dock) .toast {
   height: 18px;
 }
 @media (max-width: 650px) {
-  .buying-selection-controls {
-    gap: 0 8px;
-  }
   .buying-page-selection {
     font-size: 13px;
     gap: 12px;

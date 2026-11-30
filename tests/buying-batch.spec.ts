@@ -167,7 +167,7 @@ for (const width of [320, 390, 768, 1440])
       ).toHaveCount(0);
       await expect(
         page.getByText("Select gifts to update together.", { exact: true }),
-      ).toBeVisible();
+      ).toHaveClass("sr-only");
       await checkbox.check();
       await page
         .getByRole("button", { name: "Mark as given", exact: true })

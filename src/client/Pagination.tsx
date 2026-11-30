@@ -72,6 +72,8 @@ export function Pagination({
   busy = false,
   position,
   controls,
+  leadingControls,
+  paginate = true,
 }: {
   page: number;
   total: number;
@@ -79,14 +81,17 @@ export function Pagination({
   busy?: boolean;
   position: string;
   controls?: ReactNode;
+  leadingControls?: ReactNode;
+  paginate?: boolean;
 }) {
-  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const pages = paginate ? Math.max(1, Math.ceil(total / PAGE_SIZE)) : 1;
   // A single page needs one result count; repeating it below the collection is noise.
   if (position !== "above" && pages <= 1) return null;
   // With no results the empty state says so; keep the count for screen readers only.
   if (!total)
     return (
       <>
+        {leadingControls}
         <p className="sr-only" role="status">
           0 results
         </p>
@@ -98,14 +103,15 @@ export function Pagination({
       className="collection-pagination"
       aria-label={`Results pages ${position}`}
     >
+      {leadingControls}
       <span role={position === "above" ? "status" : undefined}>
         {total
-          ? `Showing ${(page - 1) * PAGE_SIZE + 1}–${Math.min(page * PAGE_SIZE, total)} of ${total}`
+          ? `Showing ${paginate ? (page - 1) * PAGE_SIZE + 1 : 1}–${paginate ? Math.min(page * PAGE_SIZE, total) : total} of ${total}`
           : "0 results"}
       </span>
       {controls}
       {pages > 1 && (
-        <div>
+        <div className="collection-page-buttons">
           <button
             className="button secondary"
             disabled={busy || page <= 1}

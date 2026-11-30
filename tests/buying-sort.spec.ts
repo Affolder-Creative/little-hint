@@ -80,12 +80,23 @@ for (const width of [320, 390, 768, 1440])
     const nextBox = await navigation
       .getByRole("button", { name: "Next" })
       .boundingBox();
-    expect(
-      Math.abs(
-        countBox!.y + countBox!.height / 2 - sortBox!.y - sortBox!.height / 2,
-      ),
-    ).toBeLessThan(2);
-    expect(sortBox!.x).toBeGreaterThanOrEqual(countBox!.x + countBox!.width);
+    const select = navigation.getByRole("button", {
+      name: "Select gifts",
+      exact: true,
+    });
+    const selectBox = await select.boundingBox();
+    expect(Math.abs(selectBox!.y - sortBox!.y)).toBeLessThan(2);
+    expect(selectBox!.x).toBeGreaterThan(sortBox!.x);
+    if (width > 650) {
+      expect(
+        Math.abs(
+          countBox!.y + countBox!.height / 2 - sortBox!.y - sortBox!.height / 2,
+        ),
+      ).toBeLessThan(2);
+      expect(sortBox!.x).toBeGreaterThanOrEqual(countBox!.x + countBox!.width);
+    } else {
+      expect(countBox!.y + countBox!.height).toBeLessThanOrEqual(sortBox!.y);
+    }
     expect(previousBox!.y).toBeGreaterThan(sortBox!.y + sortBox!.height);
     expect(Math.abs(previousBox!.y - nextBox!.y)).toBeLessThan(2);
     await page.screenshot({
@@ -97,6 +108,74 @@ for (const width of [320, 390, 768, 1440])
     await page.screenshot({
       path: info.outputPath(`buying-sort-${width}.png`),
     });
+    await select.click();
+    const master = navigation.getByRole("checkbox", {
+      name: "Select this page",
+    });
+    const cancel = navigation.getByRole("button", { name: "Cancel selection" });
+    await expect(master).toBeFocused();
+    const masterLabel = await navigation
+      .locator(".buying-page-selection > span")
+      .boundingBox();
+    expect(masterLabel!.height).toBeLessThan(26);
+    const masterBox = await master.boundingBox();
+    const rowCheckboxBox = await page
+      .getByRole("checkbox", { name: "Select Gift 29", exact: true })
+      .boundingBox();
+    expect(
+      Math.abs(
+        masterBox!.x +
+          masterBox!.width / 2 -
+          rowCheckboxBox!.x -
+          rowCheckboxBox!.width / 2,
+      ),
+    ).toBeLessThanOrEqual(2);
+    const cancelBox = await cancel.boundingBox();
+    expect(
+      Math.abs(
+        masterBox!.y +
+          masterBox!.height / 2 -
+          cancelBox!.y -
+          cancelBox!.height / 2,
+      ),
+    ).toBeLessThan(2);
+    const selectionCount = await navigation.getByRole("status").boundingBox();
+    const selectionSort = await sort.boundingBox();
+    expect(
+      Math.abs(
+        selectionCount!.y +
+          selectionCount!.height / 2 -
+          selectionSort!.y -
+          selectionSort!.height / 2,
+      ),
+    ).toBeLessThan(2);
+    await page.screenshot({
+      path: info.outputPath(`buying-selection-toolbar-${width}-dark.png`),
+    });
+    await page.evaluate(
+      () => (document.documentElement.dataset.theme = "light"),
+    );
+    await page.screenshot({
+      path: info.outputPath(`buying-selection-toolbar-${width}-light.png`),
+    });
+    await page
+      .getByRole("checkbox", { name: "Select Gift 29", exact: true })
+      .check();
+    await expect(master).toBeChecked({ indeterminate: true });
+    await navigation.getByRole("button", { name: "Next" }).click();
+    await expect(navigation.getByRole("status")).toHaveText(
+      "Showing 25–30 of 30",
+    );
+    await expect(master).not.toBeChecked();
+    await expect(
+      page.getByRole("region", { name: "Selected gifts" }),
+    ).toContainText("1 gift selected");
+    await sort.selectOption("name-asc");
+    await expect(
+      page.getByRole("region", { name: "Selected gifts" }),
+    ).toContainText("1 gift selected");
+    await cancel.click();
+    await expect(select).toBeFocused();
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
@@ -288,4 +367,23 @@ for (const width of [320, 390, 768, 1440])
     await expect(
       page.getByRole("heading", { name: "No gifts awaiting arrival" }),
     ).toBeVisible();
+    await page
+      .getByRole("button", { name: "Select gifts", exact: true })
+      .click();
+    await expect(
+      page.getByRole("checkbox", { name: "Select this page" }),
+    ).toBeDisabled();
+    await expect(page.getByLabel("Sort gift plans")).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Cancel selection" }),
+    ).toBeVisible();
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    await page.getByRole("button", { name: "Cancel selection" }).click();
+    await expect(
+      page.getByRole("button", { name: "Select gifts", exact: true }),
+    ).toBeFocused();
   });

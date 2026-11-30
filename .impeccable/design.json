@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-30T18:58:00Z",
+  "generatedAt": "2026-11-30T19:51:54Z",
   "title": "Design System: Little Hint",
   "extensions": {
     "peopleDirectory": {
@@ -1718,6 +1718,13 @@
       "description": "One permitted explanation groups neutral archive and destructive Trash actions. Each opens its operation-specific review.",
       "html": "<section class=\"ds-admin\" aria-label=\"Admin override\"><h3>Admin override</h3><p>These actions require an admin review and reason.</p><button><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><rect x=\"3\" y=\"3\" width=\"18\" height=\"4\" rx=\"1\"/><path d=\"M5 7v13h14V7M10 12h4\"/></svg>Archive item…</button><button class=\"ds-trash\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><path d=\"M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7\"/></svg>Move to Trash…</button></section>",
       "css": ".ds-admin{font-family:-apple-system,BlinkMacSystemFont,\"Segoe UI\",sans-serif;background:var(--paper,#fffdf9);color:var(--text,#2b201d);border-top:1px solid var(--border,#e6d9cf);padding-top:8px;max-width:320px}.ds-admin h3,.ds-admin p{margin:0;padding:4px 12px;font-size:13px;line-height:1.5}.ds-admin h3{font-weight:600}.ds-admin p{color:var(--muted,#746057);max-width:24ch}.ds-admin button{display:flex;align-items:center;gap:7px;width:100%;min-height:44px;padding:8px 12px;border:0;border-radius:4px;background:transparent;color:inherit;font-family:inherit;font-size:14px;font-weight:600;line-height:1.25;text-align:left;cursor:pointer}.ds-admin button:hover{background:var(--soft,#f4e4da)}.ds-admin .ds-trash{color:var(--error,#9f3327)}.ds-batch button:focus-visible,.ds-batch select:focus-visible,.ds-admin button:focus-visible,.ds-occasion summary:focus-visible,.ds-occasion select:focus-visible{outline:3px solid var(--accent,#aa4d37);outline-offset:3px}"
+    },
+    {
+      "name": "Buying results toolbar",
+      "kind": "custom",
+      "description": "Count, sort and Select gifts share one toolbar. Selection mode adds the page checkbox and replaces Select gifts with Cancel selection. Mobile uses two compact rows with 44px targets.",
+      "html": "<div class=\"ds-buying-toolbar\"><label class=\"ds-page-selection\"><input type=\"checkbox\"/><span>Select this page</span></label><span class=\"ds-results-count\">Showing 1–12 of 12</span><label class=\"ds-buying-sort\"><span class=\"ds-sr-only\">Sort gift plans</span><select><option>Most recent</option><option>Alphabetical A–Z</option></select></label><button>Cancel selection</button></div>",
+      "css": ".ds-buying-toolbar{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:8px 16px;align-items:center;margin-block:8px;font:14px -apple-system,BlinkMacSystemFont,\"Segoe UI\",sans-serif;color:var(--text,#2b201d)}.ds-page-selection{display:flex;align-items:center;white-space:nowrap;gap:16px;min-height:44px}.ds-page-selection input{margin-left:14px;accent-color:var(--accent,#aa4d37)}.ds-results-count{color:var(--muted,#746057);font-variant-numeric:tabular-nums}.ds-buying-sort select{min-height:44px;max-width:100%;padding:8px 12px;border:0;border-radius:8px;background:transparent;color:var(--muted,#746057);font:inherit}.ds-buying-toolbar button{min-height:44px;border:0;background:transparent;color:var(--muted,#746057);font:600 13px -apple-system,BlinkMacSystemFont,\"Segoe UI\",sans-serif;cursor:pointer;white-space:nowrap}.ds-buying-toolbar button:hover{color:var(--accent,#aa4d37)}.ds-buying-sort select:hover{background:var(--soft,#f4e4da)}.ds-buying-toolbar :is(button,select,input):focus-visible{outline:3px solid var(--accent,#aa4d37);outline-offset:3px}.ds-sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}@media(max-width:650px){.ds-buying-toolbar{grid-template-columns:max-content minmax(0,1fr);column-gap:8px;font-size:13px}.ds-page-selection{grid-area:1/1;gap:12px}.ds-buying-toolbar button{grid-area:1/2;justify-self:end}.ds-results-count{grid-area:2/1}.ds-buying-sort{grid-area:2/2;min-width:0}.ds-buying-sort select{width:100%;padding-left:0;text-overflow:ellipsis}}"
     },
     {
       "name": "Buying batch selection",

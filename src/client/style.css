@@ -5470,17 +5470,81 @@ a.button:is(:hover, :focus, :active),
 .buying-toolbar {
   margin-block: 8px;
 }
+.buying-toolbar,
 .buying-toolbar .collection-pagination {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px 16px;
+}
+.buying-toolbar .collection-pagination {
+  grid-column: 1 / -1;
   margin: 0;
 }
-.buying-toolbar .collection-pagination > div {
+.buying-toolbar.is-selecting,
+.buying-toolbar.is-selecting .collection-pagination {
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+}
+.buying-toolbar .collection-page-buttons {
   grid-column: 1 / -1;
   justify-content: flex-end;
+  margin-top: 4px;
+}
+.buying-toolbar .buying-sort {
+  grid-column: -3;
+}
+.buying-selection-toggle {
+  grid-column: -2;
+  white-space: nowrap;
 }
 @media (max-width: 650px) {
-  .buying-toolbar .collection-pagination > div {
+  .buying-toolbar,
+  .buying-toolbar .collection-pagination,
+  .buying-toolbar.is-selecting,
+  .buying-toolbar.is-selecting .collection-pagination {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 8px;
+  }
+  .buying-toolbar .collection-pagination > span {
+    grid-column: 1 / -1;
+    font-size: 13px;
+  }
+  .buying-toolbar .buying-sort {
+    min-width: 0;
+    width: 100%;
+    margin: 0;
+  }
+  .buying-toolbar .buying-sort select {
+    width: 100%;
+    font-size: 13px;
+    padding-left: 0;
+    text-overflow: ellipsis;
+  }
+  .buying-toolbar .buying-selection-toggle {
+    justify-self: end;
+    font-size: 13px;
+  }
+  .buying-toolbar.is-selecting,
+  .buying-toolbar.is-selecting .collection-pagination {
+    grid-template-columns: max-content minmax(0, 1fr);
+  }
+  .buying-toolbar.is-selecting .buying-page-selection {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .buying-toolbar.is-selecting .buying-selection-toggle {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .buying-toolbar.is-selecting .collection-pagination > span {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .buying-toolbar.is-selecting .buying-sort {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  .buying-toolbar .collection-page-buttons {
     justify-content: space-between;
   }
 }
