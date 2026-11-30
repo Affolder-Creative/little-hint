@@ -655,7 +655,7 @@ export const isPrivateIdea = (gift?: GiftView) =>
   !!gift && !gift.listId && gift.visibility === "private";
 
 export const privateIdeaDescription =
-  "Only you can see this idea, including reservations and purchases.";
+  "Only you can open this idea and its gift plans in Little Hint. Anyone with its link can preview its name, photo, and description.";
 
 export function PrivateIdeaBadge({ gift }: { gift?: GiftView }) {
   if (!isPrivateIdea(gift)) return null;
