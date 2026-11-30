@@ -844,6 +844,18 @@ Wish lists follows People in Sort & filter, with searchable multi-selection, rec
 
 Home's View your people action uses a compact phone heading gap: 4px above its action group and 12px below the heading. Source-free idea privacy help aligns with the card text while retaining a 44px touch target. These are local refinements; other page-heading spacing remains unchanged.
 
+### Person collections and protected actions
+
+Person collection descriptions use the existing muted 14px supporting role and 65ch measure beneath the main tabs. Own profiles with no visible ideas use an On my wish lists heading instead of a one-tab bar. Shared ideas retain an explicitly labeled tab. Loading and filtered-empty states preserve the correct navigation context.
+
+Protected item menus group available administrative overrides under Admin override, with one permitted explanation, matching outline icons, and one section divider. Archive stays neutral; Move to Trash uses destructive text. Required reasons and confirmations remain in operation-specific dialogs. The group omits duplicate disabled versions of its actions and avoids dividers between its own action rows.
+
+### Batch gift status and occasion organization
+
+Buying's Select gifts mode uses labeled row checkboxes and a wrapping selection toolbar with the count, current-page selection, Update status and Done. Preserve the count/sort hierarchy and mobile navigation clearance. Reviews use flat gift rows, a compact quantity summary and an Adjust quantities disclosure. Expanded fields retain native number controls, full labels and the existing fixed dialog footer. Recipient-sharing consequences appear before confirmation. Failures retain selection and edits; successful updates announce changes and restore focus.
+
+Organize this gift groups independent wish-list and personal-occasion choices. When no list is available, show Personal occasion directly and omit the empty list picker. List-associated gifts keep list and derived event context visible, with a quieter Add a personal occasion disclosure. Saved occasions remain visible. Inline occasion creation retains the surrounding draft. Reuse existing text, fields, borders, spacing and light/dark colors.
+
 ## Do's and Don'ts
 
 ### Do:

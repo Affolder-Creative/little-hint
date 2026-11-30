@@ -321,7 +321,6 @@ try {
   await expect(page.locator(".info-help-panel:popover-open")).toHaveCount(0);
   await page.getByLabel("Gift name").fill("Art easel");
   const recordsBeforeOccasion = s.spendingRecords.length;
-  await page.getByText("Occasion details, optional", { exact: true }).click();
   const purchaseDialog = page.getByRole("dialog");
   await purchaseDialog
     .getByRole("button", { name: "Add personal occasion", exact: true })

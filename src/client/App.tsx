@@ -20,6 +20,7 @@ import {
   shoppingLink,
   shoppingPayload,
 } from "./shopping-context";
+import type { ItemPage } from "../shared/pagination";
 import type { GiftView } from "../shared/model";
 import { CollectionStatus, useCollection } from "./Pagination";
 import { Price, PriceControls } from "./Price";
@@ -893,7 +894,39 @@ function PersonPage() {
   const { id } = useParams();
   const { world, open } = useApp();
   const [params, setParams] = useSearchParams();
-  const tab = params.get("tab") === "ideas" ? "ideas" : "wishes";
+  const person = world.people.find((p) => p.id === id);
+  const self = person?.userId === world.me.id;
+  const ideaCollection = useCollection<ItemPage>(
+    `items?scope=person&id=${id}&tab=ideas`,
+    !!self,
+  );
+  const ideasKnown =
+    !world.paged || (!!ideaCollection.data && !ideaCollection.error);
+  const hasIdeas = world.paged
+    ? (ideaCollection.data?.collectionTotal ?? 0) > 0
+    : world.items.some(
+        (i) =>
+          !i.listId &&
+          i.recipientIds.includes(id!) &&
+          (!i.archived || i.canEdit),
+      );
+  const showTabs = !self || !ideasKnown || hasIdeas;
+  const tab =
+    params.get("tab") === "ideas" && (!self || !ideasKnown || hasIdeas)
+      ? "ideas"
+      : "wishes";
+  useEffect(() => {
+    if (self && ideasKnown && !hasIdeas && params.get("tab") === "ideas") {
+      setParams(
+        (current) => {
+          const next = new URLSearchParams(current);
+          next.delete("tab");
+          return next;
+        },
+        { replace: true },
+      );
+    }
+  }, [self, ideasKnown, hasIdeas, params, setParams]);
   const tabNavigation = useRef<{ tab: string; x: number; y: number } | null>(
     null,
   );
@@ -917,7 +950,6 @@ function PersonPage() {
       return updated;
     });
   };
-  const person = world.people.find((p) => p.id === id);
   const redirect = id && world.personRedirects?.[id];
   if (redirect)
     return <Navigate replace to={`/people/${redirect}?tab=ideas`} />;
@@ -1085,50 +1117,70 @@ function PersonPage() {
       <FriendManagement personId={person.id} />
       {person.userId !== world.me.id && <SpendingSummary person={person.id} />}
       <PreferenceSummary personId={person.id} />
-      <div
-        className="tabs"
-        role="tablist"
-        aria-label="Items and gift ideas"
-        onKeyDown={(event) => {
-          if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key))
-            return;
-          event.preventDefault();
-          const next =
-            event.key === "Home"
-              ? "wishes"
-              : event.key === "End"
-                ? "ideas"
-                : tab === "wishes"
+      {showTabs ? (
+        <div
+          className="tabs"
+          role="tablist"
+          aria-label="Items and gift ideas"
+          onKeyDown={(event) => {
+            if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key))
+              return;
+            event.preventDefault();
+            const next =
+              event.key === "Home"
+                ? "wishes"
+                : event.key === "End"
                   ? "ideas"
-                  : "wishes";
-          setTab(next);
-        }}
-      >
-        {["wishes", "ideas"].map((key) => (
-          <button
-            key={key}
-            id={`person-tab-${key}`}
-            data-navigation-focus={`person-tab-${key}`}
-            role="tab"
-            aria-controls="person-gifts"
-            tabIndex={tab === key ? 0 : -1}
-            aria-selected={tab === key}
-            onClick={() => setTab(key)}
-          >
-            {key === "ideas"
-              ? `Gift ideas for ${person.name.split(" ")[0]}`
-              : person.userId === world.me.id
-                ? "On my wish lists"
-                : "On their wish lists"}
-          </button>
-        ))}
-      </div>
+                  : tab === "wishes"
+                    ? "ideas"
+                    : "wishes";
+            setTab(next);
+          }}
+        >
+          {["wishes", "ideas"].map((key) => (
+            <button
+              key={key}
+              id={`person-tab-${key}`}
+              data-navigation-focus={`person-tab-${key}`}
+              role="tab"
+              aria-controls="person-gifts"
+              tabIndex={tab === key ? 0 : -1}
+              aria-selected={tab === key}
+              onClick={() => setTab(key)}
+            >
+              {key === "ideas"
+                ? self
+                  ? "Gift ideas shared with you"
+                  : `Gift ideas for ${person.name.split(" ")[0]}`
+                : person.userId === world.me.id
+                  ? "On my wish lists"
+                  : "On their wish lists"}
+            </button>
+          ))}
+        </div>
+      ) : (
+        <h2 id="person-wishes-heading">On my wish lists</h2>
+      )}
       <div
         id="person-gifts"
-        role="tabpanel"
-        aria-labelledby={`person-tab-${tab}`}
+        role={showTabs ? "tabpanel" : "region"}
+        aria-labelledby={
+          showTabs ? `person-tab-${tab}` : "person-wishes-heading"
+        }
         tabIndex={0}
       >
+        <p className="person-collection-description muted">
+          {tab === "ideas"
+            ? self
+              ? "Gift ideas others have chosen to share with you."
+              : `Ideas you’ve saved or that others have shared with you for ${person.name.split(" ")[0]}. Each idea has its own sharing settings.`
+            : self
+              ? "Wishes from your wish lists, gathered in one place."
+              : `Wishes from ${person.name.split(" ")[0]}’s wish lists that you can access, gathered in one place.`}
+        </p>
+        {self && world.paged && !ideasKnown && (
+          <CollectionStatus query={ideaCollection} />
+        )}
         {tab === "ideas" && <ImportDrafts recipientId={id} />}
         {tab === "wishes" && lists.length > 0 && (
           <>

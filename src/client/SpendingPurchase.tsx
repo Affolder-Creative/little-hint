@@ -1,4 +1,4 @@
-import { PersonalOccasionField } from "./PersonalOccasionField";
+import { GiftOccasionField } from "./GiftOccasionField";
 import { formatPrice, isPriceRange, priceTotal } from "../shared/price";
 import { productItems } from "../shared/item-groups";
 import { SpendingAllocations, defaultAllocations } from "./SpendingAllocations";
@@ -161,7 +161,8 @@ export function PurchaseForm({
       }),
     ),
   ];
-  const occasionId = occasion ?? plan?.occasionId ?? "";
+  const occasionId =
+    occasion ?? plan?.occasionId ?? item?.spendingOccasionId ?? "";
   const listedPrice = item ??
     plan?.listedPriceSnapshot ?? {
       priceCents: plan?.unitEstimateCents ?? null,
@@ -299,7 +300,7 @@ export function PurchaseForm({
               amount.trim() === "" ? null : Math.round(Number(amount) * 100),
             date,
             quantity,
-            occasionId: occasionId || undefined,
+            occasionId: occasionId || null,
             eventId: eventId || undefined,
             payerId: payer === world.me.id ? undefined : payer,
             allocations: !sourceList ? allocations : undefined,
@@ -519,6 +520,10 @@ export function PurchaseForm({
           />
         </Field>
       </div>
+      <h3>Organize this gift</h3>
+      {sourceList && (
+        <p className="purchase-hint">Wish list: {sourceList.name}</p>
+      )}
       {!sourceList && (
         <SpendingAllocations
           value={allocations}
@@ -526,36 +531,33 @@ export function PurchaseForm({
           amountCents={amount.trim() ? Math.round(Number(amount) * 100) : null}
         />
       )}
-      <details className="purchase-details">
-        <summary>
-          Occasion details, optional{occasionId || eventId ? " · Selected" : ""}
-        </summary>
-        <PersonalOccasionField
-          occasions={data.occasions}
-          value={occasionId}
-          onChange={setOccasion}
-          onPendingChange={setSavingOccasion}
-        />
-        {allocations.some((v) => v.listId) ? (
-          allocationEvents.length > 0 && (
-            <p className="purchase-hint">
-              Group events from selected wish lists:{" "}
-              {allocationEvents.join(", ")}
-            </p>
-          )
-        ) : linked || assignmentList?.groupEventId ? (
-          (eventId || assignmentList?.groupEventId) && (
-            <p className="purchase-hint">
-              Group event:{" "}
-              {world.groupEvents.find(
-                (e) => e.id === (assignmentList?.groupEventId ?? eventId),
-              )?.name ??
-                plan?.eventName ??
-                "Linked event"}
-              . From the selected gift.
-            </p>
-          )
-        ) : (
+      <GiftOccasionField
+        value={occasionId}
+        onChange={setOccasion}
+        onPendingChange={setSavingOccasion}
+        hasList={!!sourceList || allocations.some((v) => !!v.listId)}
+      />
+      {allocations.some((v) => v.listId) ? (
+        allocationEvents.length > 0 && (
+          <p className="purchase-hint">
+            Group events from selected wish lists: {allocationEvents.join(", ")}
+          </p>
+        )
+      ) : linked || assignmentList?.groupEventId ? (
+        (eventId || assignmentList?.groupEventId) && (
+          <p className="purchase-hint">
+            Group event:{" "}
+            {world.groupEvents.find(
+              (e) => e.id === (assignmentList?.groupEventId ?? eventId),
+            )?.name ??
+              plan?.eventName ??
+              "Linked event"}
+            . From the selected gift.
+          </p>
+        )
+      ) : (
+        <details className="purchase-details" open={!!event}>
+          <summary>Group event, optional</summary>
           <Field
             label="Group event"
             hint="Connect this purchase to a family-group event."
@@ -576,8 +578,8 @@ export function PurchaseForm({
               ))}
             </select>
           </Field>
-        )}
-      </details>
+        </details>
+      )}
       {plan?.connectionId &&
         c?.status === "active" &&
         c.resumed.length === 2 &&

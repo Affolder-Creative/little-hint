@@ -2,7 +2,7 @@
 version: 1
 slug: "src-client-app-tsx"
 primary_target: "src/client/App.tsx"
-related_targets: ["src/client/Browser.tsx", "src/client/Buying.tsx", "src/client/components.tsx", "src/client/GiftContext.tsx", "src/client/gift-context.css"]
+related_targets: ["src/client/Browser.tsx", "src/client/Buying.tsx", "src/client/components.tsx", "src/client/GiftContext.tsx", "src/client/gift-context.css", "src/client/BuyingBatch.tsx", "src/client/GiftOccasionField.tsx", "src/client/UpdatePurchase.tsx", "src/client/Management.tsx", "src/client/forms.tsx"]
 ---
 
 # Home and gifting collections
@@ -50,3 +50,9 @@ Home uses a compact View your people gap on phones. Source-free idea privacy ico
 Large photos at 650px and below keeps title, source/privacy and price together with zero extra margins or metadata padding. The existing 44px privacy target retains its own space; adjacent prices can sit at different heights. Mark as given uses GiftArrowRight at 20px, while GiftCheck remains available in the local icon library and arrival keeps PackageCheck. Cancelled rows add the original buyer name using the buyer-only history context and retain known cancellation attribution and honest legacy fallbacks.
 
 Verification covers light/dark card layouts, phone/tablet/desktop navigation, recipient sharing privacy and cancellation history. No new palette, type scale, routing or data migration.
+
+## Person context and batch Buying
+
+Person descriptions distinguish wishes from separately shared ideas. Own profiles omit empty ideas navigation; authorized shared ideas remain reachable independent of browse filters. Admin overrides occupy one grouped menu section with a permitted explanation and operation-specific review.
+
+Buying selection spans pages and sorting, with current-page select all. Filters clear selection. The batch review starts with quantity summaries and reveals edits on demand; preserve keyboard focus, mobile navigation clearance, and recipient-sharing review. Occasion organization keeps list/event context distinct from optional personal occasions.

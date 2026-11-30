@@ -1,3 +1,4 @@
+import { BuyingBatchToolbar, batchKey, type BatchGift } from "./BuyingBatch";
 import { GivingAction } from "./Giving";
 import { ContributionOfferHistory } from "./ContributionOffers";
 import {
@@ -77,6 +78,19 @@ export function Buying() {
     "buyingArrival",
     "all",
   );
+  const [selecting, setSelecting] = useState(false);
+  const [selected, setSelected] = useState<BatchGift[]>([]);
+  useEffect(() => {
+    setSelected([]);
+  }, [view, arrival]);
+  const toggleSelected = (row: BatchGift) =>
+    setSelected((rows) =>
+      rows.some((r) => batchKey(r) === batchKey(row))
+        ? rows.filter((r) => batchKey(r) !== batchKey(row))
+        : rows.length < 500
+          ? [...rows, row]
+          : rows,
+    );
   const activeView = useRef<HTMLButtonElement>(null);
   const activeArrival = useRef<HTMLButtonElement>(null);
   const rowFocus = useRef<HTMLElement | null>(null);
@@ -268,6 +282,30 @@ export function Buying() {
       <div className="buying-toolbar">
         {world.paged ? paging("above") : sortControl}
       </div>
+      {allCount > 0 &&
+        (selecting ? (
+          <BuyingBatchToolbar
+            selected={selected}
+            visible={visible}
+            select={setSelected}
+            done={() => {
+              setSelecting(false);
+              setSelected([]);
+            }}
+            success={() => {
+              setSelecting(false);
+              setSelected([]);
+              focusView(true);
+            }}
+          />
+        ) : (
+          <button
+            className="button secondary small buying-batch-select"
+            onClick={() => setSelecting(true)}
+          >
+            Select gifts
+          </button>
+        ))}
       {sortError && (
         <p role="alert" className="error">
           {sortError}
@@ -528,13 +566,35 @@ export function Buying() {
                     <Gift size={36} />
                   )}
                   <div>
-                    <h2>
-                      {r.item ? (
-                        <Link to={`/gift/${r.item.id}`}>{r.titleSnapshot}</Link>
-                      ) : (
-                        r.titleSnapshot
+                    <div className="buying-row-selection">
+                      {selecting && (
+                        <label className="check">
+                          <input
+                            type="checkbox"
+                            checked={selected.some(
+                              (v) => batchKey(v) === batchKey(r),
+                            )}
+                            disabled={
+                              selected.length >= 500 &&
+                              !selected.some((v) => batchKey(v) === batchKey(r))
+                            }
+                            onChange={() => toggleSelected(r)}
+                          />
+                          <span className="sr-only">
+                            Select {r.titleSnapshot}
+                          </span>
+                        </label>
                       )}
-                    </h2>
+                      <h2>
+                        {r.item ? (
+                          <Link to={`/gift/${r.item.id}`}>
+                            {r.titleSnapshot}
+                          </Link>
+                        ) : (
+                          r.titleSnapshot
+                        )}
+                      </h2>
+                    </div>
                     {r.item?.parentTitle && (
                       <p className="muted">Part of {r.item.parentTitle}</p>
                     )}

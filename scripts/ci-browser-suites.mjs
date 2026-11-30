@@ -11,6 +11,8 @@ export const suites = {
       "efficiency",
       "pagination",
       "buying-sort",
+      "buying-batch",
+      "personal-occasions",
       "contribution-offers",
       "giving",
       "co-management",
@@ -28,7 +30,7 @@ export const suites = {
     files: ["group-events", "repeat-event", "surprise-privacy"],
   },
   management: {
-    files: ["management", "account-closure"],
+    files: ["management", "account-closure", "person-collections"],
     scripts: ["scripts/check-purchase-protection-ui.ts"],
   },
   polish: {

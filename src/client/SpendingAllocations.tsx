@@ -40,6 +40,14 @@ export function SpendingAllocations({
           amountCents,
           value.map((v) => v.share),
         );
+  const hasChoices = value.some(
+    (v) =>
+      v.listId ||
+      world.lists.some(
+        (l) => !l.deletedAt && l.ownerIds.includes(v.recipientId),
+      ),
+  );
+  if (!hasChoices && (!showSpending || value.length <= 1)) return null;
   return (
     <fieldset className="spending-allocations">
       <legend>
@@ -89,25 +97,38 @@ export function SpendingAllocations({
           );
         return (
           <div key={v.recipientId} className="spending-allocation-row">
-            <Field label={`${name}'s wish list`}>
-              <select
-                value={v.listId ?? ""}
-                onChange={(e) => update({ listId: e.target.value || null })}
-              >
-                <option value="">No wish list</option>
-                {v.listId && !choices.some((l) => l.id === v.listId) && (
-                  <option value={v.listId}>
-                    Previously assigned wish list
-                  </option>
-                )}
-                {choices.map((l) => (
-                  <option key={l.id} value={l.id}>
-                    {l.name}
-                    {l.archived ? " · Archived" : ""}
-                  </option>
-                ))}
-              </select>
-            </Field>
+            {(choices.length > 0 || v.listId) && (
+              <Field label={`${name}'s wish list`}>
+                <select
+                  value={v.listId ?? ""}
+                  onChange={(e) => update({ listId: e.target.value || null })}
+                >
+                  <option value="">No wish list</option>
+                  {v.listId && !choices.some((l) => l.id === v.listId) && (
+                    <option value={v.listId}>
+                      Previously assigned wish list
+                    </option>
+                  )}
+                  {choices.map((l) => (
+                    <option key={l.id} value={l.id}>
+                      {l.name}
+                      {l.archived ? " · Archived" : ""}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+            )}
+            {v.listId &&
+              world.lists.find((l) => l.id === v.listId)?.groupEventId && (
+                <p className="muted">
+                  Group event:{" "}
+                  {world.groupEvents.find(
+                    (e) =>
+                      e.id ===
+                      world.lists.find((l) => l.id === v.listId)?.groupEventId,
+                  )?.name ?? "Previous event"}
+                </p>
+              )}
             {showSpending && custom && value.length > 1 && (
               <Field label={`${name}'s share`}>
                 <input

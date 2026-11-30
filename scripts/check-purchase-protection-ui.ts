@@ -174,7 +174,8 @@ try {
       await page.reload();
       await menu().click();
       await page
-        .getByRole("button", { name: "Admin override: archive", exact: true })
+        .getByRole("group", { name: "Admin override", exact: true })
+        .getByRole("button", { name: "Archive item…", exact: true })
         .click();
       const dialog = page.getByRole("dialog");
       await expect(dialog).not.toContainText("marked as purchased");

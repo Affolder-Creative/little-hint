@@ -173,6 +173,12 @@ function snapshot(s: State, a: Actor, reservationId: string): SpendingRecord {
     recipientNames: recipients.map(
       (id) => s.people.find((p) => p.id === id)?.name ?? "Recipient",
     ),
+    occasionId:
+      i?.creatorId === a.id &&
+      i.spendingOccasionId &&
+      spendingView(s, a).occasions.some((o) => o.id === i.spendingOccasionId)
+        ? i.spendingOccasionId
+        : undefined,
     listId: l?.id,
     listName: l?.name,
     listOwnerNames: l?.ownerIds.map(
@@ -257,8 +263,115 @@ export function listContext(
     eventName: event?.name,
   };
 }
+/** Personal occasions are independent from wish-list allocations. */
+export function validateIdeaOccasion(s: State, a: Actor, value: string | null) {
+  if (!spendingAvailable() || !spendingSettings(s, a).enabled)
+    fail(403, "Enable spending tracking first.");
+  if (value && !spendingView(s, a).occasions.some((o) => o.id === value))
+    fail(404, "Personal occasion not available.");
+}
+export function occasionAssignmentPreview(s: State, a: Actor, raw: unknown) {
+  const q = z.object({ item: id, occasion: id }).parse(raw);
+  validateIdeaOccasion(s, a, q.occasion);
+  const item = s.items.find(
+    (i) =>
+      i.id === q.item &&
+      i.creatorId === a.id &&
+      !i.listId &&
+      itemVisible(s, a, i),
+  );
+  if (!item) fail(404, "Gift idea not available.");
+  const itemIds = new Set([
+    item.id,
+    ...s.items.filter((i) => i.parentItemId === item.id).map((i) => i.id),
+  ]);
+  const reservations = new Set(
+    s.reservations
+      .filter((r) => itemIds.has(r.itemId) && r.buyerId === a.id)
+      .map((r) => r.id),
+  );
+  const records = s.spendingRecords.filter(
+    (r) =>
+      r.ownerId === a.id &&
+      !r.occasionId &&
+      !r.sourceId &&
+      !r.voided &&
+      reservations.has(r.reservationId ?? "") &&
+      (r.kind === "plan" || r.kind === "purchase"),
+  );
+  const refunds = s.spendingRecords.filter(
+    (r) =>
+      r.kind === "refund" &&
+      r.ownerId === a.id &&
+      records.some((p) => p.id === r.sourceId),
+  );
+  const token = createHash("sha256")
+    .update(
+      JSON.stringify([
+        a.id,
+        q,
+        item.revision,
+        [...records, ...refunds].map((r) => [r.id, r.revision]).sort(),
+      ]),
+    )
+    .digest("hex");
+  return {
+    token,
+    records: records.map((r) => ({
+      id: r.id,
+      revision: r.revision,
+      title: r.title,
+      kind: r.kind,
+      amountCents: r.amountCents,
+    })),
+  };
+}
+export function applyIdeaOccasion(
+  s: State,
+  a: Actor,
+  item: State["items"][number],
+  p: {
+    spendingOccasionId?: string | null;
+    applyOccasionToExisting?: boolean;
+    occasionAssignmentToken?: string;
+  },
+  reviewedState: State = s,
+) {
+  if (p.spendingOccasionId === undefined) return;
+  if (item.listId || item.creatorId !== a.id)
+    fail(403, "Only the idea creator can organize its spending.");
+  if (
+    p.spendingOccasionId === item.spendingOccasionId &&
+    !p.applyOccasionToExisting
+  )
+    return;
+  validateIdeaOccasion(s, a, p.spendingOccasionId);
+  if (p.applyOccasionToExisting && p.spendingOccasionId) {
+    const preview = occasionAssignmentPreview(reviewedState, a, {
+      item: item.id,
+      occasion: p.spendingOccasionId,
+    });
+    if (preview.token !== p.occasionAssignmentToken)
+      fail(409, "Review the affected plans and purchases again before saving.");
+    const affected = new Set(preview.records.map((r) => r.id));
+    for (const r of s.spendingRecords)
+      if (
+        affected.has(r.id) ||
+        (r.ownerId === a.id &&
+          r.kind === "refund" &&
+          affected.has(r.sourceId ?? ""))
+      ) {
+        r.occasionId = p.spendingOccasionId;
+        touch(r, a, "Assigned personal occasion from gift idea");
+      }
+  }
+  item.spendingOccasionId = p.spendingOccasionId;
+}
+
 /** A revision-bound review of the exact records an idea assignment will change. */
 export function spendingAssignmentPreview(s: State, a: Actor, raw: unknown) {
+  if (raw && typeof raw === "object" && "occasion" in raw)
+    return occasionAssignmentPreview(s, a, raw);
   const q = z
     .object({
       item: id,
@@ -297,7 +410,6 @@ export function spendingAssignmentPreview(s: State, a: Actor, raw: unknown) {
           )
         : !recordAllocations(r).some((v) => v.listId || v.eventId)) &&
       !r.eventId &&
-      !r.occasionId &&
       reservations.has(r.reservationId ?? "") &&
       !r.sourceId &&
       (r.kind === "plan" || (r.kind === "purchase" && !r.voided)),
@@ -850,6 +962,7 @@ export function spendingCommand(
               splits: z.array(z.number().min(0).max(1000000)).min(1),
               allocations: allocationsInput.optional(),
               listId: id.nullable().optional(),
+              occasionId: id.nullable().optional(),
             }),
           )
           .max(1000),
@@ -905,7 +1018,7 @@ export function spendingCommand(
         amountCents: cents.nullable(),
         date: date.nullable(),
         quantity: z.number().int().min(1).max(999).default(1),
-        occasionId: id.optional(),
+        occasionId: id.nullable().optional(),
         eventId: id.optional(),
         payerId: accountId.optional(),
         keepPrivate: z.boolean().default(false),
@@ -1077,7 +1190,8 @@ export function spendingCommand(
       eventName:
         base?.eventName ?? s.groupEvents.find((e) => e.id === p.eventId)?.name,
       eventId: base?.eventId ?? p.eventId,
-      occasionId: p.occasionId ?? base?.occasionId,
+      occasionId:
+        p.occasionId === null ? undefined : (p.occasionId ?? base?.occasionId),
       protected: base?.protected,
     };
     if (assignment) {
@@ -1126,6 +1240,7 @@ export function spendingCommand(
         planningYear: year,
         allocations: allocationsInput.optional(),
         listId: id.nullable().optional(),
+        occasionId: id.nullable().optional(),
         splits: z.array(z.number().min(0).max(1000000)).min(1),
       })
       .parse(b);
@@ -1134,7 +1249,12 @@ export function spendingCommand(
       !p.splits.some((v) => v > 0)
     )
       fail(400, "Enter a split for every recipient.");
-    const { listId, ...values } = p;
+    if (p.occasionId !== undefined) {
+      if (r.ownerId !== a.id)
+        fail(403, "Only the purchase owner can assign its personal occasion.");
+      validateIdeaOccasion(s, a, p.occasionId);
+    }
+    const { listId, occasionId, ...values } = p;
     if ((listId !== undefined || p.allocations) && !canAssignList(s, r))
       fail(400, "This record uses the wish list of its linked gift.");
     const assignment = p.allocations
@@ -1158,7 +1278,13 @@ export function spendingCommand(
             allocations: undefined,
           }
         : undefined;
-    const updates = { ...values, ...assignment };
+    const updates = {
+      ...values,
+      ...assignment,
+      ...(occasionId !== undefined
+        ? { occasionId: occasionId ?? undefined }
+        : {}),
+    };
     const before = r.amountCents;
     const changes = Object.fromEntries(
       Object.keys(updates)
@@ -1183,13 +1309,14 @@ export function spendingCommand(
         ...v,
         share: r.splits[r.recipientIds.indexOf(v.recipientId)],
       }));
-    if (assignment || r.allocations)
+    if (assignment || r.allocations || occasionId !== undefined)
       for (const child of s.spendingRecords.filter(
         (v) => v.kind === "refund" && v.sourceId === r.id,
       )) {
         Object.assign(child, assignment, {
           allocations: r.allocations,
           splits: [...r.splits],
+          ...(occasionId !== undefined ? { occasionId: r.occasionId } : {}),
         });
         touch(child, a, "Updated wish-list assignment with purchase");
       }

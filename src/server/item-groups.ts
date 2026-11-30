@@ -20,6 +20,7 @@ export function inheritGroupContext(parent: Item, child: Item) {
   child.publicationState = parent.publicationState;
   child.draftOwnerId = parent.draftOwnerId;
   child.spendingListId = parent.spendingListId;
+  child.spendingOccasionId = parent.spendingOccasionId;
   child.spendingAllocations = parent.spendingAllocations;
 }
 

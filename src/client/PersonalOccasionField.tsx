@@ -42,6 +42,9 @@ export function PersonalOccasionField({
           onChange={(e) => onChange(e.target.value)}
         >
           <option value="">No personal occasion</option>
+          {value && !choices.some((o) => o.id === value) && (
+            <option value={value}>Previously assigned occasion</option>
+          )}
           {choices.map((o) => (
             <option key={o.id} value={o.id}>
               {o.name}
@@ -97,9 +100,7 @@ export function PersonalOccasionField({
                   onChange(result.id);
                   setAdding(false);
                   setName("");
-                  setSaved(
-                    "Occasion added. Your purchase has not been saved yet.",
-                  );
+                  setSaved("Occasion added. Save this form to apply it.");
                   select.current?.focus();
                 } finally {
                   setPending(false);

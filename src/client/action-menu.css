@@ -37,3 +37,34 @@
   overflow-y: auto;
   overscroll-behavior: contain;
 }
+
+.admin-override-actions {
+  border-top: 1px solid var(--border);
+  margin-top: 8px;
+  padding-top: 8px;
+}
+.admin-override-actions p {
+  margin: 0;
+  padding: 4px 12px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.admin-override-actions .admin-override-heading {
+  font-weight: 600;
+  color: var(--text);
+}
+.admin-override-actions .text-button {
+  width: 100%;
+  justify-content: flex-start;
+}
+.person-collection-description {
+  max-width: 65ch;
+  font-size: 14px;
+  line-height: 1.5;
+  margin-block: 16px 24px;
+}
+
+.entry-actions-content .admin-override-actions .text-button.danger {
+  border-block-start: 0;
+  margin-block-start: 0;
+}

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-30T15:53:28.513127+00:00",
+  "generatedAt": "2026-11-30T18:15:01Z",
   "title": "Design System: Little Hint",
   "extensions": {
     "peopleDirectory": {
@@ -1704,6 +1704,34 @@
       "description": "Recorded spending plus outstanding estimates equals estimated total. Amount-aligned operators appear at container widths of 760px or more; Total wraps below subtotals on phones.",
       "html": "<div class=\"ds-summary\"><div class=\"ds-totals\"><div><span>Recorded spending</span><strong>$24.94</strong></div><span class=\"ds-operator\" aria-hidden=\"true\">+</span><div><span>Still planning</span><strong>$39.98</strong><small>Estimated</small></div><span class=\"ds-operator\" aria-hidden=\"true\">=</span><div class=\"ds-total\"><span>Total</span><strong>$64.92</strong><small>Estimated</small></div></div></div>",
       "css": ".ds-totals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;color:var(--text,#2b201d);font-family:-apple-system,BlinkMacSystemFont,\"Segoe UI\",sans-serif}.ds-totals>div{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-width:0}.ds-totals span{font-size:14px;font-weight:550}.ds-totals strong{font-size:clamp(24px,3vw,36px);font-weight:550;letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1.2;overflow-wrap:anywhere}.ds-totals small{font-size:13px;color:var(--muted,#746057)}@media(max-width:650px){.ds-totals{grid-template-columns:repeat(2,minmax(0,1fr))}.ds-total{grid-column:1/-1}}.ds-total>span,.ds-total>strong{color:var(--accent,#aa4d37)}.ds-summary{container-type:inline-size}.ds-totals .ds-operator{display:none}@container(min-width:760px){.ds-totals{grid-template-columns:minmax(0,1fr) 24px minmax(0,1fr) 24px minmax(0,1fr);gap:8px 16px}.ds-totals>div{display:grid;grid-template-rows:subgrid;grid-row:1/span 3;align-items:start}.ds-totals .ds-operator{display:block;grid-row:2;align-self:center;font-size:24px;color:var(--muted,#746057);text-align:center}}"
+    },
+    {
+      "name": "Person collection description",
+      "kind": "custom",
+      "description": "Muted supporting copy below person tabs explains which wishes or shared ideas are visible. Own profiles without visible ideas use a heading.",
+      "html": "<section class=\"ds-person\"><h2>On my wish lists</h2><p>Wishes from your wish lists, gathered in one place.</p></section>",
+      "css": ".ds-person{font-family:-apple-system,BlinkMacSystemFont,\"Segoe UI\",sans-serif;color:var(--text,#2b201d)}.ds-person h2{font-size:22px;font-weight:550;line-height:1.3;letter-spacing:-.02em;margin:0 0 8px}.ds-person p{max-width:65ch;font-size:14px;line-height:1.5;color:var(--muted,#746057);margin:16px 0 24px}"
+    },
+    {
+      "name": "Administrative item overrides",
+      "kind": "custom",
+      "description": "One permitted explanation groups neutral archive and destructive Trash actions. Each opens its operation-specific review.",
+      "html": "<section class=\"ds-admin\" aria-label=\"Admin override\"><h3>Admin override</h3><p>These actions require an admin review and reason.</p><button><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><rect x=\"3\" y=\"3\" width=\"18\" height=\"4\" rx=\"1\"/><path d=\"M5 7v13h14V7M10 12h4\"/></svg>Archive item…</button><button class=\"ds-trash\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><path d=\"M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7\"/></svg>Move to Trash…</button></section>",
+      "css": ".ds-admin{font-family:-apple-system,BlinkMacSystemFont,\"Segoe UI\",sans-serif;background:var(--paper,#fffdf9);color:var(--text,#2b201d);border-top:1px solid var(--border,#e6d9cf);padding-top:8px;max-width:320px}.ds-admin h3,.ds-admin p{margin:0;padding:4px 12px;font-size:13px;line-height:1.5}.ds-admin h3{font-weight:600}.ds-admin p{color:var(--muted,#746057);max-width:24ch}.ds-admin button{display:flex;align-items:center;gap:7px;width:100%;min-height:44px;padding:8px 12px;border:0;border-radius:4px;background:transparent;color:inherit;font-family:inherit;font-size:14px;font-weight:600;line-height:1.25;text-align:left;cursor:pointer}.ds-admin button:hover{background:var(--soft,#f4e4da)}.ds-admin .ds-trash{color:var(--error,#9f3327)}.ds-batch button:focus-visible,.ds-batch select:focus-visible,.ds-admin button:focus-visible,.ds-occasion summary:focus-visible,.ds-occasion select:focus-visible{outline:3px solid var(--accent,#aa4d37);outline-offset:3px}"
+    },
+    {
+      "name": "Buying batch selection",
+      "kind": "custom",
+      "description": "Explicit selection mode keeps a count, current-page selection, status choice, review action and Done in a wrapping toolbar.",
+      "html": "<section class=\"ds-batch\" aria-label=\"Selected gifts\"><p>3 selected</p><button class=\"ds-secondary\">Select this page</button><select aria-label=\"Status change\"><option>Mark as given (3)</option><option>Mark as in hand (2)</option></select><button>Update status</button><button class=\"ds-done\">Done</button></section>",
+      "css": ".ds-batch{font-family:-apple-system,BlinkMacSystemFont,\"Segoe UI\",sans-serif;display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:12px 0;margin-bottom:16px;background:var(--paper,#fffdf9);border-block:1px solid var(--border,#e6d9cf);color:var(--text,#2b201d)}.ds-batch p{margin:0;line-height:1.6}.ds-batch button{min-height:44px;border:1px solid transparent;border-radius:8px;padding:9px 13px;font-size:13px;font-weight:600;line-height:1.25;cursor:pointer;background:var(--accent,#aa4d37);color:var(--on-accent,#fff8f0)}.ds-batch button:hover{filter:brightness(.94)}.ds-batch button:active{filter:brightness(.88)}.ds-batch .ds-secondary{background:var(--paper,#fffdf9);border-color:var(--control-border,#93796c);color:var(--text,#2b201d)}.ds-batch .ds-secondary:hover{background:var(--soft,#f4e4da);filter:none}.ds-batch select{flex:1 1 240px;min-width:0;max-width:100%;min-height:44px;border:1px solid var(--control-border,#93796c);border-radius:8px;background:var(--paper,#fffdf9);color:inherit;padding:11px 12px;font:inherit}.ds-batch .ds-done{background:transparent;color:var(--accent,#aa4d37);padding:8px 0;font-weight:550}.ds-batch .ds-done:hover{text-decoration:underline}.ds-batch button:focus-visible,.ds-batch select:focus-visible,.ds-admin button:focus-visible,.ds-occasion summary:focus-visible,.ds-occasion select:focus-visible{outline:3px solid var(--accent,#aa4d37);outline-offset:3px}"
+    },
+    {
+      "name": "Personal occasion disclosure",
+      "kind": "custom",
+      "description": "A personal occasion independently organizes spending. Show the field directly when no list is selected or an occasion is already saved.",
+      "html": "<details class=\"ds-occasion\"><summary>Add a personal occasion</summary><label>Personal occasion, optional<select><option>No personal occasion</option><option>Birthday</option></select></label></details>",
+      "css": ".ds-occasion{font-family:-apple-system,BlinkMacSystemFont,\"Segoe UI\",sans-serif;color:var(--text,#2b201d);border-top:1px solid var(--border,#e6d9cf);padding-top:16px}.ds-occasion summary{cursor:pointer;min-height:44px}.ds-occasion label{display:grid;gap:8px;margin-top:12px;font-size:13px;font-weight:550}.ds-occasion select{width:100%;min-width:0;min-height:44px;border:1px solid var(--control-border,#93796c);border-radius:8px;background:var(--paper,#fffdf9);color:inherit;padding:11px 12px;font:inherit}.ds-occasion select:hover{border-color:var(--muted,#746057)}.ds-batch button:focus-visible,.ds-batch select:focus-visible,.ds-admin button:focus-visible,.ds-occasion summary:focus-visible,.ds-occasion select:focus-visible{outline:3px solid var(--accent,#aa4d37);outline-offset:3px}"
     }
   ],
   "narrative": {

@@ -325,3 +325,11 @@ Group-event participant counts open an accessible, bounded alphabetical name pop
 Ordinary links to published, active gifts expose their current name, cover photo and description without sign-in, including Only me ideas. Anyone holding the link can read these product fields. Full gift pages, recipients, gift plans, spending and discussion retain their existing authorization. Drafts and inactive gifts have generic previews. Preview services may retain earlier copies.
 
 Purchased units without a recorded in-hand quantity count as awaiting arrival until marked in hand or given. Historical missing quantities behave as zero without a backfill; no purchase dates, costs or receipt events are invented.
+
+## Batch Buying and personal occasions
+
+Buying offers explicit selection in every purchase and arrival view. Select this page affects only the current page; selection persists across pages and sorting, with a 500-gift limit. Changing filters clears selection. Reviewed batch actions purchase remaining units, record arrival or giving, and correct possession or giving without reducing purchases or cancelling reservations. Quantity fields expand on demand. Purchase status alone records no actual amount or purchase date. Atomic saves recheck ownership, quantities, revisions and recipient-sharing consequences; private off-list sharing choices remain unchanged.
+
+Gift-idea creators can privately select a personal occasion alongside wish-list assignments. Their new spending plans and purchases inherit the occasion. Updating a default can explicitly apply to reviewed existing own records with no occasion; assigned records remain intact and refunds follow their purchase. Clearing a default affects future records only. Purchase owners can edit or clear occasions independently of list assignments. Occasion defaults and controls follow Spending availability and preserve saved choices when disabled. Schema 23 requires app and worker upgrades together.
+
+Own person pages omit empty gift-idea navigation while retaining explicitly shared ideas. Collection explanations distinguish wishes from ideas without promising secrecy beyond each idea's sharing settings. Protected item menus group admin overrides while retaining existing authority, reason, review and audit requirements.

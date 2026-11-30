@@ -1,0 +1,360 @@
+import { useRef, useState } from "react";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import type { World } from "../shared/model";
+import {
+  batchLabels,
+  batchMaximum,
+  batchOperations,
+  type BatchEntry,
+  type BatchOperation,
+  type BatchRequest,
+  type BatchReview,
+} from "../shared/buying-batch";
+import { useApp } from "./context";
+import { api } from "./api";
+import { Field, Form, useModalDismiss } from "./components";
+import "./buying-batch.css";
+export type BatchGift = World["buying"][number];
+export const batchKey = (r: BatchGift) =>
+  `${r.standalonePurchase ? "purchase" : "reservation"}:${r.id}`;
+export function BuyingBatchToolbar({
+  selected,
+  visible,
+  select,
+  done,
+  success,
+}: {
+  selected: BatchGift[];
+  visible: BatchGift[];
+  select: (rows: BatchGift[]) => void;
+  done: () => void;
+  success: () => void;
+}) {
+  const { open } = useApp();
+  const [operation, setOperation] = useState<BatchOperation>("in-hand");
+  const count = selected.filter((r) => batchMaximum(operation, r) > 0).length;
+  return (
+    <section className="buying-batch-toolbar" aria-label="Selected gifts">
+      <p role="status">{selected.length} selected</p>
+      <button
+        className="button secondary small"
+        onClick={() =>
+          select(
+            [
+              ...new Map(
+                [...selected, ...visible].map((r) => [batchKey(r), r]),
+              ).values(),
+            ].slice(0, 500),
+          )
+        }
+      >
+        Select this page
+      </button>
+      <label>
+        <span className="sr-only">Status change</span>
+        <select
+          aria-label="Status change"
+          value={operation}
+          onChange={(e) => setOperation(e.target.value as BatchOperation)}
+        >
+          {batchOperations.map((op) => (
+            <option key={op} value={op}>
+              {batchLabels[op]} (
+              {selected.filter((r) => batchMaximum(op, r) > 0).length})
+            </option>
+          ))}
+        </select>
+      </label>
+      <button
+        className="button small"
+        disabled={!count}
+        onClick={() =>
+          open(
+            batchLabels[operation],
+            <BuyingBatchReview
+              operation={operation}
+              selected={selected}
+              onSuccess={success}
+            />,
+          )
+        }
+      >
+        Update status
+      </button>
+      <button className="text-button" onClick={done}>
+        Done
+      </button>
+      {selected.length === 500 && (
+        <p className="muted">You can update up to 500 gifts at a time.</p>
+      )}
+    </section>
+  );
+}
+export function BuyingBatchReview({
+  operation,
+  selected,
+  onSuccess,
+}: {
+  operation: BatchOperation;
+  selected: BatchGift[];
+  onSuccess: () => void;
+}) {
+  const { world, mutate, close, toast } = useApp();
+  const dismiss = useModalDismiss();
+  const initial = useRef<BatchEntry[]>(
+    selected.map((r) => ({
+      id: r.id,
+      source: r.standalonePurchase ? "purchase" : "reservation",
+      revision: r.revision,
+    })),
+  );
+  const [entries, setEntries] = useState(initial.current);
+  const [adjust, setAdjust] = useState(false);
+  const [error, setError] = useState("");
+  const [reviewRequired, setReviewRequired] = useState(false);
+  const request: BatchRequest = { operation, entries };
+  const query = useQuery({
+    queryKey: ["buying-batch-review", world.me.id, request],
+    queryFn: () => api<BatchReview>("buying/batch-review", request),
+    placeholderData: keepPreviousData,
+    enabled: entries.length > 0,
+    retry: false,
+    refetchOnWindowFocus: false,
+    staleTime: 0,
+    gcTime: 0,
+  });
+  const review = entries.length ? query.data : undefined;
+  const unchanged =
+    review?.rows.filter((r) => !r.quantity && !r.blocker).length ?? 0;
+  const update = (id: string, source: string, patch: Partial<BatchEntry>) => {
+    setError("");
+    setEntries((rows) =>
+      rows.map((r) =>
+        r.id === id && r.source === source ? { ...r, ...patch } : r,
+      ),
+    );
+  };
+  const giving = operation === "given" || operation.startsWith("given-to-");
+  return (
+    <Form
+      dialogLayout
+      cancel={() => dismiss?.()}
+      submit={
+        review
+          ? `Update ${review.changed} ${review.changed === 1 ? "gift" : "gifts"}`
+          : "Update gifts"
+      }
+      disabled={
+        !entries.length ||
+        !review ||
+        query.isFetching ||
+        !!query.error ||
+        reviewRequired ||
+        !review.changed ||
+        review.rows.some((r) => !!r.blocker)
+      }
+      onSubmit={async () => {
+        try {
+          const result = await mutate<{ changed: number; units: number }>(
+            "buying/batch",
+            { ...request, token: review!.token },
+          );
+          toast(
+            `${result.changed} ${result.changed === 1 ? "gift" : "gifts"} updated.`,
+          );
+          close();
+          onSuccess();
+        } catch (e) {
+          setError(e instanceof Error ? e.message : "Could not update gifts.");
+          setReviewRequired(true);
+        }
+      }}
+    >
+      <p>Review the quantities before updating your selected gifts.</p>
+      {operation === "purchase" && (
+        <p className="muted">
+          This changes purchase status only. Existing spending is kept. New
+          amounts and purchase dates stay unknown until you record them.
+        </p>
+      )}
+      <button
+        type="button"
+        className="text-button"
+        aria-expanded={adjust}
+        onClick={() => setAdjust((v) => !v)}
+      >
+        {adjust ? "Hide quantity fields" : "Adjust quantities"}
+      </button>
+      {query.isFetching && <p role="status">Reviewing gifts…</p>}
+      {(query.error || error) && (
+        <p role="alert" className="error">
+          {error ||
+            (query.error instanceof Error
+              ? query.error.message
+              : "Could not load review.")}
+        </p>
+      )}
+      {(query.error || reviewRequired) && (
+        <button
+          type="button"
+          className="button secondary"
+          onClick={async () => {
+            setError("");
+            const result = await query.refetch();
+            if (result.isSuccess) setReviewRequired(false);
+          }}
+        >
+          Review again
+        </button>
+      )}
+      {!entries.length && (
+        <p>No gifts left in this batch. Cancel to select more gifts.</p>
+      )}
+      {review && (
+        <>
+          <p role="status">
+            {review.changed} {review.changed === 1 ? "gift" : "gifts"} ·{" "}
+            {review.units} {review.units === 1 ? "unit" : "units"} will change.
+            {unchanged > 0 && ` ${unchanged} unchanged.`}
+          </p>
+          <div className="buying-batch-review">
+            {review.rows.map((row) => (
+              <section
+                key={`${row.entry.source}:${row.entry.id}`}
+                className="buying-batch-review-row"
+              >
+                <h3>{row.title}</h3>
+                <p className="muted">
+                  For {row.recipients.join(" & ") || "the original recipient"}
+                </p>
+                <p>
+                  {row.before.purchased} purchased · {row.before.inHand} in hand
+                  · {row.before.given} given
+                </p>
+                {adjust && row.maximum > 0 ? (
+                  <div className="buying-batch-fields">
+                    <Field
+                      label="Units to change"
+                      hint={`Up to ${row.maximum}. Enter 0 to leave this gift unchanged.`}
+                    >
+                      <input
+                        type="number"
+                        min="0"
+                        max={row.maximum}
+                        step="1"
+                        required
+                        value={
+                          entries.find(
+                            (e) =>
+                              e.id === row.entry.id &&
+                              e.source === row.entry.source,
+                          )?.quantity ?? row.maximum
+                        }
+                        onChange={(e) =>
+                          update(row.entry.id, row.entry.source, {
+                            quantity: Number(e.target.value),
+                          })
+                        }
+                      />
+                    </Field>
+                    {operation === "given" && (
+                      <Field
+                        label="Still in hand"
+                        hint="Adjust this for a direct delivery."
+                      >
+                        <input
+                          type="number"
+                          min="0"
+                          max={row.after.purchased - row.after.given}
+                          step="1"
+                          required
+                          value={
+                            entries.find(
+                              (e) =>
+                                e.id === row.entry.id &&
+                                e.source === row.entry.source,
+                            )?.inHandQuantity ?? row.after.inHand
+                          }
+                          onChange={(e) =>
+                            update(row.entry.id, row.entry.source, {
+                              inHandQuantity: Number(e.target.value),
+                            })
+                          }
+                        />
+                      </Field>
+                    )}
+                  </div>
+                ) : (
+                  <p>
+                    {row.quantity
+                      ? `${row.quantity} ${row.quantity === 1 ? "unit" : "units"} to change`
+                      : "No eligible units to change"}
+                  </p>
+                )}
+                {row.quantity > 0 && (
+                  <p className="muted">
+                    After: {row.after.purchased} purchased · {row.after.inHand}{" "}
+                    in hand · {row.after.given} given
+                  </p>
+                )}
+                {row.blocker && (
+                  <p role="alert" className="error">
+                    {row.blocker}
+                  </p>
+                )}
+                {giving && row.quantity > 0 && row.sharing && (
+                  <div className="text-stack">
+                    {(
+                      row.sharing.automatic
+                        ? row.sharing.willReveal
+                        : row.sharing.shared
+                    ) ? (
+                      <>
+                        <h4>
+                          {row.after.given > 0
+                            ? "What recipients can see"
+                            : "Removed from recipient history"}
+                        </h4>
+                        <p>{row.sharing.title}</p>
+                        <p>Given by {row.sharing.giverNames.join(" & ")}</p>
+                        <p>
+                          Recipients: {row.sharing.recipientNames.join(" & ")}
+                        </p>
+                        {row.sharing.guardianNames.length > 0 && (
+                          <p>
+                            Current guardians:{" "}
+                            {row.sharing.guardianNames.join(" & ")}
+                          </p>
+                        )}
+                      </>
+                    ) : (
+                      <p className="muted">
+                        This gift stays hidden under its current sharing
+                        settings.
+                      </p>
+                    )}
+                  </div>
+                )}
+                <button
+                  type="button"
+                  className="text-button"
+                  onClick={() =>
+                    setEntries((rows) =>
+                      rows.filter(
+                        (e) =>
+                          e.id !== row.entry.id ||
+                          e.source !== row.entry.source,
+                      ),
+                    )
+                  }
+                >
+                  Remove from batch
+                </button>
+              </section>
+            ))}
+          </div>
+        </>
+      )}
+    </Form>
+  );
+}

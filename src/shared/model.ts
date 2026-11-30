@@ -240,6 +240,7 @@ export interface Item extends Base {
   /** Creator-private spending default; never changes wish-list membership. */
   spendingAllocations?: import("./spending").SpendingAllocation[];
   spendingListId?: string | null;
+  spendingOccasionId?: string | null;
   pricing?: PriceTracking;
   friendEntryId?: string;
   productSources?: ProductSource[];
@@ -526,6 +527,7 @@ export interface ImportDraft {
   descriptionRich?: NoteDocument | null;
   spendingAllocations?: import("./spending").SpendingAllocation[];
   spendingListId?: string | null;
+  spendingOccasionId?: string | null;
   friendEntryId?: string;
   kind?: "item" | "idea";
   recipientId?: string;

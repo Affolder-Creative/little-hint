@@ -1,6 +1,6 @@
 import { WishReuse } from "./WishReuse";
 import { CollectionStatus, useCollection } from "./Pagination";
-import { Trash2 } from "lucide-react";
+import { Archive, Trash2 } from "lucide-react";
 import { dismissActionMenu } from "./menu-dismiss";
 import "./action-menu.css";
 import {
@@ -366,7 +366,9 @@ export function AdminOverrideButton({
   kind,
   entry,
   operation,
+  compact = false,
 }: {
+  compact?: boolean;
   kind: TrashKind;
   entry: ProtectedEntry;
   operation: OverrideOperation;
@@ -380,15 +382,22 @@ export function AdminOverrideButton({
   return (
     <button
       type="button"
-      className="text-button danger"
+      className={`text-button${operation === "archive" ? "" : " danger"}`}
       onClick={() =>
         open(
-          "Admin override",
+          `${overrideLabels[operation]} with admin override`,
           <AdminOverrideForm kind={kind} entry={entry} operation={operation} />,
         )
       }
     >
-      Admin override: {overrideLabels[operation].toLowerCase()}
+      {operation === "archive" ? (
+        <Archive size={16} aria-hidden="true" />
+      ) : (
+        <Trash2 size={16} aria-hidden="true" />
+      )}
+      {compact
+        ? `${operation === "archive" ? "Archive item" : overrideLabels[operation]}…`
+        : `Admin override: ${overrideLabels[operation].toLowerCase()}`}
     </button>
   );
 }
@@ -512,6 +521,7 @@ function ItemEditor({ gift }: { gift: GiftView }) {
 export function ItemActions({ gift }: { gift: GiftView }) {
   const { open, mutate, toast, world } = useApp();
   if (!gift.canEdit) return null;
+  const overrides = gift.lifecycle?.overrideOperations ?? [];
   const parentArchived = !!world.lists.find((l) => l.id === gift.listId)
     ?.archived;
   return (
@@ -538,6 +548,7 @@ export function ItemActions({ gift }: { gift: GiftView }) {
         Set priority
       </button>
       {!parentArchived &&
+        !(!gift.archived && overrides.includes("archive")) &&
         (gift.archived ||
           gift.lifecycle?.canArchive !== false ||
           !!gift.lifecycle?.message) && (
@@ -555,9 +566,6 @@ export function ItemActions({ gift }: { gift: GiftView }) {
             {gift.archived ? "Restore item" : "Archive item"}
           </RunButton>
         )}
-      {!parentArchived && !gift.archived && (
-        <AdminOverrideButton kind="items" entry={gift} operation="archive" />
-      )}
       {gift.listId &&
         !gift.parentItemId &&
         gift.publicationState !== "draft" &&
@@ -599,7 +607,41 @@ export function ItemActions({ gift }: { gift: GiftView }) {
             )}
           </>
         )}
-      <TrashButton kind="items" entry={gift} />
+      {!overrides.includes("trash") && (
+        <TrashButton kind="items" entry={gift} />
+      )}
+      {overrides.some(
+        (op) =>
+          op === "trash" ||
+          (op === "archive" && !parentArchived && !gift.archived),
+      ) && (
+        <div
+          className="admin-override-actions"
+          role="group"
+          aria-label="Admin override"
+        >
+          <p className="admin-override-heading">Admin override</p>
+          <p className="muted">
+            {gift.lifecycle?.message
+              ? "This gift is marked as purchased. These actions require an admin review and reason."
+              : "These actions require an admin review and reason."}
+          </p>
+          {!parentArchived && !gift.archived && (
+            <AdminOverrideButton
+              kind="items"
+              entry={gift}
+              operation="archive"
+              compact
+            />
+          )}
+          <AdminOverrideButton
+            kind="items"
+            entry={gift}
+            operation="trash"
+            compact
+          />
+        </div>
+      )}
     </ActionMenu>
   );
 }

@@ -1,3 +1,4 @@
+import { GiftOccasionField } from "./GiftOccasionField";
 import { useOnline } from "./pwa";
 import { ProductPrice } from "./ProductPrice";
 import {
@@ -825,6 +826,38 @@ function GiftEditor({
       importDraft?.draft?.spendingAllocations ??
       defaultAllocations(recipientIds, spendingListId),
   );
+  const [spendingOccasionId, setSpendingOccasionId] = useState(
+    gift?.spendingOccasionId ?? importDraft?.draft?.spendingOccasionId ?? "",
+  );
+  const [applyOccasion, setApplyOccasion] = useState(false);
+  const [savingOccasion, setSavingOccasion] = useState(false);
+  const occasionChanged =
+    spendingOccasionId !== (gift?.spendingOccasionId ?? "");
+  const needsOccasionPreview = !!(
+    gift &&
+    world.spendingEnabled &&
+    occasionChanged &&
+    spendingOccasionId &&
+    applyOccasion
+  );
+  const occasionPreview = useQuery({
+    queryKey: [
+      "spending",
+      world.me.id,
+      "occasion-preview",
+      gift?.id,
+      spendingOccasionId,
+    ],
+    queryFn: () =>
+      api<{
+        token: string;
+        records: Array<{ id: string; title: string; kind: string }>;
+      }>("spending/assignment-preview", {
+        item: gift!.id,
+        occasion: spendingOccasionId,
+      }),
+    enabled: needsOccasionPreview,
+  });
   const assignmentChanged =
     !!gift &&
     !sameAllocationChoices(spendingAllocations, ideaAllocationChoices(gift));
@@ -910,6 +943,9 @@ function GiftEditor({
           friendEntryId,
           spendingListId: null,
           spendingAllocations,
+          ...(world.spendingEnabled
+            ? { spendingOccasionId: spendingOccasionId || null }
+            : {}),
         }
       : { listId: destination }),
   });
@@ -1052,6 +1088,9 @@ function GiftEditor({
                     groupIds,
                     spendingListId: null,
                     spendingAllocations,
+                    ...(world.spendingEnabled
+                      ? { spendingOccasionId: spendingOccasionId || null }
+                      : {}),
                   }
                 : { listId: destination }),
               archived,
@@ -1216,6 +1255,11 @@ function GiftEditor({
                 className="button secondary"
                 disabled={
                   busy ||
+                  savingOccasion ||
+                  (needsOccasionPreview &&
+                    (!occasionPreview.data ||
+                      occasionPreview.isFetching ||
+                      !!occasionPreview.error)) ||
                   importing ||
                   uploading ||
                   !!(
@@ -1382,6 +1426,18 @@ function GiftEditor({
             : {}),
           descriptionRich: noteRich,
           priority,
+          ...(idea &&
+          !gift?.adminDetailsOnly &&
+          world.spendingEnabled &&
+          (!gift || occasionChanged)
+            ? {
+                spendingOccasionId: spendingOccasionId || null,
+                applyOccasionToExisting: needsOccasionPreview,
+                occasionAssignmentToken: needsOccasionPreview
+                  ? occasionPreview.data?.token
+                  : undefined,
+              }
+            : {}),
           ...(idea && !gift?.adminDetailsOnly && (!gift || assignmentChanged)
             ? {
                 spendingListId: null,
@@ -1735,6 +1791,14 @@ function GiftEditor({
       )}
       {idea && !gift?.adminDetailsOnly && (
         <>
+          {(world.spendingEnabled ||
+            spendingAllocations.some(
+              (v) =>
+                v.listId ||
+                world.lists.some(
+                  (l) => !l.deletedAt && l.ownerIds.includes(v.recipientId),
+                ),
+            )) && <h3>Organize this gift</h3>}
           <SpendingAllocations
             planning
             amountKind="estimate"
@@ -1743,6 +1807,72 @@ function GiftEditor({
             amountCents={priceEstimateCents(priceValue)}
             onChange={setSpendingAllocations}
           />
+          <GiftOccasionField
+            value={spendingOccasionId}
+            onChange={(value) => {
+              setSpendingOccasionId(value);
+              setApplyOccasion(false);
+            }}
+            hasList={spendingAllocations.some((v) => !!v.listId)}
+            onPendingChange={setSavingOccasion}
+          />
+          {gift &&
+            occasionChanged &&
+            spendingOccasionId &&
+            world.spendingEnabled && (
+              <label className="check">
+                <input
+                  type="checkbox"
+                  checked={applyOccasion}
+                  onChange={(e) => setApplyOccasion(e.target.checked)}
+                />{" "}
+                Also apply to my existing plans and purchases without a personal
+                occasion
+              </label>
+            )}
+          {needsOccasionPreview && (
+            <div className="assignment-preview">
+              {occasionPreview.isFetching && (
+                <p role="status">Reviewing existing records…</p>
+              )}
+              {occasionPreview.error && (
+                <p role="alert">
+                  Could not review existing records.{" "}
+                  <button
+                    type="button"
+                    className="text-button"
+                    onClick={() => void occasionPreview.refetch()}
+                  >
+                    Try again
+                  </button>
+                </p>
+              )}
+              {occasionPreview.data && (
+                <>
+                  <p>
+                    These records and their refunds will use this occasion.
+                    Existing occasion assignments stay unchanged.
+                  </p>
+                  <ul>
+                    {occasionPreview.data.records.map((r) => (
+                      <li key={r.id}>
+                        {r.title} · {r.kind === "plan" ? "Plan" : "Purchase"}
+                      </li>
+                    ))}
+                  </ul>
+                  {!occasionPreview.data.records.length && (
+                    <p>No unassigned records to update.</p>
+                  )}
+                </>
+              )}
+            </div>
+          )}
+          {gift && occasionChanged && !spendingOccasionId && (
+            <p className="muted">
+              Clearing the default affects future plans and purchases. Existing
+              records keep their occasion.
+            </p>
+          )}
           {assignmentChanged && !spendingAllocations.some((v) => v.listId) && (
             <p className="muted">
               This clears the default for future plans. Existing spending

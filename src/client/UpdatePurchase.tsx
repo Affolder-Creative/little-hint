@@ -1,3 +1,4 @@
+import { GiftOccasionField } from "./GiftOccasionField";
 import { SpendingAllocations } from "./SpendingAllocations";
 import { recordAllocations, type SpendingAllocation } from "../shared/spending";
 import { useState } from "react";
@@ -60,7 +61,9 @@ function PurchaseEditor({
   onSuccess: () => void;
 }) {
   const [records] = useState(loadedRecords);
-  const { mutate, close } = useApp();
+  const { mutate, close, world } = useApp();
+  const [occasions, setOccasions] = useState<Record<string, string>>({});
+  const [savingOccasion, setSavingOccasion] = useState(false);
   const dismiss = useModalDismiss();
   const [previewAmounts, setPreviewAmounts] = useState<
     Record<string, number | null>
@@ -73,6 +76,7 @@ function PurchaseEditor({
       dialogLayout
       className="spending-purchase spending-dialog-form"
       submit="Save purchase"
+      disabled={savingOccasion}
       cancel={() => dismiss?.()}
       onSubmit={async (f) => {
         await mutate("spending/update-purchase", {
@@ -90,6 +94,9 @@ function PurchaseEditor({
                   : Math.round(Number(f.get(`amount-${record.id}`)) * 100),
               date: String(f.get(`date-${record.id}`) ?? "") || null,
               planningYear: record.planningYear,
+              ...(occasions[record.id] !== undefined
+                ? { occasionId: occasions[record.id] || null }
+                : {}),
               splits: (assignments[record.id] ?? recordAllocations(record)).map(
                 (v) => v.share,
               ),
@@ -170,6 +177,7 @@ function PurchaseEditor({
                     defaultValue={record.date ?? ""}
                   />
                 </Field>
+                <h3>Organize this gift</h3>
                 {record.canAssignList ? (
                   <SpendingAllocations
                     value={assignments[record.id] ?? recordAllocations(record)}
@@ -186,7 +194,29 @@ function PurchaseEditor({
                     }
                   />
                 ) : (
-                  record.listName && <p>Wish list: {record.listName}</p>
+                  <div className="text-stack">
+                    {record.listName && (
+                      <p className="muted">Wish list: {record.listName}</p>
+                    )}
+                    {record.eventName && (
+                      <p className="muted">Group event: {record.eventName}</p>
+                    )}
+                  </div>
+                )}
+                {record.ownerId === world.me.id && (
+                  <GiftOccasionField
+                    value={occasions[record.id] ?? record.occasionId ?? ""}
+                    onChange={(value) =>
+                      setOccasions((previous) => ({
+                        ...previous,
+                        [record.id]: value,
+                      }))
+                    }
+                    hasList={(
+                      assignments[record.id] ?? recordAllocations(record)
+                    ).some((a) => !!a.listId)}
+                    onPendingChange={setSavingOccasion}
+                  />
                 )}
               </>
             ) : (
