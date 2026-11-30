@@ -1,0 +1,3 @@
+# Public product previews on ordinary gift links
+
+Ordinary links to published, active gifts expose their current title, cover photo and description, including Only me ideas, so copying a browser URL produces a useful preview without an extra sharing flow. This deliberately makes possession of the URL sufficient to read those product fields; full pages and gift plans retain their existing authorization, and no recipients, list names, buyers or activity are added to previews. Drafts and inactive gifts return generic metadata, but external services may retain earlier previews, so withdrawing a link cannot recall copies already shared.

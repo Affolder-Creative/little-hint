@@ -49,7 +49,7 @@ wordplay sparingly. Instructions, privacy choices, errors, and purchases stay pl
 - **Wish list** names the collection. **Hint** adds personality, not a new data type.
 - Keep navigation and headings recognizable. Use short sentences and name the next
   action. Match screen-reader labels to the visible actions.
-- Say Keep it a surprise, See the plans, or Reveal after giving. Gift context uses Surprise with an eye-off icon, recipient-visible states with an eye icon, and Only me with a lock. Phone card triggers may show only the icon while retaining accessible text and the full explanation in help; privacy choices retain the full wording. Browsing cards keep privacy explanations in help opened by hover, tap, click or keyboard activation; gift details retain the full explanation. Source and private spending captions remain visible. Explain summary dates and sharing
+- Say Keep it a surprise, See the plans, or Reveal after giving. Gift context uses Surprise with an eye-off icon, recipient-visible states with an eye icon, and Only me with a lock. Phone card triggers may show only the icon while retaining accessible text and the full explanation in help; privacy choices retain the full wording. Browsing cards keep privacy explanations in help opened by hover, tap, click or keyboard activation; gift details keep the full explanation in help. Source and private spending captions remain visible. Explain summary dates and sharing
   restrictions without promising permanent secrecy when a reveal is scheduled.
 - Family groups share lists. Households prevent exchange matches when that rule is
   enabled and can be followed for additions to member-owned lists shared with their family group. Keep those concepts distinct. Shared ownership is different from viewing.
@@ -281,7 +281,7 @@ Buying starts with newest reservations and remembers one account-level sort acro
 
 ## Gift arrival tracking
 
-Buying combines wishes, gift ideas and standalone purchases in one buyer-private checklist. Purchased includes any plan with purchased units; partially purchased plans also remain in Needs buying. Linked spending entries never duplicate a gift. Purchased offers All purchased, Awaiting arrival, In hand, and Given filters. Arrival tracks quantities independently of costs, refunds and contribution receipts. New purchases start awaiting arrival; historical purchases retain unknown arrival status. Only the buyer or standalone purchase owner can read or update possession, including when shared spending permits financial edits. Retained purchases remain updateable after source removal. Standalone purchases follow Spending availability and enablement. Schema 17 protects arrival privacy from older runtimes; upgrade app and worker together.
+Buying combines wishes, gift ideas and standalone purchases in one buyer-private checklist. Purchased includes any plan with purchased units; partially purchased plans also remain in Needs buying. Linked spending entries never duplicate a gift. Purchased offers All purchased, Awaiting arrival, In hand, and Given filters. Arrival tracks quantities independently of costs, refunds and contribution receipts. New purchases and historical purchases with missing in-hand quantities count as awaiting arrival. Only the buyer or standalone purchase owner can read or update possession, including when shared spending permits financial edits. Retained purchases remain updateable after source removal. Standalone purchases follow Spending availability and enablement. Schema 17 protects arrival privacy from older runtimes; upgrade app and worker together.
 
 ## Contribution offers
 
@@ -319,3 +319,9 @@ Copy to another list preserves the original wish and starts a fresh wish without
 Home and person collections offer searchable wish-list filters below People. Selected lists combine with OR and their choices follow selected people. Wish-list filtering occurs before pagination; an idea's private assignments are used only for its creator. No wish list does not disclose another creator's assignments. Navigation and reload retain choices, and Clear filters preserves search and sorting.
 
 Group-event participant counts open an accessible, bounded alphabetical name popover. Cancelled reservation history identifies a known cancelling person or automatic cancellation; older unknown actors remain unnamed. Spending includes an estimated Total of recorded amounts and outstanding estimates, with missing amounts still explicit. Purchase forms can create a private personal occasion inline without saving or losing the purchase draft.
+
+## Gift link previews and arrival defaults
+
+Ordinary links to published, active gifts expose their current name, cover photo and description without sign-in, including Only me ideas. Anyone holding the link can read these product fields. Full gift pages, recipients, gift plans, spending and discussion retain their existing authorization. Drafts and inactive gifts have generic previews. Preview services may retain earlier copies.
+
+Purchased units without a recorded in-hand quantity count as awaiting arrival until marked in hand or given. Historical missing quantities behave as zero without a backfill; no purchase dates, costs or receipt events are invented.

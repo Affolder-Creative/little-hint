@@ -44,7 +44,7 @@ it("tracks partial deliveries privately and validates ownership, quantities and 
   expect(sourceView(s, r, other).inHandQuantity).toBeUndefined();
   expect(world(s, a).buying.find((v) => v.id === r.id)?.inHandQuantity).toBe(2);
   update(a, null);
-  expect(r.inHandQuantity).toBeUndefined();
+  expect(r.inHandQuantity).toBe(0);
 });
 it("clamps possession when purchases decrease and clears it at zero", () => {
   const { s, a, r } = fixture();
@@ -73,7 +73,7 @@ it("filters purchased quantities before pagination, including incomplete plans",
     (
       await buyingPage(s, a, { view: "purchased", arrival: "awaiting" })
     ).rows.some((v) => v.id === r.id),
-  ).toBe(false);
+  ).toBe(true);
 });
 it("combines standalone purchases once and excludes linked ledger entries", async () => {
   const { s, a, r, other } = fixture();
@@ -129,8 +129,9 @@ it("combines standalone purchases once and excludes linked ledger entries", asyn
   command(s, a, "spending.settings", { enabled: false, summaries: false });
   expect(standaloneBuying(s, a)).toHaveLength(0);
 });
-it("keeps historical unknown arrivals out of outstanding counts", () => {
-  expect(matchesArrival(1, undefined, "awaiting")).toBe(false);
-  expect(arrivalLabel(1, undefined)).toBe("Arrival not recorded");
+it("includes historical missing arrivals in outstanding counts", () => {
+  expect(matchesArrival(1, undefined, "awaiting")).toBe(true);
+  expect(matchesArrival(1, undefined, "awaiting", 1)).toBe(false);
+  expect(arrivalLabel(1, undefined)).toBe("Awaiting arrival");
   expect(arrivalLabel(3, 2)).toBe("2 of 3 in hand");
 });
