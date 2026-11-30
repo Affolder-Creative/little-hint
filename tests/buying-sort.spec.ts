@@ -86,7 +86,7 @@ for (const width of [320, 390, 768, 1440])
     });
     const selectBox = await select.boundingBox();
     expect(Math.abs(selectBox!.y - sortBox!.y)).toBeLessThan(2);
-    expect(selectBox!.x).toBeGreaterThan(sortBox!.x);
+    if (width <= 650) expect(selectBox!.x).toBeGreaterThan(sortBox!.x);
     if (width > 650) {
       expect(
         Math.abs(
@@ -122,25 +122,44 @@ for (const width of [320, 390, 768, 1440])
     const toolbarBox = await page.locator(".buying-toolbar").boundingBox();
     expect(Math.abs(masterBox!.x - toolbarBox!.x)).toBeLessThan(1);
     const cancelBox = await cancel.boundingBox();
-    expect(
-      Math.abs(
-        cancelBox!.x + cancelBox!.width - selectBox!.x - selectBox!.width,
-      ),
-    ).toBeLessThan(1);
-    expect(
-      Math.abs(
-        selectBox!.x + selectBox!.width - toolbarBox!.x - toolbarBox!.width + 8,
-      ),
-    ).toBeLessThan(1);
+    if (width <= 650) {
+      expect(
+        Math.abs(
+          cancelBox!.x + cancelBox!.width - selectBox!.x - selectBox!.width,
+        ),
+      ).toBeLessThan(1);
+      expect(
+        Math.abs(
+          selectBox!.x +
+            selectBox!.width -
+            toolbarBox!.x -
+            toolbarBox!.width +
+            8,
+        ),
+      ).toBeLessThan(1);
+    }
     expect(cancelBox!.height).toBeGreaterThanOrEqual(44);
     await expect(cancel.locator("svg")).toHaveAttribute("aria-hidden", "true");
     if (width > 650) {
       const selectedSortBox = (await sort.boundingBox())!;
+      const selectedCountBox = (await navigation
+        .getByRole("status")
+        .boundingBox())!;
       expect(
-        Math.abs(cancelBox!.x - selectedSortBox.x - selectedSortBox.width - 16),
+        Math.abs(
+          cancelBox!.x - selectedCountBox.x - selectedCountBox.width - 16,
+        ),
       ).toBeLessThan(1);
       expect(
-        Math.abs(selectBox!.x - sortBox!.x - sortBox!.width - 16),
+        Math.abs(selectBox!.x - countBox!.x - countBox!.width - 16),
+      ).toBeLessThan(1);
+      expect(
+        Math.abs(
+          selectedSortBox.x +
+            selectedSortBox.width -
+            toolbarBox!.x -
+            toolbarBox!.width,
+        ),
       ).toBeLessThan(1);
     }
     expect(
@@ -163,6 +182,9 @@ for (const width of [320, 390, 768, 1440])
         ),
       ).toBeLessThan(1);
       expect(selectionSort!.height).toBeGreaterThanOrEqual(44);
+      expect(
+        Math.abs(selectionSort!.y - cancelBox!.y - cancelBox!.height),
+      ).toBeLessThan(1);
     }
     expect(
       Math.abs(

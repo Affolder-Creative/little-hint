@@ -5477,7 +5477,7 @@ a.button:is(:hover, :focus, :active),
 .buying-toolbar,
 .buying-toolbar .collection-pagination {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-columns: max-content max-content minmax(0, 1fr);
   align-items: center;
   gap: 8px 16px;
 }
@@ -5487,7 +5487,7 @@ a.button:is(:hover, :focus, :active),
 }
 .buying-toolbar.is-selecting,
 .buying-toolbar.is-selecting .collection-pagination {
-  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  grid-template-columns: max-content max-content max-content minmax(0, 1fr);
 }
 .buying-toolbar .collection-page-buttons {
   grid-column: 1 / -1;
@@ -5495,15 +5495,20 @@ a.button:is(:hover, :focus, :active),
   margin-top: 4px;
 }
 .buying-toolbar .buying-sort {
-  grid-column: -3;
+  grid-column: -2;
+  justify-self: end;
+  margin-inline-end: 0;
+}
+.buying-toolbar.is-selecting .buying-selection-toggle {
+  grid-column: 3;
 }
 .buying-selection-toggle {
-  margin-inline-end: 8px;
-  grid-column: -2;
+  margin-inline-end: 0;
+  grid-column: 2;
   display: inline-grid;
   grid-template-columns: 16px auto;
   align-items: center;
-  justify-self: end;
+  justify-self: start;
   column-gap: 4px;
   white-space: nowrap;
 }
@@ -5519,18 +5524,27 @@ a.button:is(:hover, :focus, :active),
   text-align: start;
 }
 @media (max-width: 650px) {
+  .buying-toolbar {
+    margin-bottom: 4px;
+  }
+  .buying-results .buying-list > .buying-row:first-child {
+    padding-top: 4px;
+  }
   .buying-toolbar,
   .buying-toolbar .collection-pagination,
   .buying-toolbar.is-selecting,
   .buying-toolbar.is-selecting .collection-pagination {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     column-gap: 8px;
+    row-gap: 0;
   }
   .buying-toolbar .collection-pagination > span {
     grid-column: 1 / -1;
     font-size: 13px;
   }
   .buying-toolbar .buying-sort {
+    grid-column: 1;
+    grid-row: 2;
     min-width: 0;
     width: 100%;
     margin: 0;
@@ -5542,6 +5556,9 @@ a.button:is(:hover, :focus, :active),
     text-overflow: ellipsis;
   }
   .buying-toolbar .buying-selection-toggle {
+    grid-column: 2;
+    grid-row: 2;
+    margin-inline-end: 8px;
     justify-self: end;
     font-size: 13px;
   }
@@ -5599,6 +5616,8 @@ a.button:is(:hover, :focus, :active),
   margin-left: auto;
 }
 .buying-sort select {
+  padding-right: 24px;
+  background-position: right center;
   width: auto;
   max-width: 100%;
   min-height: 44px;

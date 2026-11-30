@@ -229,8 +229,8 @@ export function Buying() {
       controls={
         position === "above" ? (
           <>
-            {sortControl}
             {selectionControl}
+            {sortControl}
           </>
         ) : undefined
       }
