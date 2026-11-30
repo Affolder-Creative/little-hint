@@ -119,26 +119,30 @@ for (const width of [320, 390, 768, 1440])
       .boundingBox();
     expect(masterLabel!.height).toBeLessThan(26);
     const masterBox = await master.boundingBox();
-    const rowCheckboxBox = await page
-      .getByRole("checkbox", { name: "Select Gift 29", exact: true })
-      .boundingBox();
+    const toolbarBox = await page.locator(".buying-toolbar").boundingBox();
+    expect(Math.abs(masterBox!.x - toolbarBox!.x)).toBeLessThan(1);
+    const cancelBox = await cancel.boundingBox();
     expect(
       Math.abs(
-        masterBox!.x +
-          masterBox!.width / 2 -
-          rowCheckboxBox!.x -
-          rowCheckboxBox!.width / 2,
+        cancelBox!.x + cancelBox!.width - selectBox!.x - selectBox!.width,
       ),
-    ).toBeLessThanOrEqual(2);
-    const cancelBox = await cancel.boundingBox();
-    expect(Math.abs(cancelBox!.width - selectBox!.width)).toBeLessThan(1);
-    expect(Math.abs(cancelBox!.x - selectBox!.x)).toBeLessThan(1);
+    ).toBeLessThan(1);
+    expect(
+      Math.abs(
+        selectBox!.x + selectBox!.width - toolbarBox!.x - toolbarBox!.width,
+      ),
+    ).toBeLessThan(1);
     expect(cancelBox!.height).toBeGreaterThanOrEqual(44);
     await expect(cancel.locator("svg")).toHaveAttribute("aria-hidden", "true");
-    if (width > 650)
-      expect(Math.abs((await sort.boundingBox())!.x - sortBox!.x)).toBeLessThan(
-        1,
-      );
+    if (width > 650) {
+      const selectedSortBox = (await sort.boundingBox())!;
+      expect(
+        Math.abs(cancelBox!.x - selectedSortBox.x - selectedSortBox.width - 16),
+      ).toBeLessThan(1);
+      expect(
+        Math.abs(selectBox!.x - sortBox!.x - sortBox!.width - 16),
+      ).toBeLessThan(1);
+    }
     expect(
       Math.abs(
         masterBox!.y +

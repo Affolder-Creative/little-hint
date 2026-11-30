@@ -206,9 +206,6 @@ export function Buying() {
       <span className="buying-selection-label">
         {selecting ? "Cancel selection" : "Select gifts"}
       </span>
-      <span className="buying-selection-size" aria-hidden="true">
-        Cancel selection
-      </span>
     </button>
   );
   const paging = (position: string) => (

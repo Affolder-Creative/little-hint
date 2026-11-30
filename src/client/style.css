@@ -1180,6 +1180,7 @@ main {
   max-width: 660px;
 }
 .buying-views {
+  margin-bottom: 8px;
   flex-wrap: wrap;
   gap: 4px 24px;
 }
@@ -5470,6 +5471,9 @@ a.button:is(:hover, :focus, :active),
 .buying-toolbar {
   margin-block: 8px;
 }
+.buying-results .buying-list > .buying-row:first-child {
+  padding-top: 8px;
+}
 .buying-toolbar,
 .buying-toolbar .collection-pagination {
   display: grid;
@@ -5506,16 +5510,12 @@ a.button:is(:hover, :focus, :active),
   grid-column: 1;
   grid-row: 1;
 }
-.buying-selection-label,
-.buying-selection-size {
+.buying-selection-label {
   grid-column: 2;
   grid-row: 1;
 }
 .buying-selection-label {
   text-align: start;
-}
-.buying-selection-size {
-  visibility: hidden;
 }
 @media (max-width: 650px) {
   .buying-toolbar,
