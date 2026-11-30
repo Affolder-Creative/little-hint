@@ -5498,6 +5498,7 @@ a.button:is(:hover, :focus, :active),
   grid-column: -3;
 }
 .buying-selection-toggle {
+  margin-inline-end: 8px;
   grid-column: -2;
   display: inline-grid;
   grid-template-columns: 16px auto;
@@ -5563,6 +5564,26 @@ a.button:is(:hover, :focus, :active),
   .buying-toolbar.is-selecting .buying-sort {
     grid-column: 2;
     grid-row: 2;
+    position: relative;
+    justify-self: end;
+    width: max-content;
+    max-width: calc(100% - 8px);
+    margin-inline-end: 8px;
+  }
+  .buying-toolbar.is-selecting .buying-sort::after {
+    content: attr(data-value);
+    display: block;
+    visibility: hidden;
+    min-height: 44px;
+    padding-right: 24px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  .buying-toolbar.is-selecting .buying-sort select {
+    position: absolute;
+    inset: 0;
+    padding-right: 24px;
+    background-position: right center;
   }
   .buying-toolbar .collection-page-buttons {
     justify-content: space-between;

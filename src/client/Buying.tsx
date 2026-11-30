@@ -159,7 +159,7 @@ export function Buying() {
   const allCount = remote?.counts.all ?? reservations.length;
   const needsCount = remote?.counts.needsBuying ?? needsBuying.length;
   const sortControl = allCount > 0 && (
-    <label className="buying-sort">
+    <label className="buying-sort" data-value={buyingSortLabels[sort]}>
       <span className="sr-only">Sort gift plans</span>
       <select
         aria-label="Sort gift plans"

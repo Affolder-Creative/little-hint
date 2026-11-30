@@ -129,7 +129,7 @@ for (const width of [320, 390, 768, 1440])
     ).toBeLessThan(1);
     expect(
       Math.abs(
-        selectBox!.x + selectBox!.width - toolbarBox!.x - toolbarBox!.width,
+        selectBox!.x + selectBox!.width - toolbarBox!.x - toolbarBox!.width + 8,
       ),
     ).toBeLessThan(1);
     expect(cancelBox!.height).toBeGreaterThanOrEqual(44);
@@ -153,6 +153,17 @@ for (const width of [320, 390, 768, 1440])
     ).toBeLessThan(2);
     const selectionCount = await navigation.getByRole("status").boundingBox();
     const selectionSort = await sort.boundingBox();
+    if (width <= 650) {
+      expect(
+        Math.abs(
+          selectionSort!.x +
+            selectionSort!.width -
+            cancelBox!.x -
+            cancelBox!.width,
+        ),
+      ).toBeLessThan(1);
+      expect(selectionSort!.height).toBeGreaterThanOrEqual(44);
+    }
     expect(
       Math.abs(
         selectionCount!.y +
