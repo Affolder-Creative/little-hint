@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-30T15:44:29.111883+00:00",
+  "generatedAt": "2026-11-30T15:47:37.024122+00:00",
   "title": "Design System: Little Hint",
   "extensions": {
     "peopleDirectory": {
@@ -1131,7 +1131,7 @@
       "nameSetup": "Focused 440px maximum content width, 20px side insets, 48px top margin, approved logo capped at 240px, given-name and family-name autocomplete, primary continue action, theme tokens.",
       "updateBanner": "Center the complete icon/message/update/dismiss content group with automatic inline margins. Message wraps; actions retain their targets. Keep the banner above measured bottom navigation.",
       "giftCards": "Saved-gift collections independently select layouts by viewport width: Large photos defaults at max-width 650px, Compact cards above 650px. Either range can use either layout. MatchMedia updates the active choice immediately on resize. Compact cards have borders and square photos left of details. The collection is an inline-size container: two columns at min-width 880px, one below. Grid gap 16px; card padding and internal gap 12px, 10px at max-width 650px. Image column clamp(72px,26%,104px), then minmax(64px,25%) on phones. Large photos uses unboxed images above details, three columns then two at 650px. Neither variant uses shadows. Compact placeholders show the icon only with an accessible photo name; Large photos retains the visible label. Compact card rows and height are auto to prevent inherited-track clipping. Compact fine-pointer desktop layouts with hover use 4px title-to-context and 6px context-to-following-content gaps. Touch-oriented desktop/tablet layouts retain 8px for both gaps; phones use zero bottom margins around the full-height inline privacy row. Compact price/availability follows content with margin-top:0 and padding-top:0; Large photos retains bottom anchoring above 650px. At 650px and below it uses zero title/context bottom margins, full-width context and margin-top:0/padding-top:0 on metadata. Prices follow each card’s content independently, preserving the 44px privacy target and its clearance. The compact recipient line has 8px bottom margin at every width.",
-      "giftContext": "Source captions take natural width up to the card width. Privacy controls wrap below before squeezing the caption, align left, and retain non-overlapping 44px touch targets with 8px row gaps. Details and cards keep explanations, public link-preview disclosure and summary dates only in help.",
+      "giftContext": "Source captions take natural width up to the card width. Privacy controls wrap below before squeezing the caption, align left, and retain non-overlapping 44px touch targets with 8px row gaps. Details and cards keep explanations, public link-preview disclosure and summary dates only in help. Phone icons align with the source caption, with the 44px touch target extending to the right.",
       "giftCardLayoutSettings": {
         "largerScreens": "GIFT_CARD_LAYOUT remains the larger-screen setting and preserves its saved choice; default compact.",
         "smallerScreens": "GIFT_CARD_LAYOUT_MOBILE stores the smaller-screen setting; default large-photos when absent. No database migration.",
@@ -1208,10 +1208,7 @@
       "actions": "Two fixed rows without an added gap: outlined Make cover with 4px by 8px padding and a star, or checked green Cover photo status in a 32px line. Neutral Replace and destructive Remove align toward the top of their 44px targets."
     },
     "sharedCost": {
-      "fields": [
-        "Total gift cost in USD",
-        "Your contribution in USD"
-      ],
+      "fields": ["Total gift cost in USD", "Your contribution in USD"],
       "summary": [
         "Goal from others",
         "Already pledged",

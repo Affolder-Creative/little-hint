@@ -395,7 +395,7 @@
   .gift-card .gift-context-line .info-help-trigger {
     margin-block: 0;
     padding-inline: 0;
-    justify-content: center;
+    justify-content: flex-start;
   }
 }
 

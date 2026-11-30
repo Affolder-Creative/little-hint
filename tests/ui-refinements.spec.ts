@@ -2023,14 +2023,18 @@ test("Christmas caption stays on one line before privacy wraps", async ({
       lines: el.querySelector("a")!.getClientRects().length,
       bottom: rect.bottom,
       helpTop: help.top,
+      targetWidth: help.width,
+      iconInset:
+        el
+          .parentElement!.querySelector(".gift-privacy-label svg")!
+          .getBoundingClientRect().left - rect.left,
     };
   });
+  expect(geometry.iconInset).toBeCloseTo(0, 0);
+  expect(geometry.targetWidth).toBeGreaterThanOrEqual(44);
   expect(geometry.lines).toBe(1);
   expect(geometry.helpTop).toBeGreaterThanOrEqual(geometry.bottom);
-  await page.screenshot({
-    path: info.outputPath("christmas-caption.png"),
-    fullPage: true,
-  });
+  await card.screenshot({ path: info.outputPath("christmas-caption.png") });
   await card.locator(".gift-title-link").click();
   const context = page.locator(".gift-detail-info .gift-context");
   await expect(context.locator(".gift-privacy-description")).toHaveCount(0);
