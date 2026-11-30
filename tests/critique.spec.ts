@@ -3227,7 +3227,7 @@ test("idea audience controls match the saved privacy choice", async ({
   await expect(groups).toBeHidden();
   await expect(
     page.getByText(
-      "Only you can see this idea, including reservations and purchases.",
+      "Only you can open this idea and its gift plans in Little Hint. Anyone with its link can preview its name, photo, and description.",
       { exact: true },
     ),
   ).toBeVisible();
@@ -3245,7 +3245,7 @@ test("idea audience controls match the saved privacy choice", async ({
     page
       .getByRole("status")
       .filter({ hasText: "Visible to you and members of Morgan family." }),
-  ).toContainText("Hidden from all recipients.");
+  ).toContainText("Hidden from all recipients in Little Hint.");
   await expect(save).toBeEnabled();
   await audience.selectOption("private");
   await expect(groups).toBeHidden();
@@ -5004,7 +5004,7 @@ for (const [width, theme] of [
       .filter({ hasText: "Private pottery class" });
     await expect(row.locator(".private-idea-badge")).toHaveText("Only me");
     await expect(row).toContainText(
-      "Only you can see this idea, including reservations and purchases.",
+      "Only you can open this idea and its gift plans in Little Hint. Anyone with its link can preview its name, photo, and description.",
     );
     await page.screenshot({
       path: testInfo.outputPath("buying-private.png"),
@@ -5020,7 +5020,7 @@ for (const [width, theme] of [
       .getByRole("button", { name: "Update purchase", exact: true })
       .click();
     await expect(page.getByRole("dialog")).toContainText(
-      "Only you can see this idea, including reservations and purchases.",
+      "Only you can open this idea and its gift plans in Little Hint. Anyone with its link can preview its name, photo, and description.",
     );
     await expect(page.getByRole("dialog")).not.toContainText("so others know");
     await page.keyboard.press("Escape");

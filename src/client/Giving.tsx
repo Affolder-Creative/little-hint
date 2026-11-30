@@ -50,12 +50,10 @@ function GivingForm({ reservation: r }: { reservation: GiftPlan }) {
   const [share, setShare] = useState<boolean>();
   const [given, setGiven] = useState(r.givenQuantity ?? r.purchased);
   const [inHand, setInHand] = useState<number | null>(
-    r.inHandQuantity === undefined
-      ? null
-      : Math.max(
-          0,
-          r.inHandQuantity - ((r.givenQuantity ?? 0) ? 0 : r.purchased),
-        ),
+    Math.max(
+      0,
+      (r.inHandQuantity ?? 0) - ((r.givenQuantity ?? 0) ? 0 : r.purchased),
+    ),
   );
   if (query.error)
     return (
@@ -103,7 +101,7 @@ function GivingForm({ reservation: r }: { reservation: GiftPlan }) {
       </Field>
       <Field
         label="Still in hand"
-        hint="Gifts you still have, after giving. Leave blank if arrival is unrecorded."
+        hint="Gifts you still have, after giving. Leave blank if no units are recorded in hand."
       >
         <input
           type="number"

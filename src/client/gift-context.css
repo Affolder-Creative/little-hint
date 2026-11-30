@@ -45,15 +45,8 @@
 .gift-spending-context {
   font-size: 12px;
 }
-.gift-privacy-description {
-  max-width: 65ch;
-  line-height: 1.5;
-}
 .gift-card .gift-context {
   margin-bottom: 12px;
-}
-.gift-grid-large-photos .gift-privacy-description {
-  display: none;
 }
 .gift-grid {
   container-type: inline-size;
@@ -206,7 +199,7 @@
 }
 /* Keep privacy help easy to hit without making its visible row oversized. */
 .gift-context-card .info-help-trigger {
-  margin-block: -8px;
+  margin-block: 0;
   background: transparent;
 }
 .gift-context-card .gift-privacy-label {
@@ -260,14 +253,14 @@
   }
   .gift-grid-compact .gift-context-line:has(> .info-help) {
     display: flex;
-    flex-wrap: nowrap;
-    gap: 0 6px;
+    flex-wrap: wrap;
+    gap: 8px 6px;
     align-items: center;
   }
   .gift-grid-compact .gift-context-line:has(> .info-help) > .gift-source-list {
     flex: 0 1 auto;
     min-width: 0;
-    max-width: calc(100% - 50px);
+    max-width: 100%;
   }
   .gift-grid-compact .gift-context-line > .info-help {
     width: 44px;
@@ -374,16 +367,18 @@
 
 /* Keep the source readable and privacy independently reachable in both layouts. */
 .gift-card .gift-context-line:has(> .info-help) {
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   align-items: center;
 }
 .gift-card .gift-context-line > .gift-source-list {
-  flex: 1;
+  flex: 0 1 auto;
+  max-width: 100%;
   min-width: 0;
   overflow-wrap: anywhere;
 }
 .gift-card .gift-context-line > .info-help {
-  margin-left: auto;
+  margin-left: 0;
+  flex-shrink: 0;
 }
 .gift-grid-large-photos .gift-photo {
   width: 100%;

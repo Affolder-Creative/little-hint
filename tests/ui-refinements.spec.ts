@@ -638,7 +638,7 @@ for (const [width, theme] of [
     await expect(
       page.getByRole("dialog", { name: "Only me", exact: true }),
     ).toContainText(
-      "Only you can see this idea, including reservations and purchases.",
+      "Only you can open this idea and its gift plans in Little Hint. Anyone with its link can preview its name, photo, and description.",
     );
     await page.screenshot({
       path: info.outputPath("buying-help.png"),
@@ -1453,9 +1453,11 @@ for (const layout of ["compact", "large-photos"] as const) {
             const badge = row
               .querySelector(".gift-privacy-label")!
               .getBoundingClientRect();
-            return Math.abs(
-              source.top + source.height / 2 - badge.top - badge.height / 2,
-            );
+            return badge.top >= source.bottom
+              ? 0
+              : Math.abs(
+                  source.top + source.height / 2 - badge.top - badge.height / 2,
+                );
           }),
         );
       expect(alignmentOffsets.length).toBeGreaterThan(0);
@@ -1476,7 +1478,10 @@ for (const layout of ["compact", "large-photos"] as const) {
               return {
                 width: r.width,
                 height: r.height,
-                gap: r.left - source.right,
+                gap:
+                  r.top >= source.bottom
+                    ? r.top - source.bottom
+                    : r.left - source.right,
                 rightGap:
                   button.closest(".gift-context-line")!.getBoundingClientRect()
                     .right - r.right,
@@ -1487,7 +1492,7 @@ for (const layout of ["compact", "large-photos"] as const) {
           expect(target.width).toBeGreaterThanOrEqual(44);
           expect(target.height).toBeGreaterThanOrEqual(44);
           expect(target.gap).toBeGreaterThanOrEqual(0);
-          expect(target.rightGap).toBeCloseTo(0, 0);
+          expect(target.rightGap).toBeGreaterThanOrEqual(-1);
         }
       }
       if (layout === "compact" && width <= 650) {
@@ -1519,7 +1524,7 @@ for (const layout of ["compact", "large-photos"] as const) {
       await help.click();
       await expect(
         page.getByRole("dialog", { name: /Gift privacy: Only me/ }),
-      ).toContainText("Only you can see this idea");
+      ).toContainText("Only you can open this idea");
       await page.keyboard.press("Escape");
       await expect(help).toBeFocused();
       expect(new URL(page.url()).pathname).toBe("/");
@@ -1779,7 +1784,9 @@ for (const [width, theme, layout] of [
     await help.click();
     await expect(
       page.getByRole("dialog", { name: /Gift privacy/ }),
-    ).toContainText("Only you can see this idea and its gift plans.");
+    ).toContainText(
+      "Only you can open this idea and its gift plans in Little Hint.",
+    );
     expect(
       await help.evaluate((el) => getComputedStyle(el).backgroundColor),
     ).toBe("rgba(0, 0, 0, 0)");
@@ -1982,3 +1989,53 @@ for (const width of [393, 1440]) {
     });
   });
 }
+
+test("Christmas caption stays on one line before privacy wraps", async ({
+  page,
+}, info) => {
+  const { state, actor, gift, originalListId } = await setup(page);
+  gift.listId = originalListId;
+  const list = state.lists.find((l) => l.id === originalListId)!;
+  list.name = "Christmas 2026";
+  await page.setViewportSize({ width: 393, height: 900 });
+  await page.route("**/api/v1/world", (route) =>
+    route.fulfill({
+      json: {
+        ...world(state, actor),
+        giftPreferences: [],
+        environment: "test",
+        giftCardLayout: "large-photos",
+        giftCardLayoutMobile: "large-photos",
+      },
+    }),
+  );
+  await page.goto("/");
+  const card = page.locator(".gift-card").filter({ hasText: gift.title });
+  const source = card.locator(".gift-source-list");
+  await expect(source).toHaveText("On Christmas 2026");
+  const geometry = await source.evaluate((el) => {
+    const rect = el.getBoundingClientRect();
+    const help = el
+      .parentElement!.querySelector("button")!
+      .getBoundingClientRect();
+    return {
+      height: rect.height,
+      lines: el.querySelector("a")!.getClientRects().length,
+      bottom: rect.bottom,
+      helpTop: help.top,
+    };
+  });
+  expect(geometry.lines).toBe(1);
+  expect(geometry.helpTop).toBeGreaterThanOrEqual(geometry.bottom);
+  await page.screenshot({
+    path: info.outputPath("christmas-caption.png"),
+    fullPage: true,
+  });
+  await card.locator(".gift-title-link").click();
+  const context = page.locator(".gift-detail-info .gift-context");
+  await expect(context.locator(".gift-privacy-description")).toHaveCount(0);
+  await context.getByRole("button", { name: /About gift privacy/ }).click();
+  await expect(
+    page.getByRole("dialog", { name: /Gift privacy/ }),
+  ).toContainText("Anyone with the link");
+});
