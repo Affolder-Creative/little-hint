@@ -2033,7 +2033,7 @@ test("Christmas caption stays on one line before privacy wraps", async ({
   expect(geometry.iconInset).toBeCloseTo(0, 0);
   expect(geometry.targetWidth).toBeGreaterThanOrEqual(44);
   expect(geometry.lines).toBe(1);
-  expect(geometry.helpTop).toBeGreaterThanOrEqual(geometry.bottom);
+  expect(geometry.helpTop).toBeCloseTo(geometry.bottom, 0);
   await card.screenshot({ path: info.outputPath("christmas-caption.png") });
   await card.locator(".gift-title-link").click();
   const context = page.locator(".gift-detail-info .gift-context");

@@ -235,9 +235,9 @@
 .gift-context-card .info-help-trigger[aria-expanded="true"] {
   background: transparent;
 }
-/* A wrapped help target must clear the source link on the preceding line. */
+/* Full-height targets clear the source without adding a separate blank row. */
 .gift-context-card .gift-context-line {
-  row-gap: 8px;
+  row-gap: 0;
 }
 @media (max-width: 650px) {
   .gift-grid-compact .gift-recipient {
@@ -254,7 +254,7 @@
   .gift-grid-compact .gift-context-line:has(> .info-help) {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px 6px;
+    gap: 0 6px;
     align-items: center;
   }
   .gift-grid-compact .gift-context-line:has(> .info-help) > .gift-source-list {
