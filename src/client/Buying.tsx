@@ -46,6 +46,8 @@ import { Confirm } from "./Confirm";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
+  ListChecks,
+  X,
   PackageCheck,
   PackagePen,
   ArrowRight,
@@ -187,28 +189,28 @@ export function Buying() {
       </select>
     </label>
   );
-  const selectionControl =
-    allCount > 0 &&
-    (selecting ? (
-      <button
-        className="text-button muted buying-selection-toggle"
-        onClick={() => {
+  const SelectionIcon = selecting ? X : ListChecks;
+  const selectionControl = allCount > 0 && (
+    <button
+      ref={selecting ? undefined : selectButton}
+      className="text-button muted buying-selection-toggle"
+      onClick={() => {
+        if (selecting) {
           setSelecting(false);
           setSelected([]);
           requestAnimationFrame(() => selectButton.current?.focus());
-        }}
-      >
+        } else setSelecting(true);
+      }}
+    >
+      <SelectionIcon size={16} aria-hidden="true" />
+      <span className="buying-selection-label">
+        {selecting ? "Cancel selection" : "Select gifts"}
+      </span>
+      <span className="buying-selection-size" aria-hidden="true">
         Cancel selection
-      </button>
-    ) : (
-      <button
-        ref={selectButton}
-        className="button secondary small buying-selection-toggle"
-        onClick={() => setSelecting(true)}
-      >
-        Select gifts
-      </button>
-    ));
+      </span>
+    </button>
+  );
   const paging = (position: string) => (
     <Pagination
       paginate={world.paged === true}
