@@ -1997,7 +1997,8 @@ test("Christmas caption stays on one line before privacy wraps", async ({
   gift.listId = originalListId;
   const list = state.lists.find((l) => l.id === originalListId)!;
   list.name = "Christmas 2026";
-  await page.setViewportSize({ width: 393, height: 900 });
+  // Leave enough room for the caption alone across system fonts, but not its 44px help target.
+  await page.setViewportSize({ width: 360, height: 900 });
   await page.route("**/api/v1/world", (route) =>
     route.fulfill({
       json: {
