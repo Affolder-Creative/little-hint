@@ -15,7 +15,8 @@ export function giftPrivacy(gift: GiftView) {
       return {
         label: "Only me",
         icon: LockKeyhole,
-        description: "Only you can see this idea and its gift plans.",
+        description:
+          "Only you can open this idea and its gift plans in Little Hint.",
       };
     if (gift.visibility === "visible")
       return {
@@ -27,7 +28,8 @@ export function giftPrivacy(gift: GiftView) {
     return {
       label: "Surprise",
       icon: EyeOff,
-      description: "Shared with selected groups. Hidden from recipients.",
+      description:
+        "Shared with selected groups. Recipients cannot open this idea in Little Hint.",
     };
   }
   return gift.mode === "transparent"
@@ -138,6 +140,11 @@ export function GiftContext({
             }
           >
             <p>{description}</p>
+            <p>
+              Anyone with the link to an active gift can see its name, photo,
+              and description. Gift plans and discussion still require access in
+              Little Hint.
+            </p>
             {summary && <p>{summary}</p>}
             {(list || gift.visibility === "visible") && (
               <details className="gift-privacy-more">
@@ -156,12 +163,6 @@ export function GiftContext({
           </InfoHelp>
         )}
       </div>
-      {!draft && !card && (
-        <p className="gift-privacy-description">
-          {description}
-          {summary && !revealed ? ` ${summary}` : ""}
-        </p>
-      )}
     </div>
   );
 }

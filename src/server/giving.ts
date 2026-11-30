@@ -326,7 +326,7 @@ export function givingCommand(
       "Connect the recipient and check this gift's privacy settings before sharing gift history.",
     );
   r.givenQuantity = p.givenQuantity;
-  r.inHandQuantity = p.inHandQuantity ?? undefined;
+  r.inHandQuantity = p.inHandQuantity ?? 0;
   touch(r);
   if (!old && p.givenQuantity > 0 && recipients.length) {
     const giver =

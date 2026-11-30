@@ -236,7 +236,9 @@ for (const width of [1440, 390]) {
       page.getByRole("heading", { name: "Confirm your gifts" }),
     ).toBeFocused();
     await expect(
-      page.getByText("Gift idea for Receiver. Only you can see this idea."),
+      page.getByText(
+        "Gift idea for Receiver. Only you can open this idea in Little Hint. Anyone with its link can preview its name, photo, and description.",
+      ),
     ).toBeVisible();
     expect(f.counts.save).toBe(0);
     expect(f.state.items).toHaveLength(1);
