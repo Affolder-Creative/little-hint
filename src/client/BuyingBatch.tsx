@@ -1,4 +1,10 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type RefObject,
+} from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import type { World } from "../shared/model";
 import {
@@ -19,42 +25,75 @@ import "./buying-batch.css";
 export type BatchGift = World["buying"][number];
 export const batchKey = (r: BatchGift) =>
   `${r.standalonePurchase ? "purchase" : "reservation"}:${r.id}`;
-export function BuyingBatchToolbar({
+export function BuyingPageSelection({
   selected,
-  preferredOperations,
   visible,
   select,
-  done,
-  success,
+  checkbox,
 }: {
   selected: BatchGift[];
-  preferredOperations: BatchOperation[];
   visible: BatchGift[];
   select: (rows: BatchGift[]) => void;
-  done: () => void;
-  success: () => void;
+  checkbox: RefObject<HTMLInputElement | null>;
 }) {
-  const { open } = useApp();
-  const pageCheckbox = useRef<HTMLInputElement>(null);
-  const controls = useRef<HTMLDivElement>(null);
-  const dock = useRef<HTMLElement>(null);
   const selectedKeys = new Set(selected.map(batchKey));
   const pageCount = visible.filter((r) => selectedKeys.has(batchKey(r))).length;
   const allOnPage = visible.length > 0 && pageCount === visible.length;
   useEffect(() => {
-    pageCheckbox.current?.focus({ preventScroll: true });
-  }, []);
+    checkbox.current?.focus({ preventScroll: true });
+  }, [checkbox]);
   useLayoutEffect(() => {
-    if (pageCheckbox.current)
-      pageCheckbox.current.indeterminate = pageCount > 0 && !allOnPage;
-  }, [pageCount, allOnPage]);
+    if (checkbox.current)
+      checkbox.current.indeterminate = pageCount > 0 && !allOnPage;
+  }, [checkbox, pageCount, allOnPage]);
+  return (
+    <label className="check buying-page-selection">
+      <input
+        ref={checkbox}
+        type="checkbox"
+        checked={allOnPage}
+        disabled={!visible.length}
+        onChange={() => {
+          const pageKeys = new Set(visible.map(batchKey));
+          select(
+            allOnPage
+              ? selected.filter((r) => !pageKeys.has(batchKey(r)))
+              : [
+                  ...new Map(
+                    [...selected, ...visible].map((r) => [batchKey(r), r]),
+                  ).values(),
+                ].slice(0, 500),
+          );
+        }}
+      />
+      <span>Select this page</span>
+    </label>
+  );
+}
+export function BuyingBatchToolbar({
+  selected,
+  preferredOperations,
+  select,
+  success,
+  anchor,
+  pageCheckbox,
+}: {
+  selected: BatchGift[];
+  preferredOperations: BatchOperation[];
+  select: (rows: BatchGift[]) => void;
+  success: () => void;
+  anchor: RefObject<HTMLDivElement | null>;
+  pageCheckbox: RefObject<HTMLInputElement | null>;
+}) {
+  const { open } = useApp();
+  const dock = useRef<HTMLElement>(null);
   const hasSelection = selected.length > 0;
   useLayoutEffect(() => {
-    if (!hasSelection || !dock.current || !controls.current) return;
+    if (!hasSelection || !dock.current || !anchor.current) return;
     const bar = dock.current,
-      anchor = controls.current;
+      container = anchor.current;
     const position = () => {
-      const bounds = anchor.getBoundingClientRect();
+      const bounds = container.getBoundingClientRect();
       const width = Math.min(bounds.width, 1000);
       bar.style.left = `${bounds.left + (bounds.width - width) / 2}px`;
       bar.style.width = `${width}px`;
@@ -76,7 +115,7 @@ export function BuyingBatchToolbar({
         row.scrollIntoView({ block: "nearest" });
     });
     const observer = new ResizeObserver(position);
-    observer.observe(anchor);
+    observer.observe(container);
     observer.observe(bar);
     window.addEventListener("resize", position);
     return () => {
@@ -85,7 +124,7 @@ export function BuyingBatchToolbar({
       window.removeEventListener("resize", position);
       document.documentElement.style.removeProperty("--buying-dock-height");
     };
-  }, [hasSelection]);
+  }, [hasSelection, anchor]);
   const available = batchOperations.filter((op) =>
     selected.some((r) => batchMaximum(op, r) > 0),
   );
@@ -111,37 +150,9 @@ export function BuyingBatchToolbar({
     );
   return (
     <>
-      <div ref={controls} className="buying-selection-controls">
-        <label className="check buying-page-selection">
-          <input
-            ref={pageCheckbox}
-            type="checkbox"
-            checked={allOnPage}
-            disabled={!visible.length}
-            onChange={() => {
-              const pageKeys = new Set(visible.map(batchKey));
-              select(
-                allOnPage
-                  ? selected.filter((r) => !pageKeys.has(batchKey(r)))
-                  : [
-                      ...new Map(
-                        [...selected, ...visible].map((r) => [batchKey(r), r]),
-                      ).values(),
-                    ].slice(0, 500),
-              );
-            }}
-          />
-          <span>Select this page</span>
-        </label>
-        <button className="text-button muted" onClick={done}>
-          Cancel selection
-        </button>
-        {!hasSelection && (
-          <p className="muted" role="status">
-            Select gifts to update together.
-          </p>
-        )}
-      </div>
+      <p className="sr-only" role="status">
+        Select gifts to update together.
+      </p>
       {hasSelection && (
         <section
           ref={dock}

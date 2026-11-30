@@ -1,4 +1,9 @@
-import { BuyingBatchToolbar, batchKey, type BatchGift } from "./BuyingBatch";
+import {
+  BuyingBatchToolbar,
+  BuyingPageSelection,
+  batchKey,
+  type BatchGift,
+} from "./BuyingBatch";
 import { GivingAction } from "./Giving";
 import { ContributionOfferHistory } from "./ContributionOffers";
 import {
@@ -78,6 +83,8 @@ export function Buying() {
     "buyingArrival",
     "all",
   );
+  const toolbar = useRef<HTMLDivElement>(null);
+  const pageCheckbox = useRef<HTMLInputElement>(null);
   const selectButton = useRef<HTMLButtonElement>(null);
   const [selecting, setSelecting] = useState(false);
   const [selected, setSelected] = useState<BatchGift[]>([]);
@@ -180,14 +187,54 @@ export function Buying() {
       </select>
     </label>
   );
+  const selectionControl =
+    allCount > 0 &&
+    (selecting ? (
+      <button
+        className="text-button muted buying-selection-toggle"
+        onClick={() => {
+          setSelecting(false);
+          setSelected([]);
+          requestAnimationFrame(() => selectButton.current?.focus());
+        }}
+      >
+        Cancel selection
+      </button>
+    ) : (
+      <button
+        ref={selectButton}
+        className="button secondary small buying-selection-toggle"
+        onClick={() => setSelecting(true)}
+      >
+        Select gifts
+      </button>
+    ));
   const paging = (position: string) => (
     <Pagination
+      paginate={world.paged === true}
       page={remote?.page ?? 1}
       total={remote?.total ?? visible.length}
       change={pagination.setPage}
       busy={query.isFetching}
       position={position}
-      controls={position === "above" ? sortControl : undefined}
+      leadingControls={
+        position === "above" && selecting ? (
+          <BuyingPageSelection
+            selected={selected}
+            visible={visible}
+            select={setSelected}
+            checkbox={pageCheckbox}
+          />
+        ) : undefined
+      }
+      controls={
+        position === "above" ? (
+          <>
+            {sortControl}
+            {selectionControl}
+          </>
+        ) : undefined
+      }
     />
   );
   return (
@@ -280,46 +327,36 @@ export function Buying() {
           })}
         </div>
       )}
-      <div className="buying-toolbar">
-        {world.paged ? paging("above") : sortControl}
+      <div
+        ref={toolbar}
+        className={`buying-toolbar${selecting ? " is-selecting" : ""}`}
+      >
+        {paging("above")}
       </div>
-      {allCount > 0 &&
-        (selecting ? (
-          <BuyingBatchToolbar
-            selected={selected}
-            preferredOperations={
-              view === "needs-buying"
-                ? ["purchase"]
-                : view === "purchased"
-                  ? arrival === "given"
-                    ? []
-                    : arrival === "in-hand"
-                      ? ["given", "in-hand"]
-                      : ["in-hand", "given"]
-                  : ["purchase", "in-hand", "given"]
-            }
-            visible={visible}
-            select={setSelected}
-            done={() => {
-              setSelecting(false);
-              setSelected([]);
-              requestAnimationFrame(() => selectButton.current?.focus());
-            }}
-            success={() => {
-              setSelecting(false);
-              setSelected([]);
-              focusView(true);
-            }}
-          />
-        ) : (
-          <button
-            ref={selectButton}
-            className="button secondary small buying-batch-select"
-            onClick={() => setSelecting(true)}
-          >
-            Select gifts
-          </button>
-        ))}
+      {allCount > 0 && selecting && (
+        <BuyingBatchToolbar
+          selected={selected}
+          preferredOperations={
+            view === "needs-buying"
+              ? ["purchase"]
+              : view === "purchased"
+                ? arrival === "given"
+                  ? []
+                  : arrival === "in-hand"
+                    ? ["given", "in-hand"]
+                    : ["in-hand", "given"]
+                : ["purchase", "in-hand", "given"]
+          }
+          anchor={toolbar}
+          pageCheckbox={pageCheckbox}
+          select={setSelected}
+          success={() => {
+            setSelecting(false);
+            setSelected([]);
+            focusView(true);
+          }}
+        />
+      )}
       {sortError && (
         <p role="alert" className="error">
           {sortError}
