@@ -5524,11 +5524,19 @@ a.button:is(:hover, :focus, :active),
   text-align: start;
 }
 @media (max-width: 650px) {
-  .buying-toolbar {
+  .buying-views {
     margin-bottom: 4px;
   }
+  .buying-toolbar {
+    margin-block: 4px 0;
+  }
+  .buying-toolbar
+    :is(.buying-page-selection, .buying-selection-toggle, .buying-sort select) {
+    min-height: 36px;
+    padding-block: 4px;
+  }
   .buying-results .buying-list > .buying-row:first-child {
-    padding-top: 4px;
+    padding-top: 0;
   }
   .buying-toolbar,
   .buying-toolbar .collection-pagination,
@@ -5591,7 +5599,7 @@ a.button:is(:hover, :focus, :active),
     content: attr(data-value);
     display: block;
     visibility: hidden;
-    min-height: 44px;
+    min-height: 36px;
     padding-right: 24px;
     font-size: 13px;
     white-space: nowrap;

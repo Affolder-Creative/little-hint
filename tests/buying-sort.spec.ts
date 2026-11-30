@@ -138,7 +138,7 @@ for (const width of [320, 390, 768, 1440])
         ),
       ).toBeLessThan(1);
     }
-    expect(cancelBox!.height).toBeGreaterThanOrEqual(44);
+    expect(cancelBox!.height).toBeGreaterThanOrEqual(width <= 650 ? 36 : 44);
     await expect(cancel.locator("svg")).toHaveAttribute("aria-hidden", "true");
     if (width > 650) {
       const selectedSortBox = (await sort.boundingBox())!;
@@ -181,7 +181,7 @@ for (const width of [320, 390, 768, 1440])
             cancelBox!.width,
         ),
       ).toBeLessThan(1);
-      expect(selectionSort!.height).toBeGreaterThanOrEqual(44);
+      expect(selectionSort!.height).toBeGreaterThanOrEqual(36);
       expect(
         Math.abs(selectionSort!.y - cancelBox!.y - cancelBox!.height),
       ).toBeLessThan(1);
