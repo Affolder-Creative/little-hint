@@ -52,7 +52,7 @@ test("main views and email templates retain readable responsive layouts", async 
   )!;
   await page.goto(`/people/${mine.id}`);
   await expect(
-    page.getByRole("tab", { name: "On my wish lists", exact: true }),
+    page.getByRole("heading", { name: "On my wish lists", exact: true }),
   ).toBeVisible();
   await page.goto(`/lists/${ownList.id}`);
   await expect(
