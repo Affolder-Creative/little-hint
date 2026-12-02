@@ -10,9 +10,12 @@ COPY public ./public
 RUN npm run build && node scripts/runtime-dependencies.mjs
 
 FROM node:24-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5 AS runtime-files
-# The pinned base already includes the reviewed CA bundle. Avoid fetching
-# packages from a moving Alpine index when building the same pinned image.
-RUN test -s /etc/ssl/certs/ca-certificates.crt
+# Keep Node and the CA bundle pinned; apply exact Alpine security fixes until
+# an updated official base contains them. Source coverage checks these revisions.
+RUN apk add --no-cache \
+      busybox=1.37.0-r32 busybox-binsh=1.37.0-r32 ssl_client=1.37.0-r32 \
+      libcrypto3=3.5.10-r0 libssl3=3.5.10-r0 \
+    && test -s /etc/ssl/certs/ca-certificates.crt
 WORKDIR /app
 ENV NODE_ENV=production PORT=3000 UPLOAD_DIR=/data/uploads
 COPY --from=build /app/.local/runtime-dependencies/package*.json ./
