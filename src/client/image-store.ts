@@ -1,3 +1,4 @@
+import { productImageAccept } from "./image-format";
 import { productItems } from "../shared/item-groups";
 import { itemPhotos } from "../shared/item-photos";
 import type { World } from "../shared/model";
@@ -268,7 +269,10 @@ export async function loadProductImage(
     }
     if (!valid()) throw new Error("Image access changed");
     if (!blob) {
+      const accept = await productImageAccept();
+      if (!valid()) throw new Error("Image access changed");
       const response = await fetch(url, {
+        headers: { Accept: accept },
         signal: controller.signal,
         credentials: "same-origin",
         cache: "no-store",

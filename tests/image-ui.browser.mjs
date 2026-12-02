@@ -21,6 +21,9 @@ const image = await sharp({
   .toBuffer();
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ serviceWorkers: "block" });
+let corruptAvif = false;
+let corruptWebp = false;
+let webpRetries = 0;
 let cards = 0,
   full = 0;
 const keys = [
@@ -32,6 +35,18 @@ const keys = [
 await ctx.route("https://ui.test/**", async (route) => {
   const u = new URL(route.request().url());
   if (u.pathname.startsWith("/api/v1/media/")) {
+    if (u.searchParams.get("format") === "webp") {
+      webpRetries++;
+      if (corruptWebp)
+        return route.fulfill({
+          contentType: "image/webp",
+          body: Buffer.from("broken WebP"),
+        });
+    } else if (corruptAvif)
+      return route.fulfill({
+        contentType: "image/avif",
+        body: Buffer.from("broken AVIF"),
+      });
     if (u.search) cards++;
     else full++;
     return route.fulfill({ contentType: "image/webp", body: image });
@@ -46,6 +61,8 @@ await ctx.route("https://ui.test/**", async (route) => {
         default: "true",
       })),
     });
+  if (["/api/v1/admin/groups", "/api/v1/admin/profiles"].includes(u.pathname))
+    return route.fulfill({ json: { rows: [], total: 0 } });
   if (u.pathname === "/api/v1/admin/jobs")
     return route.fulfill({ json: { imports: [], notifications: [] } });
   if (u.pathname === "/api/v1/push")
@@ -81,12 +98,7 @@ try {
   await page.waitForTimeout(1200);
   assert.equal(cards, 3, "visible thumbnails load");
   assert.equal(full, 2, "automatic batch downloads exactly two detail photos");
-  await page
-    .getByRole("link")
-    .filter({
-      has: page.getByRole("img", { name: "Photo test 0", exact: true }),
-    })
-    .click();
+  await page.getByRole("link", { name: "Photo test 0", exact: true }).click();
   await page.waitForFunction(
     () => document.querySelector(".gift-detail img")?.naturalWidth > 0,
   );
@@ -117,7 +129,67 @@ try {
       fullPage: true,
     });
   }
+  for (const cacheEnabled of [true, false]) {
+    world.imageDelivery = { cacheEnabled, prefetchEnabled: false };
+    world.items[0].image = `/api/v1/media/broken-${cacheEnabled}`;
+    corruptAvif = true;
+    webpRetries = 0;
+    await page.goto(`https://ui.test/gift/${world.items[0].id}`);
+    await page.waitForFunction(
+      () => document.querySelector(".gift-photo img")?.naturalWidth > 0,
+    );
+    assert.equal(
+      webpRetries,
+      1,
+      `decode failure retries WebP once, cache=${cacheEnabled}`,
+    );
+    assert.match(
+      await page.locator(".gift-photo img").first().getAttribute("src"),
+      /format=webp/,
+    );
+  }
+  world.imageDelivery = { cacheEnabled: true, prefetchEnabled: false };
+  world.items[0].image = "/api/v1/media/cached-thumbnail";
+  corruptAvif = false;
+  await page.goto(`https://ui.test/lists/${world.items[0].listId}`);
+  await page.waitForFunction(
+    () =>
+      document.querySelectorAll(".gift-card img").length === 3 &&
+      [...document.querySelectorAll(".gift-card img")].every(
+        (img) => img.naturalWidth > 0,
+      ),
+  );
+  corruptAvif = true;
+  webpRetries = 0;
+  await page.getByRole("link", { name: "Photo test 0", exact: true }).click();
+  await page.waitForFunction(
+    () =>
+      document.querySelector('.gift-photo img[src$="format=webp"]')
+        ?.naturalWidth > 0,
+  );
+  assert.equal(
+    webpRetries,
+    1,
+    "full AVIF failure retries WebP despite a cached thumbnail",
+  );
+  await page.evaluate(() =>
+    window.dispatchEvent(new Event("product-images-cleared")),
+  );
+  assert.equal(
+    await page.locator(".gift-photo img").first().getAttribute("src"),
+    null,
+    "clearing images removes a rendered fallback too",
+  );
+  world.imageDelivery = { cacheEnabled: false, prefetchEnabled: false };
+  corruptWebp = true;
+  webpRetries = 0;
+  world.items[0].image = "/api/v1/media/both-broken";
+  await page.goto(`https://ui.test/gift/${world.items[0].id}`);
+  await page.locator(".gift-photo.without-photo").first().waitFor();
+  assert.equal(webpRetries, 1, "both formats failing ends at the placeholder");
 } finally {
   await browser.close();
 }
-console.log("Desktop/mobile Administration and decoded gift photos rendered.");
+console.log(
+  "Desktop/mobile images, cached and direct AVIF fallback, cache clearing and final placeholder passed.",
+);

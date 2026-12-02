@@ -29,5 +29,11 @@ original recipe hashes; MANIFEST.json also preserves the original source URLs.
 The Node 24.22.3 container base pins Alpine 3.24.4 by digest, including
 ca-certificates 20261020-r0 and musl 1.2.6-r3. The musl recipe includes
 its updated regex overflow patch; all recipe inputs match their SHA-512 entries.
+The runtime applies exact security updates for BusyBox 1.37.0-r32 and
+OpenSSL 3.5.10-r0. BusyBox's aports commit
+`b52cea3aa8201f39769a614bd1a3d422eafc8a1c` sets an explicit document root and
+unprivileged user for its optional httpd service. All 76 source, patch and
+configuration inputs match the recipe's SHA-512 checksums. The application
+continues to use its Node HTTP server.
 A changed installed package version or aports commit requires a fresh review;
 the release gate does not accept merely matching package names.

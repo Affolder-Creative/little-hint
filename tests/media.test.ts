@@ -4,7 +4,13 @@ import path from "node:path";
 import os from "node:os";
 import sharp from "sharp";
 vi.mock("../src/server/db", () => ({ transact: vi.fn(async () => {}) }));
-import { cardImage, saveImage } from "../src/server/media";
+import {
+  acceptsAvif,
+  cardImage,
+  deliveryImage,
+  saveImage,
+  worthwhileAvif,
+} from "../src/server/media";
 
 let directory: string;
 beforeEach(async () => {
@@ -31,7 +37,7 @@ it("creates smaller card renditions and keeps the full image", async () => {
     .toBuffer();
   await saveImage(png, "owner");
   const files = await readdir(directory);
-  expect(files).toHaveLength(2);
+  expect(files.filter((f) => f.endsWith(".webp"))).toHaveLength(2);
   const original = path.join(
     directory,
     files.find((f) => !f.includes(".card-"))!,
@@ -49,6 +55,26 @@ it("creates smaller card renditions and keeps the full image", async () => {
   expect((await readFile(thumbnail)).length).toBeLessThan(
     (await readFile(original)).length,
   );
+  for (const card of [false, true]) {
+    const chosen = await deliveryImage(
+      path.basename(original),
+      card,
+      "image/avif,image/webp",
+    );
+    expect(chosen.type).toBe("image/avif");
+    const metadata = await sharp(chosen.file).metadata();
+    expect(metadata.width).toBe(card ? 480 : 1200);
+    expect(metadata.height).toBe(card ? 320 : 800);
+    expect(
+      worthwhileAvif(
+        (await readFile(card ? thumbnail : original)).length,
+        (await readFile(chosen.file)).length,
+      ),
+    ).toBe(true);
+    expect(
+      (await deliveryImage(path.basename(original), card, "image/webp")).type,
+    ).toBe("image/webp");
+  }
 });
 
 it("generates legacy thumbnails once for concurrent requests without enlarging", async () => {
@@ -66,6 +92,10 @@ it("generates legacy thumbnails once for concurrent requests without enlarging",
     width: 200,
     height: 100,
   });
+  expect(await readdir(directory)).toHaveLength(2);
+  expect((await deliveryImage("legacy.webp", false, "image/avif")).type).toBe(
+    "image/webp",
+  );
   expect(await readdir(directory)).toHaveLength(2);
   expect(await readFile(path.join(directory, "legacy.webp"))).toEqual(original);
 });
@@ -177,6 +207,14 @@ it("purges closed-account uploads even if a delayed job leaves a stale reference
     path.join(directory, "closed.webp.card-v1.webp"),
     "thumbnail",
   );
+  await writeFile(
+    path.join(directory, "closed.webp.full-avif-v1.avif"),
+    "avif",
+  );
+  await writeFile(
+    path.join(directory, "closed.webp.card-avif-v1.avif"),
+    "avif",
+  );
   vi.mocked(transact).mockImplementationOnce(async (fn) =>
     fn(state, {} as never),
   );
@@ -184,4 +222,48 @@ it("purges closed-account uploads even if a delayed job leaves a stale reference
   expect(state.media).toEqual([]);
   expect(await readdir(directory)).not.toContain("closed.webp");
   expect(await readdir(directory)).not.toContain("closed.webp.card-v1.webp");
+  expect(await readdir(directory)).toEqual([]);
+});
+
+it("requires meaningful absolute and relative savings", () => {
+  expect(worthwhileAvif(10000, 7000)).toBe(false);
+  expect(worthwhileAvif(100000, 90000)).toBe(false);
+  expect(worthwhileAvif(20480, 16384)).toBe(true);
+});
+
+it("only negotiates explicitly accepted AVIF", () => {
+  for (const header of [
+    undefined,
+    "*/*",
+    "image/*",
+    "image/avif;q=0,image/webp",
+    "image/avif;q=bad",
+  ])
+    expect(acceptsAvif(header)).toBe(false);
+  expect(acceptsAvif("image/avif; q=0.5, image/webp")).toBe(true);
+});
+
+it("does not store tiny variants and supports disabling the pilot", async () => {
+  const source = await sharp({
+    create: { width: 32, height: 32, channels: 3, background: "red" },
+  })
+    .png()
+    .toBuffer();
+  await saveImage(source, "owner");
+  expect((await readdir(directory)).every((f) => f.endsWith(".webp"))).toBe(
+    true,
+  );
+  await writeFile(
+    path.join(directory, "test.webp.full-avif-v1.avif"),
+    "existing variant",
+  );
+  vi.stubEnv("PRODUCT_IMAGE_AVIF_ENABLED", "false");
+  expect((await deliveryImage("test.webp", false, "image/avif")).type).toBe(
+    "image/webp",
+  );
+  const { transact } = await import("../src/server/db");
+  vi.mocked(transact).mockRejectedValueOnce(new Error("database failed"));
+  const before = await readdir(directory);
+  await expect(saveImage(source, "owner")).rejects.toThrow("database failed");
+  expect(await readdir(directory)).toEqual(before);
 });

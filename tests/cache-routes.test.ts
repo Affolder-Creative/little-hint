@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   readState: vi.fn(),
   directory: "",
   thumbnail: vi.fn(),
+  delivery: vi.fn(),
 }));
 vi.mock("../src/server/db", () => ({
   pool: { query: vi.fn() },
@@ -40,6 +41,7 @@ vi.mock("../src/server/media", () => ({
   mediaDir: () => mocks.directory,
   saveImage: vi.fn(),
   cardImage: mocks.thumbnail,
+  deliveryImage: mocks.delivery,
 }));
 import { stagingFixtures } from "../src/server/staging-fixtures";
 import { makeApp } from "../src/server/app";
@@ -63,6 +65,10 @@ beforeEach(async () => {
   mocks.thumbnail.mockImplementation(async () =>
     path.join(mocks.directory, "photo.webp"),
   );
+  mocks.delivery.mockImplementation(async (file, card, accept) => ({
+    file: card ? await mocks.thumbnail(file) : path.join(mocks.directory, file),
+    type: accept === "image/avif" ? "image/avif" : "image/webp",
+  }));
   mocks.readImport.mockImplementation(async (jobId, userId) =>
     jobId === id && userId === "alice"
       ? { id, userId, status: "pending" }
@@ -97,15 +103,18 @@ it("authorizes both image sizes before generating or serving a thumbnail", async
     const response = await app.inject(`/api/v1/media/${id}${suffix}`);
     expect(response.statusCode).toBe(200);
     expect(response.headers["cache-control"]).toBe("no-store");
+    expect(response.headers.vary).toBe("Accept");
     expect(response.body).toBe("synthetic photo");
   }
   expect(mocks.thumbnail).toHaveBeenCalledTimes(1);
+  expect(mocks.delivery).toHaveBeenCalledTimes(2);
   mocks.actor = "bob";
   for (const suffix of ["", "?size=card"])
     expect((await app.inject(`/api/v1/media/${id}${suffix}`)).statusCode).toBe(
       404,
     );
   expect(mocks.thumbnail).toHaveBeenCalledTimes(1);
+  expect(mocks.delivery).toHaveBeenCalledTimes(2);
   mocks.actor = null;
   expect((await app.inject(`/api/v1/media/${id}?size=card`)).statusCode).toBe(
     401,
@@ -114,6 +123,26 @@ it("authorizes both image sizes before generating or serving a thumbnail", async
   expect(
     (await app.inject(`/api/v1/media/${id}?size=arbitrary`)).statusCode,
   ).toBe(400);
+});
+
+it("negotiates AVIF and allows an explicit WebP retry after authorization", async () => {
+  const request = (suffix = "") =>
+    app.inject({
+      url: `/api/v1/media/${id}${suffix}`,
+      headers: { accept: "image/avif" },
+    });
+  expect((await request()).headers["content-type"]).toBe("image/avif");
+  expect((await request("?format=webp")).headers["content-type"]).toBe(
+    "image/webp",
+  );
+  expect(mocks.delivery).toHaveBeenLastCalledWith(
+    "photo.webp",
+    false,
+    "image/webp",
+  );
+  mocks.actor = "bob";
+  expect((await request("?size=card&format=webp")).statusCode).toBe(404);
+  expect(mocks.delivery).toHaveBeenCalledTimes(2);
 });
 
 it("rechecks revoked group access even when a thumbnail already exists", async () => {

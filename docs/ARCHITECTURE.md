@@ -128,6 +128,8 @@ Visible thumbnails load first. Once visible card images finish, a sequential que
 
 Administration stores PRODUCT_IMAGE_CACHE_ENABLED and PRODUCT_IMAGE_PREFETCH_ENABLED as application preferences, both defaulting to true. Explicit true/false environment values override and lock their controls; blank leaves them editable. The world exposes effective imageDelivery flags. Caching off also disables prefetching without changing the stored prefetch preference. Unknown client configuration disables both features.
 
+New media can include versioned AVIF derivatives alongside canonical/card WebP. Derivatives use quality 60 and effort 2, and must save at least 20% and 4 KiB. They are created before the media record is published, avoiding conversion during image delivery; legacy media stays WebP. The authenticated media route negotiates AVIF through an explicit positive `Accept` value, sends `Vary: Accept`, and keeps `Cache-Control: no-store`. `?format=webp` forces the compatibility retry. Device fetches advertise formats after a bounded AVIF decode probe. The device cache stores the response MIME type under the existing account/URL key, so no schema change is required. All variants share the same authorization and deletion lifecycle. `PRODUCT_IMAGE_AVIF_ENABLED=false` bypasses generation and serving without removing originals.
+
 ## Master AI switch
 
 Set `AI_ENABLED=true` to enable AI with the configured API key. Missing, blank, or `false` disables all AI requests and hides AI features, service rows, and usage explanations, including historical AI usage sections. Other values are rejected. Keys can remain configured. Existing deployments must explicitly opt in after upgrading.

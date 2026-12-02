@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.15.0](https://github.com/Affolder-Creative/little-hint/compare/v1.14.1...v1.15.0) (2026-12-02)
+
+
+### Features
+
+* add selective AVIF photo delivery ([#326](https://github.com/Affolder-Creative/little-hint/issues/326)) ([f3d9ce7](https://github.com/Affolder-Creative/little-hint/commit/f3d9ce7de125b9a2d67e2bc8e2a3c9e3e50e01df))
+
 ## [1.14.1](https://github.com/Affolder-Creative/little-hint/compare/v1.14.0...v1.14.1) (2026-11-30)
 
 
