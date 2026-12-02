@@ -22,6 +22,7 @@ const photo = await sharp({
 })
   .webp()
   .toBuffer();
+const avif = await sharp(photo).avif().toBuffer();
 const source = await readFile(".local/image-browser/store.js", "utf8");
 for (const [name, engine] of Object.entries({ chromium, webkit })) {
   const browser = await engine.launch();
@@ -29,6 +30,7 @@ for (const [name, engine] of Object.entries({ chromium, webkit })) {
     const context = await browser.newContext();
     let requests = 0;
     let access = true;
+    const accepted = [];
     await context.route("http://localhost:8923/**", (route) => {
       const path = new URL(route.request().url()).pathname;
       if (path === "/api/v1/media/access")
@@ -37,9 +39,13 @@ for (const [name, engine] of Object.entries({ chromium, webkit })) {
         return route.fulfill({ contentType: "text/javascript", body: source });
       if (path.startsWith("/api/")) {
         requests++;
+        const accept = route.request().headers().accept || "";
+        accepted.push(accept);
         return route.fulfill({
-          contentType: "image/webp",
-          body: photo,
+          contentType: accept.includes("image/avif")
+            ? "image/avif"
+            : "image/webp",
+          body: accept.includes("image/avif") ? avif : photo,
         });
       }
       return route.fulfill({
@@ -78,6 +84,23 @@ for (const [name, engine] of Object.entries({ chromium, webkit })) {
       ]),
     );
     assert.equal(requests, 1, "concurrent loads deduplicate");
+    assert.equal(
+      accepted[0],
+      "image/avif,image/webp",
+      "supported browsers advertise AVIF from fetch",
+    );
+    await page.evaluate(async () => {
+      const blob = await store.loadProductImage("/api/v1/media/photo");
+      if (blob.type !== "image/avif") throw Error("Expected cached AVIF");
+      const url = URL.createObjectURL(blob);
+      try {
+        const image = new Image();
+        image.src = url;
+        await image.decode();
+      } finally {
+        URL.revokeObjectURL(url);
+      }
+    });
     await page.waitForFunction(async () => {
       const database = await new Promise((resolve) => {
         const r = indexedDB.open("little-hint-product-images-v1");

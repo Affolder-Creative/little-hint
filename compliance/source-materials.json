@@ -3831,8 +3831,8 @@
         "apk:alpine-baselayout-data@3.7.2-r1#60a7585bbab2fa0f762504eb617dbca90216e31f",
         "apk:alpine-baselayout@3.7.2-r1#60a7585bbab2fa0f762504eb617dbca90216e31f",
         "apk:apk-tools@3.0.9-r0#13685e8f2cf1c103cbba2fb9efcfcf19f4918df0",
-        "apk:busybox-binsh@1.37.0-r31#c3ef5d10e6ef6528852c51f0564963e2f8c1be19",
-        "apk:busybox@1.37.0-r31#c3ef5d10e6ef6528852c51f0564963e2f8c1be19",
+        "apk:busybox-binsh@1.37.0-r32#b52cea3aa8201f39769a614bd1a3d422eafc8a1c",
+        "apk:busybox@1.37.0-r32#b52cea3aa8201f39769a614bd1a3d422eafc8a1c",
         "apk:ca-certificates-bundle@20261020-r0#e78f5987166c6ffbe23f6472e2e8f040298fe2da",
         "apk:ca-certificates@20261020-r0#e78f5987166c6ffbe23f6472e2e8f040298fe2da",
         "apk:libapk@3.0.9-r0#13685e8f2cf1c103cbba2fb9efcfcf19f4918df0",
@@ -3841,7 +3841,7 @@
         "apk:libstdc++@15.2.0-r5#423a8ad043d07f2c7546c8ec3e2b0384cda360ae",
         "apk:musl-utils@1.2.6-r3#8f79d39391b46d6dbf1800fb68b8212a21d5ee2e",
         "apk:scanelf@1.3.9-r1#c61801eeacb3ffcd9c2025b09e402153bb93fb39",
-        "apk:ssl_client@1.37.0-r31#c3ef5d10e6ef6528852c51f0564963e2f8c1be19"
+        "apk:ssl_client@1.37.0-r32#b52cea3aa8201f39769a614bd1a3d422eafc8a1c"
       ],
       "review": "Installed APK origin/version/commit matched to exact aports recipes for both architectures. Every external source and local patch/configuration verified against APKBUILD SHA-512 entries; all recipe files and build scripts retained.",
       "localFiles": [
@@ -3886,9 +3886,9 @@
         },
         {
           "file": "alpine/busybox/aports.tar.gz",
-          "url": "https://codeload.github.com/alpinelinux/aports/tar.gz/c3ef5d10e6ef6528852c51f0564963e2f8c1be19",
-          "sha256": "999dd05169449b1df3b0e22f45aed9fadeb6509dbc79931ce8af3a4184c76a05",
-          "size": 13400329
+          "url": "https://codeload.github.com/alpinelinux/aports/tar.gz/b52cea3aa8201f39769a614bd1a3d422eafc8a1c",
+          "sha256": "70b2d8f2bd6d88139c0b9e870a59f6d42b3f2dcbdfcb918f98eb87ac11decd73",
+          "size": 14194962
         },
         {
           "file": "alpine/busybox/busybox-1.37.0.tar.bz2",

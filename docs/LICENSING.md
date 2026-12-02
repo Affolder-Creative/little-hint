@@ -101,7 +101,9 @@ rehash cached inputs, assemble the bundles, and compare their complete bytes
 with the reviewed archive hashes. A missing input, hash mismatch, corrupt cache,
 changed runtime component, empty inventory, or changed bundle fails the job
 before publication. The base image digest pins the runtime Alpine packages, including its existing
-CA certificate bundle. The build does not fetch additional Alpine packages.
+CA certificate bundle. The runtime applies version-pinned BusyBox and OpenSSL
+security updates from Alpine's signed package repositories; the source gate
+requires the exact updated BusyBox package versions and aports commit.
 
 To review a dependency or base-image update:
 
