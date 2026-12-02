@@ -1,6 +1,6 @@
 import { itemPhotos } from "../shared/item-photos";
 import { randomUUID } from "node:crypto";
-import { access, mkdir, rename, rm, writeFile } from "node:fs/promises";
+import { access, mkdir, rename, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import sharp from "sharp";
 import { stamp } from "./domain";
@@ -67,6 +67,80 @@ export async function cardImage(file: string): Promise<string> {
   }
 }
 
+const avifEnabled = () => process.env.PRODUCT_IMAGE_AVIF_ENABLED !== "false";
+const avifPath = (original: string, card: boolean) =>
+  `${original}.${card ? "card" : "full"}-avif-v1.avif`;
+
+export function worthwhileAvif(webpBytes: number, avifBytes: number) {
+  return webpBytes - avifBytes >= 4096 && avifBytes <= webpBytes * 0.8;
+}
+
+export function acceptsAvif(accept = "") {
+  return accept.split(",").some((part) => {
+    const [type, ...parameters] = part.trim().toLowerCase().split(";");
+    const q = parameters.find((p) => p.trim().startsWith("q="));
+    const quality = q ? Number(q.trim().slice(2)) : 1;
+    return type.trim() === "image/avif" && quality > 0 && quality <= 1;
+  });
+}
+
+// Generate only before publishing new media. Legacy images remain WebP.
+async function prepareAvif(original: string, card: boolean) {
+  if (!avifEnabled()) return;
+  await limited(async () => {
+    const target = avifPath(original, card);
+    const temporary = `${target}.${randomUUID()}.tmp`;
+    try {
+      const baseline = await stat(card ? `${original}.card-v1.webp` : original);
+      let pipeline = sharp(original, {
+        limitInputPixels: 20_000_000,
+        animated: false,
+      });
+      if (card)
+        pipeline = pipeline.resize({
+          width: 480,
+          height: 480,
+          fit: "inside",
+          withoutEnlargement: true,
+        });
+      const buffer = await pipeline.avif({ quality: 60, effort: 2 }).toBuffer();
+      if (!worthwhileAvif(baseline.size, buffer.length)) return;
+      await writeFile(temporary, buffer, { mode: 0o600 });
+      await rename(temporary, target);
+    } catch {
+      // Optional optimization: encoding failures must not prevent uploads.
+    } finally {
+      await rm(temporary, { force: true }).catch(() => {});
+    }
+  });
+}
+
+/** Call only after authorizing access to the underlying media record. */
+export async function deliveryImage(file: string, card: boolean, accept = "") {
+  const original = path.join(mediaDir(), file);
+  if (avifEnabled() && acceptsAvif(accept)) {
+    const candidate = avifPath(original, card);
+    try {
+      await access(candidate);
+      return { file: candidate, type: "image/avif" };
+    } catch {
+      /* Use the existing WebP. */
+    }
+  }
+  return { file: card ? await cardImage(file) : original, type: "image/webp" };
+}
+
+async function removeImageFiles(original: string) {
+  for (const file of [
+    original,
+    `${original}.card-v1.webp`,
+    avifPath(original, false),
+    avifPath(original, true),
+  ]) {
+    await rm(file, { force: true });
+  }
+}
+
 export async function saveImage(buffer: Buffer, userId: string) {
   const out = await sharp(buffer, {
     limitInputPixels: 20_000_000,
@@ -86,16 +160,20 @@ export async function saveImage(buffer: Buffer, userId: string) {
   const original = path.join(mediaDir(), media.file);
   await writeFile(original, out, { mode: 0o600 });
   try {
+    await cardImage(media.file);
+    await Promise.all([
+      prepareAvif(original, false),
+      prepareAvif(original, true),
+    ]);
     await transact((s) => s.media.push(media));
   } catch (error) {
-    await rm(original, { force: true });
+    await removeImageFiles(original);
     throw error;
   }
-  await cardImage(media.file);
   return `/api/v1/media/${media.id}`;
 }
 
-// A tombstone is retained until both files have been removed successfully.
+// Retain the tombstone until the original and every derivative are removed.
 export async function removeDeletedMedia() {
   await transact(async (s) => {
     for (const media of s.media.filter(
@@ -118,10 +196,7 @@ export async function removeDeletedMedia() {
       )
         continue;
       media.deletedAt ??= new Date().toISOString();
-      await rm(path.join(mediaDir(), media.file), { force: true });
-      await rm(path.join(mediaDir(), `${media.file}.card-v1.webp`), {
-        force: true,
-      });
+      await removeImageFiles(path.join(mediaDir(), media.file));
       s.media = s.media.filter((m) => m.id !== media.id);
     }
   });

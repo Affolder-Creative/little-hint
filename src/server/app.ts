@@ -104,7 +104,7 @@ import {
   discoveryConfiguration,
 } from "./settings";
 import { mediaDir, saveImage } from "./imports";
-import { cardImage } from "./media";
+import { deliveryImage } from "./media";
 import { linkTelegram, verifyTwilio } from "./notifications";
 import type { Actor } from "../shared/model";
 import {
@@ -785,18 +785,21 @@ export async function makeApp(options: { browserTest?: boolean } = {}) {
         )
           fail(404, "Image not found.");
       }
-      const { size } = z
-        .object({ size: z.literal("card").optional() })
+      const { size, format } = z
+        .object({
+          size: z.literal("card").optional(),
+          format: z.literal("webp").optional(),
+        })
         .parse(req.query);
+      const rendition = await deliveryImage(
+        m.file,
+        size === "card",
+        format === "webp" ? "image/webp" : req.headers.accept,
+      );
       return reply
-        .type("image/webp")
-        .send(
-          createReadStream(
-            size === "card"
-              ? await cardImage(m.file)
-              : path.join(mediaDir(), m.file),
-          ),
-        );
+        .header("Vary", "Accept")
+        .type(rendition.type)
+        .send(createReadStream(rendition.file));
     },
   );
   app.get("/api/v1/admin/settings", async (req) => {

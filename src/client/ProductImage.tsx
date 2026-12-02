@@ -22,6 +22,8 @@ export function ProductImage({
   const [ready, setReady] = useState<{ key: string; src: string }>();
   const [near, setNear] = useState(full);
   const key = `${world.me.id}|${url}|${full}|${world.imageDelivery?.cacheEnabled}`;
+  const [failed, setFailed] = useState<string>();
+  const webpUrl = `${full ? url : `${url}?size=card`}${full ? "?" : "&"}format=webp`;
   const cache = world.imageDelivery?.cacheEnabled === true;
   useEffect(() => {
     const element = ref.current;
@@ -61,13 +63,15 @@ export function ProductImage({
             showingThumbnail = true;
           })
           .catch(() => forgetProductImage(`${url}?size=card`));
+      let downloaded: Blob | undefined;
       try {
-        await show(await loadProductImage(full ? url : `${url}?size=card`));
+        downloaded = await loadProductImage(full ? url : `${url}?size=card`);
+        await show(downloaded);
       } catch {
         if (live) {
           void forgetProductImage(full ? url : `${url}?size=card`);
-          if (!showingThumbnail)
-            setReady({ key, src: full ? url : `${url}?size=card` });
+          if (!showingThumbnail || downloaded?.type === "image/avif")
+            setReady({ key, src: webpUrl });
         }
       }
     };
@@ -77,6 +81,7 @@ export function ProductImage({
     const clear = () => {
       live = false;
       setReady(undefined);
+      setFailed(undefined);
     };
     window.addEventListener("product-images-cleared", clear);
     return () => {
@@ -89,18 +94,25 @@ export function ProductImage({
     <img
       ref={ref}
       src={
-        cache
-          ? ready?.key === key
-            ? ready.src
-            : undefined
-          : full
-            ? url
-            : `${url}?size=card`
+        failed === key
+          ? webpUrl
+          : cache
+            ? ready?.key === key
+              ? ready.src
+              : undefined
+            : full
+              ? url
+              : `${url}?size=card`
       }
       alt={title}
       loading={full || near ? "eager" : "lazy"}
       fetchPriority={full ? "high" : "auto"}
-      onError={onError}
+      onError={() => {
+        if (failed !== key && ref.current?.getAttribute("src") !== webpUrl) {
+          void forgetProductImage(full ? url : `${url}?size=card`);
+          setFailed(key);
+        } else onError();
+      }}
       data-product-image={url}
       data-image-size={full ? "full" : "card"}
       data-image-ready={!!(ready?.key === key) || !cache}
