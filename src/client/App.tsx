@@ -1410,46 +1410,52 @@ function GiftDetail() {
       <div className="gift-detail">
         <ItemPhotoDetail gift={gift} />
         <section className="gift-detail-info">
-          <div className="gift-recipient">
-            <GiftRecipientMarker gift={gift} />
-            <span>
-              {gift.listId ? "Wish" : "Gift idea"} for{" "}
-              {gift.recipientNames.join(" & ")}
-            </span>
-          </div>
-          <div className="section-heading">
-            <h1>{gift.title}</h1>
-            <ItemActions gift={gift} />
-          </div>
-          <GiftContext gift={gift} />
-          {!gift.listId &&
-            gift.visibilityScope === "shared" &&
-            gift.creatorName && (
-              <p className="gift-attribution">
-                <Users size={15} aria-hidden="true" /> Added by{" "}
-                {gift.creatorName}
+          <div className="gift-detail-identity">
+            <div className="gift-recipient">
+              <GiftRecipientMarker gift={gift} />
+              <span>
+                {gift.listId ? "Wish" : "Gift idea"} for{" "}
+                {gift.recipientNames.join(" & ")}
+              </span>
+            </div>
+            <div className="section-heading">
+              <h1>{gift.title}</h1>
+              <ItemActions gift={gift} />
+            </div>
+            <GiftContext gift={gift} />
+            {!gift.listId &&
+              gift.visibilityScope === "shared" &&
+              gift.creatorName && (
+                <p className="gift-attribution">
+                  <Users size={15} aria-hidden="true" /> Added by{" "}
+                  {gift.creatorName}
+                </p>
+              )}
+            {gift.listId && (gift.creatorName || gift.lastEditorName) && (
+              <p className="muted">
+                {gift.creatorName && `Added by ${gift.creatorName}`}
+                {gift.creatorName && gift.lastEditorName && " · "}
+                {gift.lastEditorName && `Last edited by ${gift.lastEditorName}`}
               </p>
             )}
-          {gift.listId && (gift.creatorName || gift.lastEditorName) && (
-            <p className="muted">
-              {gift.creatorName && `Added by ${gift.creatorName}`}
-              {gift.creatorName && gift.lastEditorName && " · "}
-              {gift.lastEditorName && `Last edited by ${gift.lastEditorName}`}
-            </p>
-          )}
-          {gift.priority && (
-            <span className={`item-priority priority-${gift.priority}`}>
-              {priorityLabels[gift.priority]}
-            </span>
-          )}
-          {gift.parentTitle && (
-            <p className="muted">
-              Part of{" "}
-              <Link to={`/gift/${gift.parentItemId}`}>{gift.parentTitle}</Link>
-            </p>
-          )}
-          <Price gift={gift} />
-          <PriceControls gift={gift} />
+            {gift.priority && (
+              <span className={`item-priority priority-${gift.priority}`}>
+                {priorityLabels[gift.priority]}
+              </span>
+            )}
+            {gift.parentTitle && (
+              <p className="muted">
+                Part of{" "}
+                <Link to={`/gift/${gift.parentItemId}`}>
+                  {gift.parentTitle}
+                </Link>
+              </p>
+            )}
+          </div>
+          <div className="gift-detail-pricing">
+            <Price gift={gift} />
+            <PriceControls gift={gift} />
+          </div>
           <p
             className={
               gift.publicationState !== "draft" &&

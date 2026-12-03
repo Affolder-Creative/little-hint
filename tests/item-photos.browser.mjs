@@ -180,6 +180,10 @@ try {
   await page.getByLabel("Remove photo 3", { exact: true }).click();
   assert.equal(await page.locator(".item-photo-preview").count(), 2);
   const input = page.locator("input[type=file][multiple]");
+  await input.focus();
+  assert(await input.evaluate((el) => el === document.activeElement));
+  assert.equal(await input.evaluate((el) => getComputedStyle(el).opacity), "0");
+  assert.equal(await page.locator(".add-photos-control").count(), 1);
   await input.setInputFiles({
     name: "photo.webp",
     mimeType: "image/webp",

@@ -97,6 +97,17 @@ for (const width of [320, 390, 768, 1440])
     } else {
       expect(countBox!.y + countBox!.height).toBeLessThanOrEqual(sortBox!.y);
     }
+    if (width <= 650) {
+      const toolbar = (await page.locator(".buying-toolbar").boundingBox())!;
+      expect(Math.abs(sortBox!.x - toolbar.x)).toBeLessThan(1);
+    }
+    const firstGift = (await page
+      .locator(".buying-row")
+      .first()
+      .boundingBox())!;
+    expect(
+      firstGift.y - (previousBox!.y + previousBox!.height),
+    ).toBeGreaterThanOrEqual(12);
     expect(previousBox!.y).toBeGreaterThan(sortBox!.y + sortBox!.height);
     expect(Math.abs(previousBox!.y - nextBox!.y)).toBeLessThan(2);
     await page.screenshot({

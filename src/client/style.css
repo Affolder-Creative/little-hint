@@ -5139,20 +5139,23 @@ a.button:is(:hover, :focus, :active),
   color: var(--text);
   z-index: 1;
 }
-.item-photo-actions .upload {
+.item-photo-actions .upload,
+.add-photos-control {
   position: relative;
   min-height: 44px;
   color: var(--text);
   cursor: pointer;
 }
-.item-photo-actions .upload input {
+.item-photo-actions .upload input,
+.add-photos-control input {
   position: absolute;
   inset: 0;
   width: 100%;
   opacity: 0;
   cursor: pointer;
 }
-.item-photo-actions .upload:focus-within {
+.item-photo-actions .upload:focus-within,
+.add-photos-control:focus-within {
   outline: 3px solid var(--accent);
   outline-offset: 3px;
 }
@@ -5661,7 +5664,7 @@ a.button:is(:hover, :focus, :active),
 .buying-arrival-filters {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 20px;
+  gap: 0 20px;
   margin-bottom: 0;
 }
 .buying-arrival-filters button {
@@ -5788,4 +5791,99 @@ a.button:is(:hover, :focus, :active),
 .received-gift-list h2 {
   font-size: 17px;
   margin: 0;
+}
+
+/* Content-sized sort keeps the caret attached to the selected label. */
+.buying-toolbar .buying-sort {
+  position: relative;
+  width: max-content;
+  max-width: 100%;
+}
+.buying-toolbar .buying-sort::after {
+  content: attr(data-value);
+  display: block;
+  visibility: hidden;
+  padding-right: 24px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.buying-toolbar .buying-sort select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+}
+.buying-toolbar .buying-sort {
+  min-height: 44px;
+}
+@media (max-width: 650px) {
+  .buying-toolbar .buying-sort {
+    min-height: 36px;
+  }
+  .buying-toolbar .buying-sort::after {
+    font-size: 13px;
+  }
+}
+.wish-reuse-names {
+  margin: 4px 0;
+  padding-inline-start: 18px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.wish-reuse-names li + li {
+  margin-top: 4px;
+}
+.wish-reuse-summary {
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+.add-photos-control {
+  width: fit-content;
+}
+.add-photos-control:has(input:disabled) {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.add-photos-control input:disabled {
+  cursor: not-allowed;
+}
+
+.gift-detail-identity,
+.gift-detail-pricing {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  width: 100%;
+  min-width: 0;
+}
+.gift-detail-identity > :is(p, .gift-recipient, .section-heading),
+.gift-detail-pricing > p {
+  margin: 0;
+}
+.gift-detail-identity > .section-heading {
+  width: 100%;
+  margin-top: 4px;
+}
+.gift-detail-pricing:empty {
+  display: none;
+}
+
+.event-overview:has(+ .spending-quick) {
+  margin-bottom: 0;
+  padding-bottom: 16px;
+  border-bottom: 0;
+}
+.gift-detail-identity > .muted {
+  font-size: 13px;
+}
+
+@media (max-width: 650px) {
+  .buying-toolbar:not(.is-selecting) .buying-sort {
+    justify-self: start;
+    margin-left: 0;
+  }
+}
+
+.buying-toolbar:has(.collection-page-buttons) {
+  margin-bottom: 16px;
 }

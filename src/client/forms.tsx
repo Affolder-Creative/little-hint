@@ -2226,7 +2226,7 @@ function GiftEditor({
           <p className="muted">
             {photos.length} of {photoLimit} photos
           </p>
-          <label className="upload">
+          <label className="upload add-photos-control">
             <Upload size={18} aria-hidden="true" />
             <span>{uploading ? "Uploading photos…" : "Add photos"}</span>
             <input
