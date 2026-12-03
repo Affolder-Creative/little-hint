@@ -1,6 +1,14 @@
 import { WishReuse } from "./WishReuse";
 import { CollectionStatus, useCollection } from "./Pagination";
-import { Archive, Trash2 } from "lucide-react";
+import {
+  Archive,
+  ArchiveRestore,
+  Copy,
+  MoveRight,
+  Pencil,
+  Star,
+  Trash2,
+} from "lucide-react";
 import { dismissActionMenu } from "./menu-dismiss";
 import "./action-menu.css";
 import {
@@ -420,10 +428,27 @@ export function TrashButton({
             <button type="button" className="text-button danger" disabled>
               <Trash2 size={16} aria-hidden="true" /> Move to Trash
             </button>
-            <p className="muted">{entry.lifecycle.message}</p>
+            <p className="muted menu-action-help">{entry.lifecycle.message}</p>
           </>
         )}
-        <AdminOverrideButton kind={kind} entry={entry} operation="trash" />
+        {entry.lifecycle.overrideOperations?.includes("trash") && (
+          <div
+            className="admin-override-actions"
+            role="group"
+            aria-label="Admin override"
+          >
+            <p className="admin-override-heading">Admin override</p>
+            <p className="muted">
+              These actions require an admin review and reason.
+            </p>
+            <AdminOverrideButton
+              kind={kind}
+              entry={entry}
+              operation="trash"
+              compact
+            />
+          </div>
+        )}
       </>
     );
   return (
@@ -536,6 +561,7 @@ export function ItemActions({ gift }: { gift: GiftView }) {
           )
         }
       >
+        <Pencil size={16} aria-hidden="true" />
         Edit {gift.listId ? "item" : "gift idea"}
       </button>
       <button
@@ -545,6 +571,7 @@ export function ItemActions({ gift }: { gift: GiftView }) {
           open(`Priority for ${gift.title}`, <PriorityForm gift={gift} />)
         }
       >
+        <Star size={16} aria-hidden="true" />
         Set priority
       </button>
       {!parentArchived &&
@@ -563,6 +590,11 @@ export function ItemActions({ gift }: { gift: GiftView }) {
               toast(gift.archived ? "Item restored." : "Item archived.");
             }}
           >
+            {gift.archived ? (
+              <ArchiveRestore size={16} aria-hidden="true" />
+            ) : (
+              <Archive size={16} aria-hidden="true" />
+            )}
             {gift.archived ? "Restore item" : "Archive item"}
           </RunButton>
         )}
@@ -585,6 +617,7 @@ export function ItemActions({ gift }: { gift: GiftView }) {
                 )
               }
             >
+              <Copy size={16} aria-hidden="true" />
               Copy to another list
             </button>
             {!gift.archived && (
@@ -602,6 +635,7 @@ export function ItemActions({ gift }: { gift: GiftView }) {
                   )
                 }
               >
+                <MoveRight size={16} aria-hidden="true" />
                 Move to another list
               </button>
             )}

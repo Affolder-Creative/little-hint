@@ -848,7 +848,6 @@ export function EventPage() {
           <EventDate date={event.eventDate} />
         </p>
       )}
-      <SpendingSummary event={event.id} />
       <div className="event-overview">
         <PrivacyDetails key={event.id} list={event} />
         <dl className="event-facts">
@@ -877,6 +876,7 @@ export function EventPage() {
         </dl>
         <GuidelineLabel amount={event.spendingGuidelineCents} />
       </div>
+      <SpendingSummary event={event.id} />
       {event.archived && (
         <p className="notice">
           This event is archived. Items and purchase history are kept.

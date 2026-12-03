@@ -135,7 +135,15 @@ for (const [width, theme] of [
       .getByRole("button", { name: "Copy to another list", exact: true })
       .click();
     const dialog = page.getByRole("dialog");
-    await expect(dialog.getByText("1 selected", { exact: true })).toBeVisible();
+    await expect(dialog.getByLabel("Selected wish")).toContainText(
+      f.archived.title,
+    );
+    await expect(
+      dialog.getByRole("button", { name: "Change selection" }),
+    ).toHaveCount(0);
+    await expect(dialog.getByText("1 selected", { exact: true })).toHaveCount(
+      0,
+    );
     await page.screenshot({
       path: info.outputPath(`reuse-single-selection-${width}-${theme}.png`),
     });

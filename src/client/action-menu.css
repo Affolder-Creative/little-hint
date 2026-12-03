@@ -68,3 +68,10 @@
   border-block-start: 0;
   margin-block-start: 0;
 }
+
+.entry-actions-content .menu-action-help {
+  margin: 0;
+  padding: 4px 12px;
+  font-size: 13px;
+  line-height: 1.5;
+}

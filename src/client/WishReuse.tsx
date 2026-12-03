@@ -34,7 +34,7 @@ export function WishReuse({
     refetchOnWindowFocus: false,
   });
   const [selected, select] = useState(initialIds);
-  const [selecting, setSelecting] = useState(!initialIds.length);
+  const selecting = !initialIds.length;
   const [page, setPage] = useState(0);
   const [search, setSearch] = useState("");
   const [operation, setOperation] = useState(initialOperation);
@@ -154,7 +154,7 @@ export function WishReuse({
           )}
           <details>
             <summary>Selected wishes ({chosen.length})</summary>
-            <ul>
+            <ul className="wish-reuse-names">
               {chosen.map((i) => (
                 <li key={i.id}>{i.title}</li>
               ))}
@@ -281,23 +281,17 @@ export function WishReuse({
               )}
             </>
           ) : (
-            <section className="text-stack">
-              <p role="status">{chosen.length} selected</p>
-              <ul>
-                {chosen.map((i) => (
-                  <li key={i.id}>
-                    {i.title}
-                    {i.archived ? " · Archived" : ""}
-                  </li>
-                ))}
-              </ul>
-              <button
-                type="button"
-                className="text-button"
-                onClick={() => setSelecting(true)}
-              >
-                Change selection
-              </button>
+            <section
+              className="text-stack wish-reuse-summary"
+              aria-label="Selected wish"
+            >
+              <p className="muted">Wish</p>
+              {chosen.map((item) => (
+                <p key={item.id}>
+                  {item.title}
+                  {item.archived ? " · Archived" : ""}
+                </p>
+              ))}
             </section>
           )}
           {operation === "move" && chosen.length > 0 && !canMove && (
