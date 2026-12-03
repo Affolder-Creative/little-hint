@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.15.1](https://github.com/Affolder-Creative/little-hint/compare/v1.15.0...v1.15.1) (2026-12-03)
+
+
+### Fixes
+
+* polish gift editing and Buying controls ([#329](https://github.com/Affolder-Creative/little-hint/issues/329)) ([df67626](https://github.com/Affolder-Creative/little-hint/commit/df6762640c395f6c1ca94bf93482f6c48c7e7c32))
+
 ## [1.15.0](https://github.com/Affolder-Creative/little-hint/compare/v1.14.1...v1.15.0) (2026-12-02)
 
 
