@@ -740,8 +740,12 @@ export function Buying() {
                           : arrivalLabel(r.purchased, r.inHandQuantity)}
                       </p>
                     )}
-                    {r.exchangeId && (
-                      <p className="muted">Secret gift exchange</p>
+                    {(r.exchangeId || r.protectedReport) && (
+                      <p className="muted">
+                        {r.protectedReport
+                          ? "Protected purchase"
+                          : "Secret gift exchange"}
+                      </p>
                     )}
                     <SpendingGuidance
                       context={reservationSpendingContext(world, r)}
@@ -800,24 +804,27 @@ export function Buying() {
                               updateAction}
                             {(!needsBuying || view === "purchased") &&
                               shopAction}
-                            {!r.exchangeId && r.item && !r.item.archived && (
-                              <button
-                                className="text-button"
-                                onClick={() =>
-                                  open(
-                                    "Share the cost",
-                                    <ShareCostForm reservation={r} />,
-                                  )
-                                }
-                              >
-                                <Users size={16} aria-hidden="true" />
-                                {r.poolCostReview
-                                  ? "Review shared cost"
-                                  : r.poolTargetCents !== undefined
-                                    ? "Edit contribution goal"
-                                    : "Share the cost"}
-                              </button>
-                            )}
+                            {!r.exchangeId &&
+                              !r.protectedReport &&
+                              r.item &&
+                              !r.item.archived && (
+                                <button
+                                  className="text-button"
+                                  onClick={() =>
+                                    open(
+                                      "Share the cost",
+                                      <ShareCostForm reservation={r} />,
+                                    )
+                                  }
+                                >
+                                  <Users size={16} aria-hidden="true" />
+                                  {r.poolCostReview
+                                    ? "Review shared cost"
+                                    : r.poolTargetCents !== undefined
+                                      ? "Edit contribution goal"
+                                      : "Share the cost"}
+                                </button>
+                              )}
                             <button
                               className="text-button danger menu-destructive"
                               onClick={() =>

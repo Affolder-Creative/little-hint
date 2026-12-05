@@ -1,3 +1,4 @@
+import { protectedReservation } from "./privacy-review";
 import { reconcileOffers } from "./contribution-offers";
 import { buyingCommand } from "./buying-commands";
 import { isPriceRange, priceEstimateCents } from "../shared/price";
@@ -226,9 +227,37 @@ function snapshot(s: State, a: Actor, reservationId: string): SpendingRecord {
         : 1,
     ),
     sharing: "private",
-    protected: !!r.exchangeId || (!i?.listId && i?.visibility === "private"),
+    protected:
+      protectedReservation(r) || (!i?.listId && i?.visibility === "private"),
     history: [],
   };
+}
+/** A claim records only the buyer's actual input, never a listed-price estimate. */
+export function recordClaimPurchase(
+  s: State,
+  a: Actor,
+  reservationId: string,
+  quantity: number,
+  amountCents: number | null,
+  date: string | null,
+) {
+  const purchase: SpendingRecord = {
+    ...snapshot(s, a, reservationId),
+    kind: "purchase",
+    quantity,
+    amountCents,
+    date,
+    unitEstimateCents: undefined,
+    history: [
+      {
+        actorId: a.id,
+        at: new Date().toISOString(),
+        description: "Claimed reported purchase",
+      },
+    ],
+  };
+  s.spendingRecords.push(purchase);
+  return purchase;
 }
 function canAssignList(s: State, r: SpendingRecord) {
   if (r.kind === "refund" || r.sourceId) return false;

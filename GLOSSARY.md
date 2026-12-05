@@ -66,3 +66,6 @@ A shopper's record that someone else bought a gift. It covers the reported quant
 
 **Protected purchase report**:
 A purchase report that keeps the buyer and reporter anonymous to other shoppers, including helpers recording secret-exchange gifts. It does not identify or fulfill an exchange assignment.
+
+**Purchase claim**:
+The linked buyer’s explicit acceptance of an entire purchase report as their own purchase. The claim transfers covered quantity to their gift plan and keeps the original report as history.

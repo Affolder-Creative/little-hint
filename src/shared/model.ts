@@ -281,7 +281,13 @@ export interface PurchaseReport extends Base {
   reporterId: string;
   quantity: number;
   protected: boolean;
-  status: "active" | "withdrawn";
+  status: "active" | "withdrawn" | "claimed";
+  claim?: {
+    userId: string;
+    reservationId: string;
+    purchaseId: string;
+    at: string;
+  };
   buyerPersonId?: string;
   buyerName?: string;
   buyerNameSnapshot?: string;
@@ -291,7 +297,7 @@ export interface PurchaseReport extends Base {
   history: Array<{
     actorId: string;
     at: string;
-    action: "reported" | "corrected" | "withdrawn";
+    action: "reported" | "corrected" | "withdrawn" | "claimed";
     quantity: number;
     buyerPersonId?: string;
     buyerName?: string;
@@ -303,7 +309,7 @@ export interface PurchaseReportView {
   title: string;
   quantity: number;
   protected: boolean;
-  status: "active" | "withdrawn";
+  status: "active" | "withdrawn" | "claimed";
   buyerName?: string;
   buyerPersonId?: string;
   buyerKind?: "unknown" | "profile" | "name";
@@ -311,6 +317,8 @@ export interface PurchaseReportView {
   reporterName?: string;
   createdAt?: string;
   revision?: number;
+  canClaim?: boolean;
+  claimedReservationId?: string;
   canCorrect: boolean;
   canEditBuyer: boolean;
   sourceState?: GiftSourceState;
@@ -322,6 +330,9 @@ export interface CoverageConflict {
   message: string;
 }
 export interface Reservation extends Base {
+  /** Protected claim, deliberately independent of any exchange assignment. */
+  protectedReport?: boolean;
+  sourceReportRevealGivers?: boolean;
   coverageReviewed?: Record<string, string>;
   coverageConflict?: CoverageConflict;
   sourceExchangeRevealGivenGivers?: boolean;
@@ -717,6 +728,8 @@ export interface SmsGrant extends Base {
   expiresAt: string;
 }
 export interface ReceivedGift extends Base {
+  protectedReport?: boolean;
+  reportRevealGivers?: boolean;
   exchangeRevealGivenGivers?: boolean;
   givenQuantity: number;
   exchangeId?: string;

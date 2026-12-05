@@ -1,3 +1,4 @@
+import { PurchaseClaimForm } from "./PurchaseClaimForm";
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
@@ -270,7 +271,7 @@ export function PurchaseReportForm({
             <>
               <Field
                 label="Who bought it?"
-                hint="Optional. Naming a buyer does not change their spending or give them control of this report."
+                hint="Optional. A linked buyer can later claim this purchase themselves. Naming them does not change their spending."
               >
                 <select
                   value={buyerKind}
@@ -339,19 +340,21 @@ export function PurchaseReportRow({
     <div className="purchase-report-row">
       <div>
         {receipt && (
-          <h2>
+          <h3>
             {r.sourceState === "active" ? (
               <Link to={`/gift/${r.itemId}`}>{r.title}</Link>
             ) : (
               r.title
             )}
-          </h2>
+          </h3>
         )}
         <p>
           <strong>
             {r.status === "withdrawn"
               ? "Report withdrawn"
-              : `${r.quantity} reported purchased`}
+              : r.status === "claimed"
+                ? `${r.quantity} claimed by buyer`
+                : `${r.quantity} reported purchased`}
           </strong>
           {r.buyerName ? ` · Bought by ${r.buyerName}` : ""}
         </p>
@@ -377,7 +380,9 @@ export function PurchaseReportRow({
                   ? "Reported"
                   : entry.action === "corrected"
                     ? "Corrected"
-                    : "Withdrawn"}{" "}
+                    : entry.action === "claimed"
+                      ? "Claimed"
+                      : "Withdrawn"}{" "}
                 · {entry.quantity}
                 {entry.buyerName ? ` · ${entry.buyerName}` : ""} ·{" "}
                 {formatDateTime(entry.at)}
@@ -386,6 +391,24 @@ export function PurchaseReportRow({
           </details>
         )}
       </div>
+      {r.claimedReservationId && (
+        <Link
+          className="text-button"
+          to={`/buying?reservation=${r.claimedReservationId}`}
+        >
+          Manage purchase
+        </Link>
+      )}
+      {r.canClaim && (
+        <button
+          className="text-button"
+          onClick={() =>
+            open("Claim your purchase", <PurchaseClaimForm report={r} />)
+          }
+        >
+          Claim purchase
+        </button>
+      )}
       {r.canCorrect && (
         <div className="actions">
           <button
@@ -420,6 +443,11 @@ export function YourReports() {
     queryFn: () => api<PurchaseReportView[]>("purchase-reports"),
     retry: false,
   });
+  const claims = useQuery({
+    queryKey: ["purchase-reports", "claims", world.me.id],
+    queryFn: () => api<PurchaseReportView[]>("purchase-reports/claims"),
+    retry: false,
+  });
   return (
     <>
       <Link className="back-link" to="/buying">
@@ -427,27 +455,62 @@ export function YourReports() {
       </Link>
       <Header
         title="Your reports"
-        description="Purchases you reported for someone else. These do not count toward your spending."
+        description="Review reported purchases and claim gifts you bought."
       />
-      {query.error ? (
+      {claims.error ? (
         <p role="alert">
-          Could not load reports.{" "}
-          <button className="text-button" onClick={() => void query.refetch()}>
+          Could not load purchases to claim.{" "}
+          <button className="text-button" onClick={() => void claims.refetch()}>
             Try again
           </button>
         </p>
-      ) : !query.data ? (
-        <p role="status">Loading reports…</p>
-      ) : query.data.length ? (
-        query.data.map((r) => (
-          <PurchaseReportRow key={r.id} report={r} receipt />
-        ))
+      ) : !claims.data ? (
+        <p role="status">Checking purchases to claim…</p>
       ) : (
-        <Empty title="No purchases reported">
-          Open a gift and choose Someone else bought this when you know it has
-          already been purchased.
-        </Empty>
+        claims.data.length > 0 && (
+          <section
+            className="claim-reports-section"
+            aria-labelledby="claim-reports-heading"
+          >
+            <h2 id="claim-reports-heading">Your reported purchases</h2>
+            <p className="muted">
+              Named as the buyer? Claim the purchase to manage it yourself.
+            </p>
+            {claims.data.map((r) => (
+              <PurchaseReportRow key={r.id} report={r} receipt />
+            ))}
+          </section>
+        )
       )}
+      <section aria-labelledby="reported-by-you-heading">
+        <h2 id="reported-by-you-heading">Reported by you</h2>
+        {query.error ? (
+          <p role="alert">
+            Could not load reports.{" "}
+            <button
+              className="text-button"
+              onClick={() => void query.refetch()}
+            >
+              Try again
+            </button>
+          </p>
+        ) : !query.data ? (
+          <p role="status">Loading reports…</p>
+        ) : query.data.length ? (
+          query.data.map((r) => (
+            <PurchaseReportRow key={r.id} report={r} receipt />
+          ))
+        ) : claims.data?.length ? (
+          <p className="muted">
+            You have not reported any purchases for someone else.
+          </p>
+        ) : (
+          <Empty title="No purchases reported">
+            Open a gift and choose Someone else bought this when you know it has
+            already been purchased.
+          </Empty>
+        )}
+      </section>
     </>
   );
 }

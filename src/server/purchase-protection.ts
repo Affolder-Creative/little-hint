@@ -11,7 +11,7 @@ import {
   mode,
   itemVisible,
 } from "./domain-access";
-import { reservationNeedsReview } from "./privacy-review";
+import { protectedReservation, reservationNeedsReview } from "./privacy-review";
 import { fail } from "./domain-common";
 import { manages, canPurge } from "./management";
 
@@ -82,7 +82,7 @@ export function protection(
           { ...i, deletedAt: undefined },
         ) &&
         (r.buyerId === a.id ||
-          (!r.exchangeId &&
+          (!protectedReservation(r) &&
             !reservationNeedsReview(s, r) &&
             (!recipient(s, a, i) || mode(s, i) === "transparent")))
       );

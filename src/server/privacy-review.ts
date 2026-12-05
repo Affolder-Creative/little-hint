@@ -1,6 +1,12 @@
 import type { Comment, Item, Reservation, State } from "../shared/model";
 import { controllers } from "./domain-access";
 
+export function protectedReservation(
+  r: Pick<Reservation, "exchangeId" | "protectedReport"> | undefined,
+) {
+  return !!(r?.exchangeId || r?.protectedReport);
+}
+
 /** A review candidate is not proof that the author intended an exchange. */
 export function possibleLegacyExchange(s: State, userId: string, item: Item) {
   return s.exchanges.some((e) =>
@@ -20,7 +26,7 @@ export function reservationNeedsReview(s: State, r: Reservation) {
   return (
     !!r.privacyReview ||
     (r.ordinary !== true &&
-      !r.exchangeId &&
+      !protectedReservation(r) &&
       !!item &&
       possibleLegacyExchange(s, r.buyerId, item))
   );

@@ -1,3 +1,4 @@
+import { protectedReservation } from "./privacy-review";
 import { recordedGiftCost } from "./shared-cost";
 import {
   giftCoverage,
@@ -73,7 +74,7 @@ export function buyingCommand(
         !r ||
         !item ||
         !canShop(s, a, item) ||
-        (r.exchangeId && r.buyerId !== a.id)
+        (protectedReservation(r) && r.buyerId !== a.id)
       )
         fail(404, "Gift plan not available.");
       const conflict = coverageConflict(s, a, r);
@@ -319,7 +320,7 @@ export function buyingCommand(
       closeOwnOffers(s, a, r.itemId);
       acceptOffers(s, a, r, offers);
       registerSpendingReservation(s, a, r.id);
-      if (!r.exchangeId) emitGiftActivity(s, a, i, "reservation");
+      if (!protectedReservation(r)) emitGiftActivity(s, a, i, "reservation");
       return { id: r.id };
     }
     case "reservations.update": {
@@ -409,7 +410,10 @@ export function buyingCommand(
         (p.poolTotalCents !== undefined || p.poolTargetCents !== undefined) &&
         (p.poolTotalCents !== r.poolTotalCents ||
           p.poolTargetCents !== r.poolTargetCents) &&
-        (r.exchangeId || !i || !itemVisible(s, a, i) || archived(s, i))
+        (protectedReservation(r) ||
+          !i ||
+          !itemVisible(s, a, i) ||
+          archived(s, i))
       )
         fail(400, "Contributions are not available for this reservation.");
       const pledged = s.contributions
@@ -491,7 +495,7 @@ export function buyingCommand(
           c.status = "cancelled";
           touch(c);
         }
-      if (!r.exchangeId && i && !itemTrashed(s, i))
+      if (!protectedReservation(r) && i && !itemTrashed(s, i))
         emitGiftActivity(s, a, i, increased ? "purchase" : "reservation", {
           reservationId: r.id,
           action: !r.quantity ? "released" : undefined,
@@ -511,7 +515,7 @@ export function buyingCommand(
           (r) =>
             r.id === p.reservationId &&
             r.quantity > 0 &&
-            !r.exchangeId &&
+            !protectedReservation(r) &&
             r.poolTargetCents,
         ) ?? fail(404, "Shared gift not found.");
       const i = getItem(s, a, r.itemId);

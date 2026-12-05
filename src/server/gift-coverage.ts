@@ -39,7 +39,20 @@ export function coverageConflict(
 ): CoverageConflict | undefined {
   if (!s.items.some((i) => i.id === r.itemId)) return;
   const coverage = giftCoverage(s, r.itemId);
-  if (!r.quantity || !coverage.reported || coverage.total <= coverage.requested)
+  const claimedCoverage = s.purchaseReports.some(
+    (report) =>
+      report.itemId === r.itemId &&
+      report.status === "claimed" &&
+      report.claim &&
+      coverage.reservationQuantities.some(
+        (v) => v.id === report.claim!.reservationId,
+      ),
+  );
+  if (
+    !r.quantity ||
+    (!coverage.reported && !claimedCoverage) ||
+    coverage.total <= coverage.requested
+  )
     return;
   const token = createHash("sha256")
     .update(
@@ -56,7 +69,7 @@ export function coverageConflict(
     token,
     reviewed: r.coverageReviewed?.[a.id] === token,
     message:
-      "Reported purchases and existing reservations exceed the quantity wanted for this gift.",
+      "Purchases and existing reservations exceed the quantity wanted for this gift.",
   };
 }
 

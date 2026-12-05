@@ -31,7 +31,7 @@
   flex: 1 1 24rem;
   overflow-wrap: anywhere;
 }
-.purchase-report-row h2 {
+.purchase-report-row h3 {
   font-size: 18px;
   margin: 0 0 8px;
 }
@@ -96,4 +96,17 @@
     flex: 0 0 auto;
     width: auto;
   }
+}
+
+.claim-reports-section {
+  margin-bottom: 32px;
+}
+.claim-reports-section > .muted {
+  font-size: 14px;
+  margin-top: 8px;
+}
+.purchase-report-row > .text-button {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
 }

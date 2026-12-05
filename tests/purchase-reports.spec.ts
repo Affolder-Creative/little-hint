@@ -2,7 +2,11 @@ import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { fixture } from "./privacy-fixture";
 import { command, giftView, world } from "../src/server/domain";
-import { ownReports, reportView } from "../src/server/purchase-reports";
+import {
+  claimReports,
+  ownReports,
+  reportView,
+} from "../src/server/purchase-reports";
 import { expectDialogFieldsToFit } from "./browser-helpers";
 
 for (const width of [320, 768, 1440])
@@ -28,6 +32,8 @@ for (const width of [320, 768, 1440])
         try {
           if (path === "world")
             return route.fulfill({ json: world(f.state, viewer) });
+          if (path === "purchase-reports/claims")
+            return route.fulfill({ json: claimReports(f.state, viewer) });
           if (path === "purchase-reports")
             return route.fulfill({ json: ownReports(f.state, viewer) });
           if (

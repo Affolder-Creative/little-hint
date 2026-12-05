@@ -250,6 +250,89 @@ describe.skipIf(!url)("persisted purchase reports", () => {
     expect(await db.readState()).toEqual(state);
   });
 
+  it.each([true, false])(
+    "serializes a whole claim against correction (claim first: %s)",
+    async (claimFirst) => {
+      await db.transact((s) =>
+        save(s, { buyerPersonId: f.state.people[2].id }),
+      );
+      const state = await db.readState(),
+        report = state.purchaseReports[0];
+      const payload = { reportId: report.id, revision: report.revision };
+      const reviewed = command(
+        state,
+        f.actors[2],
+        "purchase-reports.claim-preview",
+        payload,
+      ) as { token: string };
+      const claim = () =>
+        db.transact((s) =>
+          command(s, f.actors[2], "purchase-reports.claim", {
+            ...payload,
+            reviewToken: reviewed.token,
+            confirmed: true,
+          }),
+        );
+      const correction = () =>
+        db.transact((s) =>
+          save(s, {
+            ...payload,
+            quantity: 2,
+            buyerPersonId: f.state.people[2].id,
+          }),
+        );
+      const result = await Promise.allSettled(
+        claimFirst ? [claim(), correction()] : [correction(), claim()],
+      );
+      expect(result.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+      const after = await db.readState();
+      expect(after.purchaseReports[0].history).toHaveLength(2);
+      const claimed = after.purchaseReports[0].status === "claimed";
+      expect(after.reservations).toHaveLength(claimed ? 1 : 0);
+      expect(
+        after.spendingRecords.filter((r) => r.kind === "purchase"),
+      ).toHaveLength(claimed ? 1 : 0);
+    },
+  );
+
+  it("commits concurrent claim retries once and persists claimed history across reads", async () => {
+    await db.transact((s) =>
+      save(s, { buyerPersonId: f.state.people[2].id, protected: true }),
+    );
+    const state = await db.readState(),
+      report = state.purchaseReports[0];
+    const payload = { reportId: report.id, revision: report.revision };
+    const review = command(
+      state,
+      f.actors[2],
+      "purchase-reports.claim-preview",
+      payload,
+    ) as { token: string };
+    const body = { ...payload, reviewToken: review.token, confirmed: true };
+    await Promise.all(
+      [1, 2].map(() =>
+        db.transact((s) =>
+          idempotent(
+            s,
+            f.actors[2],
+            "claim_integration_retry",
+            "purchase-reports.claim",
+            body,
+          ),
+        ),
+      ),
+    );
+    const after = await db.readState();
+    expect(after.purchaseReports[0].status).toBe("claimed");
+    expect(after.reservations).toHaveLength(1);
+    expect(after.reservations[0].protectedReport).toBe(true);
+    expect(
+      after.spendingRecords.filter((r) => r.kind === "purchase"),
+    ).toHaveLength(1);
+    expect(await db.readState()).toEqual(after);
+    expect(giftView(after, f.actors[3], after.items[0]).available).toBe(0);
+  });
+
   it("authorizes real HTTP routes and omits protected identities from admin responses", async () => {
     const app = await (await import("../src/server/app")).makeApp();
     const origin = "http://localhost:3197";
@@ -323,7 +406,7 @@ describe.skipIf(!url)("persisted purchase reports", () => {
           headers: { cookie },
         });
       expect((await get(cookies[0])).statusCode).toBe(404);
-      expect((await get(cookies[2])).statusCode).toBe(404);
+      expect((await get(cookies[2])).json()).toMatchObject({ canClaim: true });
       const admin = await get(cookies[3]);
       expect(admin.statusCode, admin.body).toBe(200);
       expect(admin.json()).toMatchObject({
@@ -346,6 +429,47 @@ describe.skipIf(!url)("persisted purchase reports", () => {
         buyerPersonId: f.state.people[2].id,
       });
       expect((await db.readState()).spendingRecords).toEqual([]);
+      const claimBody = { reportId: id, revision: own.json().revision };
+      expect(
+        (
+          await post(
+            "/api/v1/purchase-reports/claim-preview",
+            claimBody,
+            cookies[0],
+          )
+        ).statusCode,
+      ).toBe(404);
+      expect(
+        (
+          await post(
+            "/api/v1/purchase-reports/claim-preview",
+            claimBody,
+            cookies[3],
+          )
+        ).statusCode,
+      ).toBe(404);
+      const claimReview = await post(
+        "/api/v1/purchase-reports/claim-preview",
+        claimBody,
+        cookies[2],
+      );
+      expect(claimReview.statusCode, claimReview.body).toBe(200);
+      const claimed = await post(
+        "/api/v1/purchase-reports/claim",
+        {
+          ...claimBody,
+          reviewToken: claimReview.json().token,
+          confirmed: true,
+        },
+        cookies[2],
+      );
+      expect(claimed.statusCode, claimed.body).toBe(200);
+      expect((await get(cookies[0])).statusCode).toBe(404);
+      expect((await get(cookies[1])).json()).toMatchObject({
+        status: "claimed",
+        canCorrect: false,
+      });
+      expect((await get(cookies[2])).json()).not.toHaveProperty("history");
     } finally {
       vi.useRealTimers();
       await app.close();

@@ -1,5 +1,6 @@
 import { buyingBatchReview } from "./buying-batch";
-import { ownReports, reportView } from "./purchase-reports";
+import { claimOptions } from "./purchase-report-claims";
+import { ownReports, reportView, claimReports } from "./purchase-reports";
 import { registerGiftPreviews } from "./gift-preview";
 import { receivedGifts, sharedGifts, givingContext } from "./giving";
 import { registerAdminGiftProtection } from "./admin-gift-protection";
@@ -645,6 +646,12 @@ export async function makeApp(options: { browserTest?: boolean } = {}) {
   app.get("/api/v1/purchase-reports", async (req) =>
     ownReports(await readState(), await actor(req)),
   );
+  app.get("/api/v1/purchase-reports/claims", async (req) =>
+    claimReports(await readState(), await actor(req)),
+  );
+  app.get("/api/v1/purchase-reports/:id/claim-options", async (req: any) =>
+    claimOptions(await readState(), await actor(req), req.params.id),
+  );
   app.get("/api/v1/purchase-reports/:id", async (req: any) => {
     const s = await readState(),
       a = await actor(req);
@@ -654,6 +661,8 @@ export async function makeApp(options: { browserTest?: boolean } = {}) {
     );
   });
   routes["purchase-reports/preview"] = "purchase-reports.preview";
+  routes["purchase-reports/claim-preview"] = "purchase-reports.claim-preview";
+  routes["purchase-reports/claim"] = "purchase-reports.claim";
   routes["purchase-reports/save"] = "purchase-reports.save";
   routes["reservations/review-coverage"] = "reservations.review-coverage";
   for (const action of managementActions)

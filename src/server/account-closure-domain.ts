@@ -439,7 +439,7 @@ export function closeAccountData(
       .map((r) => r.id),
   );
   s.purchaseReports = s.purchaseReports.filter((r) => {
-    if (r.reporterId !== a.id) return true;
+    if (r.reporterId !== a.id || r.claim) return true;
     const item = s.items.find((i) => i.id === r.itemId);
     if (!item || removedItems.has(item.id)) return false;
     const groups = item.listId
@@ -452,6 +452,7 @@ export function closeAccountData(
   });
   for (const r of s.purchaseReports) {
     if (r.reporterId === a.id) r.reporterId = anonymous;
+    if (r.claim?.userId === a.id) r.claim.userId = anonymous;
     if (r.buyerPersonId && plan.own.has(r.buyerPersonId)) {
       r.buyerPersonId = anonymous;
       r.buyerNameSnapshot = "Former member";

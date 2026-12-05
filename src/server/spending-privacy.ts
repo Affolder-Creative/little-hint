@@ -1,4 +1,4 @@
-import { reservationNeedsReview } from "./privacy-review";
+import { protectedReservation, reservationNeedsReview } from "./privacy-review";
 import type { State } from "../shared/model";
 import type { SpendingRecord, SpendingConnection } from "../shared/spending";
 import { controllers } from "./domain-access";
@@ -18,7 +18,7 @@ export function protectedSpending(
   return (
     !!r.protected ||
     !!item?.excludedUserIds?.some((id) => c?.users.includes(id)) ||
-    !!reservation?.exchangeId ||
+    protectedReservation(reservation) ||
     !!(reservation && reservationNeedsReview(s, reservation)) ||
     !!(r.reservationId && (!reservation || !item)) ||
     !!(item && !item.listId && item.visibility === "private") ||
@@ -39,7 +39,7 @@ export function reconcileSpendingPrivacy(s: State) {
     const item = s.items.find((v) => v.id === reservation?.itemId);
     if (item)
       r.protected =
-        !!reservation?.exchangeId ||
+        protectedReservation(reservation) ||
         (!item.listId && item.visibility === "private");
     const c = s.spendingConnections.find((c) => c.id === r.connectionId);
     if (!protectedSpending(s, r, c)) continue;
