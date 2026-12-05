@@ -49,13 +49,13 @@ function accept(f: ReturnType<typeof setup>) {
   });
 }
 describe("self-managed wish-list co-management", () => {
-  it("requires mutual consent, uses separate authority, locks reveal policy, and permits shopping", () => {
+  it("requires mutual consent, uses separate authority, locks gifting policy, and permits shopping", () => {
     const f = setup();
     expect(listCanEdit(f.state, f.helper, f.list)).toBe(false);
     accept(f);
     expect(listCanEdit(f.state, f.helper, f.list)).toBe(true);
     expect(controls(f.state, f.helper, f.person.id)).toBe(false);
-    expect(f.list.modeLocked).toBe(false);
+    expect(f.list.modeLocked).toBe(true);
     expect(f.list.revealPolicyLocked).toBe(true);
     const view = command(
       f.state,
@@ -69,11 +69,13 @@ describe("self-managed wish-list co-management", () => {
     expect(
       world(f.state, f.owner).items.find((i) => i.id === item.id)?.creatorName,
     ).toBe(f.helper.name);
-    command(f.state, f.helper, "lists.update", {
-      ...f.list,
-      mode: "transparent",
-    });
-    expect(f.list.mode).toBe("transparent");
+    expect(() =>
+      command(f.state, f.helper, "lists.update", {
+        ...f.list,
+        mode: "transparent",
+      }),
+    ).toThrow("Gifting mode");
+    expect(f.list.mode).toBe("surprise");
     expect(() =>
       command(f.state, f.helper, "people.update", {
         id: f.person.id,

@@ -1,4 +1,5 @@
 import { receivedGiftRows, sharedGifts } from "./giving";
+import { ownReports } from "./purchase-reports";
 import { noteVisible } from "./discussion-access";
 import { listCanManagePolicy } from "./co-management";
 import { draftAccess } from "./domain-access";
@@ -82,8 +83,16 @@ export function accountExport(s: State, a: Actor) {
         createdAt: i.createdAt,
       })),
     receivedGifts: receivedGiftRows(s, a),
+    purchaseReports: ownReports(s, a),
     sharedGiftHistory: sharedGifts(s, a),
-    reservations: s.reservations.filter((r) => r.buyerId === a.id),
+    reservations: s.reservations
+      .filter((r) => r.buyerId === a.id)
+      .map(({ coverageReviewed, ...r }) => ({
+        ...r,
+        ...(coverageReviewed?.[a.id]
+          ? { coverageReviewed: { [a.id]: coverageReviewed[a.id] } }
+          : {}),
+      })),
     contributionOffers: s.contributionOffers.filter((o) => o.userId === a.id),
     contributions: s.contributions.filter(
       (c) =>

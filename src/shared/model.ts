@@ -161,6 +161,7 @@ export interface GiftSummary {
     purchased: number;
     buyerName: string;
     exchange: boolean;
+    reported?: boolean;
     contributors: Array<{
       id: string;
       name: string;
@@ -275,7 +276,54 @@ export interface Item extends Base {
   source?: string;
 }
 export type GiftSourceState = "active" | "archived" | "removed" | "unavailable";
+export interface PurchaseReport extends Base {
+  itemId: string;
+  reporterId: string;
+  quantity: number;
+  protected: boolean;
+  status: "active" | "withdrawn";
+  buyerPersonId?: string;
+  buyerName?: string;
+  buyerNameSnapshot?: string;
+  titleSnapshot: string;
+  recipientIds: string[];
+  sourceState: GiftSourceState;
+  history: Array<{
+    actorId: string;
+    at: string;
+    action: "reported" | "corrected" | "withdrawn";
+    quantity: number;
+    buyerPersonId?: string;
+    buyerName?: string;
+  }>;
+}
+export interface PurchaseReportView {
+  id: string;
+  itemId: string;
+  title: string;
+  quantity: number;
+  protected: boolean;
+  status: "active" | "withdrawn";
+  buyerName?: string;
+  buyerPersonId?: string;
+  buyerKind?: "unknown" | "profile" | "name";
+  mine?: boolean;
+  reporterName?: string;
+  createdAt?: string;
+  revision?: number;
+  canCorrect: boolean;
+  canEditBuyer: boolean;
+  sourceState?: GiftSourceState;
+  history?: PurchaseReport["history"];
+}
+export interface CoverageConflict {
+  token: string;
+  reviewed: boolean;
+  message: string;
+}
 export interface Reservation extends Base {
+  coverageReviewed?: Record<string, string>;
+  coverageConflict?: CoverageConflict;
   sourceExchangeRevealGivenGivers?: boolean;
   sourceListId?: string;
   sourceListMode?: Mode;
@@ -394,6 +442,8 @@ export interface Exchange extends Base {
   drawnAt?: string;
 }
 export interface Notice extends Base {
+  purchaseReportId?: string;
+  coverageReservationId?: string;
   contributionOfferId?: string;
   coManagement?: { personId: string; message: string; content?: boolean };
   lifecycle?: { reservationIds: string[]; state: GiftSourceState };
@@ -690,6 +740,7 @@ export interface ReceivedGiftView {
   giverNames: string[];
 }
 export interface Records {
+  purchaseReports: PurchaseReport;
   receivedGifts: ReceivedGift;
   coManagement: import("./co-management").CoManagement;
   recoveredDrafts: import("./co-management").RecoveredDraft;
@@ -738,8 +789,12 @@ export interface Records {
   usage: Usage;
 }
 export type Kind = keyof Records;
-export type State = { [K in Kind]: Records[K][] };
+export type State = { [K in Kind]: Records[K][] } & {
+  /** Query-only coverage facts, never persisted or returned to clients. */
+  coverageReservations?: Pick<Reservation, "id" | "itemId" | "quantity">[];
+};
 export const kinds: Kind[] = [
+  "purchaseReports",
   "receivedGifts",
   "coManagement",
   "recoveredDrafts",
@@ -799,6 +854,8 @@ export interface GiftView extends Omit<
   Item,
   "creatorId" | "draftOwnerId" | "lastEditorId"
 > {
+  canReportPurchase?: boolean;
+  purchaseReports?: PurchaseReportView[];
   adminDetailsOnly?: boolean;
   /** Unlike archived, this excludes archive status inherited from a wish list. */
   products?: GiftView[];
@@ -822,6 +879,7 @@ export interface GiftView extends Omit<
   reserved?: number;
   purchased?: number;
   reservations?: Array<{
+    coverageConflict?: CoverageConflict;
     needsPrivacyReview?: boolean;
     revision?: number;
     id: string;
@@ -890,6 +948,7 @@ export interface World {
   environment?: "production" | "staging" | "preview" | "development" | "test";
   me: Actor & { admin: boolean };
   contributionHistory: Array<{
+    coverageConflict?: CoverageConflict;
     contribution: Contribution;
     sourceState?: GiftSourceState;
     title: string;

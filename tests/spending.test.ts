@@ -1056,7 +1056,7 @@ describe("spending availability and linked entry", () => {
       "changed",
     );
     expect(() => f.run(0, "purchase", { ...payload, quantity: 3 })).toThrow(
-      "reserved that quantity",
+      "already taken care of",
     );
     expect(() =>
       f.run(0, "purchase", { ...payload, occasionId: stamp().id }),

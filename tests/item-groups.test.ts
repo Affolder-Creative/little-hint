@@ -35,7 +35,9 @@ it("creates independent products, one browse entry and private recipient availab
     });
   reserve(f.products[0]);
   reserve(f.products[1], f.sarah);
-  expect(() => reserve(f.products[0], f.sarah)).toThrow(/already reserved/);
+  expect(() => reserve(f.products[0], f.sarah)).toThrow(
+    /already taken care of/,
+  );
   expect(() => reserve(f.parent)).toThrow();
   const giver = giftView(f.s, f.reader, f.parent);
   expect(giver.available).toBe(0);

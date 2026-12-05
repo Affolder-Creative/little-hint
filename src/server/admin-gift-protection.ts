@@ -5,7 +5,7 @@ import type { FastifyInstance } from "fastify";
 import type { Actor, State } from "../shared/model";
 import { affectedItems, withRemovalOverride } from "./purchase-protection";
 import { manages, canPurge } from "./management";
-import { isAdmin } from "./domain-access";
+import { isAdmin, selfRecipient } from "./domain-access";
 import { fail } from "./domain-common";
 import { idempotent } from "./domain";
 import { readState, transact } from "./db";
@@ -23,6 +23,14 @@ function review(s: State, a: Actor, p: z.infer<typeof target>, latest = false) {
   const row = (p.kind === "group-events" ? s.groupEvents : s[p.kind]).find(
     (r) => r.id === p.id,
   )!;
+  const recipients =
+    "recipientIds" in row
+      ? row.recipientIds
+      : "ownerIds" in row
+        ? row.ownerIds
+        : row.participantIds;
+  if (selfRecipient(s, a, recipients))
+    fail(403, "Use the ordinary removal actions for your own wishes.");
   if (latest) p = { ...p, revision: row.revision };
   if (row.revision !== p.revision)
     fail(409, "This changed since you opened it. Refresh and try again.");

@@ -1,4 +1,5 @@
 import { GiftOccasionField } from "./GiftOccasionField";
+import { CoverageWarning } from "./PurchaseReports";
 import { SpendingAllocations } from "./SpendingAllocations";
 import { recordAllocations, type SpendingAllocation } from "../shared/spending";
 import { useState } from "react";
@@ -115,6 +116,7 @@ function PurchaseEditor({
           For {r.item?.recipientNames.join(" & ") ?? "the original recipient"}
         </p>
       </div>
+      <CoverageWarning reservationId={r.id} conflict={r.coverageConflict} />
       <Field label="Quantity purchased">
         <input
           name="purchased"

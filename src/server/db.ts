@@ -23,7 +23,7 @@ import {
   type ImportJob,
   type FriendEntry,
 } from "../shared/model";
-const supportedSchemaVersion = 23;
+const supportedSchemaVersion = 24;
 export const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
   max: 10,
@@ -407,6 +407,25 @@ INSERT INTO schema_migration(version) VALUES (2);`);
     await client.query(
       "INSERT INTO schema_migration(version) VALUES (21), (22), (23) ON CONFLICT DO NOTHING",
     );
+    const accessPolicyMigration = await client.query(
+      "SELECT 1 FROM schema_migration WHERE version=24",
+    );
+    if (!accessPolicyMigration.rowCount) {
+      const records = await client.query(
+        "SELECT id, kind, data FROM app_record",
+      );
+      const state = emptyState();
+      for (const row of records.rows)
+        if (kinds.includes(row.kind))
+          (state[row.kind as Kind] as unknown[]).push(row.data);
+      reconcileListPolicies(state);
+      for (const record of [...state.lists, ...state.groupEvents])
+        await client.query("UPDATE app_record SET data=$1 WHERE id=$2", [
+          JSON.stringify(record),
+          record.id,
+        ]);
+      await client.query("INSERT INTO schema_migration(version) VALUES (24)");
+    }
     await client.query("COMMIT");
   } catch (e) {
     await client.query("ROLLBACK");
@@ -429,6 +448,12 @@ export async function readBuyingState(userId: string): Promise<State> {
       )
     )
     SELECT 'reservations' AS kind, data FROM relevant_reservations
+    UNION ALL
+    SELECT 'coverageReservations', jsonb_build_object('id',id,'itemId',data->'itemId','quantity',data->'quantity') FROM app_record WHERE kind='reservations'
+      AND data->>'itemId' IN (SELECT data->>'itemId' FROM relevant_reservations)
+    UNION ALL
+    SELECT 'purchaseReports', data FROM app_record WHERE kind='purchaseReports'
+      AND data->>'itemId' IN (SELECT data->>'itemId' FROM relevant_reservations)
     UNION ALL
     SELECT 'contributions', c.data FROM app_record c WHERE c.kind = 'contributions'
       AND (c.data->>'userId' = $1 OR c.data->>'reservationId' IN (
@@ -454,7 +479,11 @@ export async function readBuyingState(userId: string): Promise<State> {
     [userId],
   );
   const state = emptyState();
-  for (const row of rows) (state[row.kind as Kind] as unknown[]).push(row.data);
+  for (const row of rows) {
+    if (row.kind === "coverageReservations")
+      (state.coverageReservations ??= []).push(row.data);
+    else (state[row.kind as Kind] as unknown[]).push(row.data);
+  }
   return state;
 }
 

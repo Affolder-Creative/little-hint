@@ -8,11 +8,6 @@ export function migrateListPolicies(s: State) {
     event.modeLocked = true;
     event.revealPolicyLocked = true;
   }
-  reconcileListPolicies(s);
-}
-
-/** Locks are monotonic. Never infer an unlock from activity disappearing. */
-export function reconcileListPolicies(s: State) {
   const activityItems = new Set([
     ...s.reservations.map((r) => r.itemId),
     ...s.contributionOffers.map((o) => o.itemId),
@@ -47,6 +42,43 @@ export function reconcileListPolicies(s: State) {
         s.coManagement.some(
           (g) => g.personId === list.ownerIds[0] && g.status === "active",
         ));
+    if (
+      list.modeLocked !== modeLocked ||
+      list.revealPolicyLocked !== revealPolicyLocked
+    ) {
+      list.modeLocked = modeLocked;
+      list.revealPolicyLocked = revealPolicyLocked;
+      touch(list);
+    }
+  }
+}
+
+/** Locks are monotonic. Never infer an unlock from activity disappearing. */
+export function reconcileListPolicies(s: State) {
+  for (const event of s.groupEvents) {
+    if (!event.modeLocked || !event.revealPolicyLocked) {
+      event.modeLocked = true;
+      event.revealPolicyLocked = true;
+      touch(event);
+    }
+  }
+  for (const list of s.lists) {
+    const modeLocked =
+      (list.revealPolicyLocked ?? list.modeLocked) ||
+      list.modeLocked ||
+      !!list.groupEventId ||
+      list.groupIds.length > 0 ||
+      list.ownerIds.some((id) =>
+        s.people.some(
+          (p) => p.id === id && !p.userId && p.guardians.length > 0,
+        ),
+      ) ||
+      (list.ownerIds.length === 1 &&
+        list.pendingOwnerIds.length === 0 &&
+        s.coManagement.some(
+          (g) => g.personId === list.ownerIds[0] && g.status === "active",
+        ));
+    const revealPolicyLocked = modeLocked;
     if (
       list.modeLocked !== modeLocked ||
       list.revealPolicyLocked !== revealPolicyLocked

@@ -154,7 +154,7 @@ test("other people's collections explain visibility and authorized admin reasons
 
 for (const width of [320, 768, 1440])
   for (const theme of ["light", "dark"]) {
-    test(`protected admin menu ${width}px ${theme}`, async ({ page }, info) => {
+    test(`recipient admin menu ${width}px ${theme}`, async ({ page }, info) => {
       const f = await setup(page, { admin: true });
       await page.setViewportSize({ width, height: 900 });
       await page.addInitScript(
@@ -169,17 +169,14 @@ for (const width of [320, 768, 1440])
         name: "Admin override",
         exact: true,
       });
-      await expect(group).toBeVisible();
+      await expect(group).toHaveCount(0);
       await expect(
-        group.getByRole("button", { name: "Archive item…", exact: true }),
+        page.getByRole("button", { name: "Archive item", exact: true }),
       ).toBeEnabled();
       await expect(
-        group.getByRole("button", { name: "Move to Trash…", exact: true }),
+        page.getByRole("button", { name: "Move to Trash", exact: true }),
       ).toBeEnabled();
-      await expect(
-        group.getByRole("button", { name: "Move to Trash…", exact: true }),
-      ).toHaveCSS("border-top-width", "0px");
-      await expect(group.getByText(/marked as purchased/)).toHaveCount(0);
+      await expect(page.getByText(/marked as purchased/)).toHaveCount(0);
       await expect(
         page.locator(".entry-actions-content button:disabled"),
       ).toHaveCount(0);
@@ -196,7 +193,7 @@ for (const width of [320, 768, 1440])
         fullPage: false,
       });
       const results = await new AxeBuilder({ page })
-        .include(".admin-override-actions")
+        .include(".entry-actions-content")
         .analyze();
       expect(results.violations).toEqual([]);
       await page.keyboard.press("Escape");

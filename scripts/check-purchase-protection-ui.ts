@@ -126,10 +126,10 @@ try {
       await menu().click();
       await expect(
         page.getByRole("button", { name: "Archive item", exact: true }),
-      ).toHaveCount(0);
+      ).toBeEnabled();
       await expect(
         page.getByRole("button", { name: "Move to Trash", exact: true }),
-      ).toHaveCount(0);
+      ).toBeEnabled();
       await screenshot("surprise-actions");
       await page
         .getByRole("button", { name: "Edit item", exact: true })
@@ -137,7 +137,7 @@ try {
         .click();
       await expect(
         page.getByLabel("Archive this item", { exact: true }),
-      ).toHaveCount(0);
+      ).toBeVisible();
       const title = page.getByRole("textbox", {
         name: "Item name",
         exact: true,
@@ -158,18 +158,19 @@ try {
       await menu().click();
       await expect(
         page.getByRole("button", { name: "Archive item", exact: true }),
-      ).toBeDisabled();
+      ).toBeEnabled();
       await expect(
         page.getByRole("button", { name: "Move to Trash", exact: true }),
-      ).toBeDisabled();
+      ).toBeEnabled();
       await expect(
         page.getByText(
           "This gift is marked as purchased and cannot be archived or removed.",
           { exact: true },
         ),
-      ).toBeVisible();
+      ).toHaveCount(0);
       await screenshot("transparent-actions");
       list.mode = "surprise";
+      a = f.actors[2];
       s.people.find((p) => p.userId === a.id)!.admin = true;
       await page.reload();
       await menu().click();
@@ -178,7 +179,9 @@ try {
         .getByRole("button", { name: "Archive item…", exact: true })
         .click();
       const dialog = page.getByRole("dialog");
-      await expect(dialog).not.toContainText("marked as purchased");
+      await expect(dialog).toContainText(
+        "Existing purchase and contribution records are kept.",
+      );
       const submit = dialog.getByRole("button", {
         name: "Archive with override",
         exact: true,

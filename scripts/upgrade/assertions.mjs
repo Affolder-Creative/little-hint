@@ -793,6 +793,109 @@ function givingMigrationContract(evidence) {
   return migrated;
 }
 
+// Schema 24 locks at shopping access and removes recipient maintenance signals.
+// Reports start empty; derive every capability from baseline facts, never output.
+function purchaseReportMigrationContract(evidence) {
+  const migrated = structuredClone(evidence);
+  const rows = (kind) =>
+    migrated.records.filter((r) => r.kind === kind).map((r) => r.data);
+  const people = rows("people"),
+    items = rows("items"),
+    lists = rows("lists");
+  const visit = (value, fn) => {
+    if (!value || typeof value !== "object") return;
+    fn(value);
+    Object.values(value).forEach((child) => visit(child, fn));
+  };
+  for (const event of rows("groupEvents")) {
+    if (!event.modeLocked || !event.revealPolicyLocked) {
+      event.modeLocked = event.revealPolicyLocked = true;
+      event.revision++;
+    }
+  }
+  for (const list of lists) {
+    const locked = !!(
+      list.modeLocked ||
+      list.revealPolicyLocked ||
+      list.groupEventId ||
+      list.groupIds.length ||
+      list.ownerIds.some((id) =>
+        people.some((p) => p.id === id && !p.userId && p.guardians.length),
+      ) ||
+      (list.ownerIds.length === 1 &&
+        list.pendingOwnerIds.length === 0 &&
+        rows("coManagement").some(
+          (g) => g.status === "active" && g.personId === list.ownerIds[0],
+        ))
+    );
+    if (list.modeLocked !== locked || list.revealPolicyLocked !== locked)
+      list.revision++;
+    list.modeLocked = list.revealPolicyLocked = locked;
+  }
+  for (const [email, view] of Object.entries(migrated.views)) {
+    const userId = migrated.users.find((u) => u.email === email)?.id;
+    const self = people.filter((p) => p.userId === userId).map((p) => p.id);
+    const recipientMaintenance = (value, affected) => {
+      if (
+        value.lifecycle &&
+        !value.groupEventId &&
+        (value.canEdit || value.canManage) &&
+        affected.some((i) => i.recipientIds.some((id) => self.includes(id)))
+      )
+        value.lifecycle = {
+          canArchive: true,
+          canTrash: true,
+          canPurge: true,
+          overrideOperations: [],
+        };
+    };
+    visit(view, (value) => {
+      if (typeof value.isRecipient !== "boolean") return;
+      const item = items.find((i) => i.id === value.id);
+      assert.ok(item, "Report eligibility must have retained gift evidence");
+      if (item.kind !== "group") {
+        value.canReportPurchase =
+          (value.canShop ?? !value.isRecipient) && !value.archived;
+        if (value.available !== undefined) {
+          value.purchaseReports = [];
+          if (value.archived) value.available = 0;
+        }
+      }
+      recipientMaintenance(
+        value,
+        items.filter((i) => i.id === item.id || i.parentItemId === item.id),
+      );
+    });
+    for (const list of view.lists ?? []) {
+      const retained = lists.find((l) => l.id === list.id);
+      Object.assign(list, {
+        modeLocked: retained.modeLocked,
+        revealPolicyLocked: retained.revealPolicyLocked,
+        revision: retained.revision,
+      });
+      recipientMaintenance(
+        list,
+        items.filter((i) => i.listId === list.id),
+      );
+    }
+    for (const event of view.groupEvents ?? []) {
+      const retained = rows("groupEvents").find((e) => e.id === event.id);
+      Object.assign(event, {
+        modeLocked: retained.modeLocked,
+        revealPolicyLocked: retained.revealPolicyLocked,
+        revision: retained.revision,
+      });
+      recipientMaintenance(
+        event,
+        items.filter((i) =>
+          lists.some((l) => l.id === i.listId && l.groupEventId === event.id),
+        ),
+      );
+    }
+  }
+  return migrated;
+}
+
 // World lists and buying have no API ordering contract: the UI applies saved sorting.
 // PostgreSQL row updates may change their physical order during migration.
 // Keep every record, permission and explicit itemOrder value in the comparison.
@@ -824,6 +927,8 @@ export function assertPreserved(actual, expected) {
     expected = purchaseProtectionMigrationContract(expected);
   if (actual.schemaVersion >= 22 && (expected.schemaVersion ?? 0) < 22)
     expected = givingMigrationContract(expected);
+  if (actual.schemaVersion >= 24 && (expected.schemaVersion ?? 0) < 24)
+    expected = purchaseReportMigrationContract(expected);
   for (const field of ["records", "users", "barrier", "uploadHash", "views"]) {
     assert.ok(Object.hasOwn(actual, field), `Missing ${field} evidence`);
     assert.ok(

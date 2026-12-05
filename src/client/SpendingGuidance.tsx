@@ -1,4 +1,5 @@
 import { OfferSelection } from "./ContributionOffers";
+import { CoverageWarning } from "./PurchaseReports";
 import { isPriceRange, priceEstimateCents } from "../shared/price";
 import { productItems } from "../shared/item-groups";
 import { netContribution } from "../shared/contribution-money";
@@ -443,6 +444,7 @@ export function ContributionForm({
         <strong>{gift.title}</strong> · For {gift.recipientNames.join(" & ")} ·
         Person buying the gift: {r.buyerName}
       </p>
+      <CoverageWarning reservationId={r.id} conflict={r.coverageConflict} />
       <Field label="Contribution in USD">
         <input
           name="amount"

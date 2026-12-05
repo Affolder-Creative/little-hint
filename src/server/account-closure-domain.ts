@@ -9,6 +9,7 @@ import { noteVisible } from "./activity";
 import {
   draftAccess,
   controllers,
+  canShop,
   isAdmin,
   personVisible,
   itemVisible,
@@ -437,6 +438,35 @@ export function closeAccountData(
       )
       .map((r) => r.id),
   );
+  s.purchaseReports = s.purchaseReports.filter((r) => {
+    if (r.reporterId !== a.id) return true;
+    const item = s.items.find((i) => i.id === r.itemId);
+    if (!item || removedItems.has(item.id)) return false;
+    const groups = item.listId
+      ? (s.lists.find((l) => l.id === item.listId)?.groupIds ?? [])
+      : item.groupIds;
+    return (
+      hasRemainingGroupAudience(groups) ||
+      remainingAccounts.some((p) => canShop(s, p, item))
+    );
+  });
+  for (const r of s.purchaseReports) {
+    if (r.reporterId === a.id) r.reporterId = anonymous;
+    if (r.buyerPersonId && plan.own.has(r.buyerPersonId)) {
+      r.buyerPersonId = anonymous;
+      r.buyerNameSnapshot = "Former member";
+    }
+    for (const entry of r.history) {
+      if (entry.actorId === a.id) entry.actorId = anonymous;
+      if (entry.buyerPersonId && plan.own.has(entry.buyerPersonId)) {
+        entry.buyerPersonId = anonymous;
+        entry.buyerName = "Former member";
+      }
+    }
+    r.recipientIds = r.recipientIds.map((id) =>
+      plan.own.has(id) ? anonymous : id,
+    );
+  }
   const removedEvents = new Set(
     s.groupEvents.filter((e) => soloGroups.has(e.groupId)).map((e) => e.id),
   );
@@ -739,5 +769,8 @@ export function closeAccountData(
               ]),
             )
           : value;
-  Object.assign(s, replace(s));
+  // Reports scrub structured identities explicitly above; typed buyer names stay historical.
+  Object.assign(s, replace({ ...s, purchaseReports: [] }), {
+    purchaseReports: s.purchaseReports,
+  });
 }

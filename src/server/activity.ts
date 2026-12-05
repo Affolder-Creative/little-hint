@@ -292,6 +292,30 @@ export function watchesItem(s: State, userId: string, itemId: string) {
 export function activityAllowed(s: State, n: Notice): boolean {
   const a = actor(s, n.userId);
   if (!accountIds(s).includes(a.id)) return false;
+  if (n.purchaseReportId) {
+    const r = s.purchaseReports.find((r) => r.id === n.purchaseReportId);
+    const item = s.items.find((i) => i.id === r?.itemId);
+    return (
+      !!r &&
+      r.reporterId === a.id &&
+      !selfRecipient(s, a, [...r.recipientIds, ...(item?.recipientIds ?? [])])
+    );
+  }
+  if (n.coverageReservationId) {
+    const r = s.reservations.find((r) => r.id === n.coverageReservationId);
+    const item = s.items.find((i) => i.id === r?.itemId);
+    return (
+      !!r &&
+      !selfRecipient(s, a, [
+        ...(r.sourceRecipientIds ?? []),
+        ...(item?.recipientIds ?? []),
+      ]) &&
+      (r.buyerId === a.id ||
+        s.contributions.some(
+          (c) => c.reservationId === r.id && c.userId === a.id,
+        ))
+    );
+  }
   if (n.coManagement) {
     if (!n.coManagement.content) return true;
     const l = s.lists.find((l) => l.id === n.listId);
@@ -573,6 +597,12 @@ function renderActivity(s: State, n: Notice): NotificationView {
     id: n.id,
     event: n.event,
     message:
+      (n.purchaseReportId
+        ? "The source of a purchase report has changed. Review your report history."
+        : undefined) ??
+      (n.coverageReservationId
+        ? "A gift in your plans may already be taken care of. Review the possible duplicate before buying or contributing."
+        : undefined) ??
       (n.coManagement
         ? `${n.actorId ? who + " " : ""}${n.coManagement.message}`
         : undefined) ??
@@ -606,39 +636,46 @@ function renderActivity(s: State, n: Notice): NotificationView {
       (n.exchangeId
         ? s.exchanges.find((e) => e.id === n.exchangeId)?.name
         : undefined),
-    href: n.contributionOfferId
-      ? "/buying"
-      : n.coManagement
-        ? n.coManagement.content && list
-          ? `/lists/${list.id}`
-          : "/settings?section=co-management"
-        : n.lifecycle || (n.event === "contribution" && n.reservationId)
-          ? buyingDestination(s, n)
-          : n.importId
-            ? (() => {
-                const j = s.imports.find((j) => j.id === n.importId);
-                return j?.draft?.kind === "idea" &&
-                  s.people.some(
-                    (p) =>
-                      p.id === j.draft?.recipientId &&
-                      personVisible(s, actor(s, n.userId), p),
-                  )
-                  ? `/people/${j.draft.recipientId}?tab=ideas&draft=${n.importId}`
-                  : `/lists?draft=${n.importId}`;
-              })()
-            : n.invitationId
-              ? `/invite/${n.invitationId}`
-              : n.event === "invitation" && n.listId
-                ? "/lists"
-                : n.event === "invitation"
-                  ? "/settings?section=groups"
-                  : n.groupEventId
-                    ? `/events/${n.groupEventId}`
-                    : n.exchangeId
-                      ? `/exchanges#exchange-${n.exchangeId}`
-                      : item
-                        ? `/gift/${item.id}${n.commentId ? `#note-${n.commentId}` : ""}`
-                        : "/buying",
+    href: n.purchaseReportId
+      ? "/reports"
+      : n.coverageReservationId
+        ? buyingDestination(s, {
+            userId: n.userId,
+            reservationId: n.coverageReservationId,
+          })
+        : n.contributionOfferId
+          ? "/buying"
+          : n.coManagement
+            ? n.coManagement.content && list
+              ? `/lists/${list.id}`
+              : "/settings?section=co-management"
+            : n.lifecycle || (n.event === "contribution" && n.reservationId)
+              ? buyingDestination(s, n)
+              : n.importId
+                ? (() => {
+                    const j = s.imports.find((j) => j.id === n.importId);
+                    return j?.draft?.kind === "idea" &&
+                      s.people.some(
+                        (p) =>
+                          p.id === j.draft?.recipientId &&
+                          personVisible(s, actor(s, n.userId), p),
+                      )
+                      ? `/people/${j.draft.recipientId}?tab=ideas&draft=${n.importId}`
+                      : `/lists?draft=${n.importId}`;
+                  })()
+                : n.invitationId
+                  ? `/invite/${n.invitationId}`
+                  : n.event === "invitation" && n.listId
+                    ? "/lists"
+                    : n.event === "invitation"
+                      ? "/settings?section=groups"
+                      : n.groupEventId
+                        ? `/events/${n.groupEventId}`
+                        : n.exchangeId
+                          ? `/exchanges#exchange-${n.exchangeId}`
+                          : item
+                            ? `/gift/${item.id}${n.commentId ? `#note-${n.commentId}` : ""}`
+                            : "/buying",
     createdAt: n.createdAt,
     readAt: n.readAt,
   };

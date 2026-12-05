@@ -1,0 +1,99 @@
+.purchase-report-form .report-gift-name {
+  font-size: 17px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.purchase-report-form h3 {
+  font-size: 17px;
+  margin: 0;
+}
+.report-disclosure {
+  display: grid;
+  gap: 8px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.report-disclosure p,
+.coverage-warning p {
+  margin: 0;
+}
+.purchase-report-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: start;
+  gap: 12px 24px;
+  padding: 16px 0;
+  border-top: 1px solid var(--border);
+}
+.purchase-report-row > div:first-child {
+  min-width: 0;
+  flex: 1 1 24rem;
+  overflow-wrap: anywhere;
+}
+.purchase-report-row h2 {
+  font-size: 18px;
+  margin: 0 0 8px;
+}
+.purchase-report-row p {
+  margin: 4px 0 0;
+}
+.purchase-report-row .actions {
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+.report-history {
+  margin-top: 8px;
+  font-size: 14px;
+}
+.coverage-warning {
+  display: grid;
+  gap: 8px;
+  margin-block: 12px;
+  max-width: 65ch;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.coverage-warning .button {
+  justify-self: start;
+}
+.coverage-warning-compact {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 12px;
+  margin-block: 4px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.coverage-warning-compact > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+}
+.coverage-warning-compact .text-button {
+  min-height: 44px;
+  padding-block: 8px;
+  font-size: inherit;
+}
+.report-purchase-action {
+  display: flex;
+  width: fit-content;
+  margin-top: 8px;
+}
+.purchase-report-form .form-actions {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 12px;
+}
+@media (max-width: 650px) {
+  .purchase-report-form .form-actions > .button:first-child {
+    flex: 1;
+    width: auto;
+  }
+  .purchase-report-form .form-actions > .button.secondary {
+    flex: 0 0 auto;
+    width: auto;
+  }
+}

@@ -9,28 +9,37 @@ import {
 import type { Item } from "../src/shared/model";
 import { listIcons, isListIconKey } from "../src/shared/list-icons";
 
-describe("activity-based gifting policy", () => {
-  it("allows either mode before activity, including a shared list with a reveal date", () => {
-    const f = fixture("2099-12-25");
-    const list = f.lists[0];
-    for (const mode of ["transparent", "surprise"] as const) {
-      command(f.state, f.actors[0], "lists.update", { ...list, mode });
-      expect(list).toMatchObject({
-        mode,
-        modeLocked: false,
-        revealPolicyLocked: true,
-      });
-    }
+describe("access-based gifting policy", () => {
+  it("allows private preparation and locks an empty list when sharing starts", () => {
+    const f = fixture();
+    const list = command(f.state, f.actors[0], "lists.create", {
+      name: "Private preparation",
+      ownerIds: [f.state.people[0].id],
+      groupIds: [],
+      mode: "surprise",
+    }) as (typeof f.lists)[number];
+    command(f.state, f.actors[0], "lists.update", {
+      ...list,
+      mode: "transparent",
+    });
+    expect(list.modeLocked).toBe(false);
+    command(f.state, f.actors[0], "lists.update", {
+      ...list,
+      mode: "surprise",
+      groupIds: [f.group.id],
+    });
+    expect(list).toMatchObject({ modeLocked: true, revealPolicyLocked: true });
     expect(() =>
       command(f.state, f.actors[0], "lists.update", {
         ...list,
-        revealAfter: null,
+        mode: "transparent",
       }),
-    ).toThrow();
+    ).toThrow("Gifting mode");
+    expect(f.state.items.filter((i) => i.listId === list.id)).toEqual([]);
   });
 
   it.each(["reservation", "offer", "discussion", "purchase"])(
-    "permanently locks on first %s without disclosing its cause",
+    "stays locked through %s without changing the recipient view",
     (kind) => {
       const f = fixture();
       const list = f.lists[0];
@@ -68,7 +77,7 @@ describe("activity-based gifting policy", () => {
         });
       }
       expect(list.modeLocked).toBe(true);
-      // Action availability is the explicitly accepted indirect purchase signal.
+      // Hidden activity must not change recipient controls.
       expect({
         ...giftView(f.state, f.actors[0], f.item),
         lifecycle: undefined,
@@ -98,7 +107,7 @@ describe("activity-based gifting policy", () => {
     },
   );
 
-  it("does not lock for wishes, drafts, views, watches or private idea organization", () => {
+  it("keeps the existing access lock through wishes, drafts, views and private organization", () => {
     const f = fixture();
     command(f.state, f.actors[0], "items.create", {
       listId: f.lists[0].id,
@@ -123,7 +132,7 @@ describe("activity-based gifting policy", () => {
     });
     world(f.state, f.actors[1]);
     reconcileListPolicies(f.state);
-    expect(f.lists[0].modeLocked).toBe(false);
+    expect(f.lists[0].modeLocked).toBe(true);
   });
 
   it.each([
@@ -133,14 +142,10 @@ describe("activity-based gifting policy", () => {
   ])(
     "rejects missing or stale reviewed mode for %s without activity",
     (action) => {
-      const f = fixture();
+      const f = fixture(undefined, "transparent");
       command(f.state, f.actors[1], "spending.settings", {
         enabled: true,
         summaries: true,
-      });
-      command(f.state, f.actors[0], "lists.update", {
-        ...f.lists[0],
-        mode: "transparent",
       });
       const body = {
         itemId: f.item.id,
@@ -155,7 +160,7 @@ describe("activity-based gifting policy", () => {
         expect(() =>
           command(f.state, f.actors[1], action, { ...body, expectedListMode }),
         ).toThrow("Gifting settings changed.");
-        expect(f.lists[0].modeLocked).toBe(false);
+        expect(f.lists[0].modeLocked).toBe(true);
         expect(f.state.reservations).toHaveLength(0);
         expect(f.state.contributionOffers).toHaveLength(0);
       }
@@ -167,7 +172,7 @@ describe("activity-based gifting policy", () => {
     },
   );
 
-  it("allows only event managers to change every participant's mode, then locks the whole event", () => {
+  it("locks every event list at creation, including for event leaders", () => {
     const f = fixture();
     const created = command(f.state, f.actors[0], "group-events.create", {
       groupId: f.group.id,
@@ -177,61 +182,32 @@ describe("activity-based gifting policy", () => {
     }) as { id: string };
     const event = f.state.groupEvents.find((e) => e.id === created.id)!;
     const lists = f.state.lists.filter((l) => l.groupEventId === event.id);
-    expect(() =>
-      command(f.state, f.actors[1], "group-events.update", {
-        ...event,
-        mode: "transparent",
-      }),
-    ).toThrow();
-    expect(() =>
-      command(f.state, f.actors[0], "lists.update", {
-        ...lists[0],
-        mode: "transparent",
-      }),
-    ).toThrow();
+    expect(event.modeLocked).toBe(true);
+    expect(lists.every((l) => l.modeLocked)).toBe(true);
     command(f.state, f.actors[0], "groups.event-leaders", {
       groupId: f.group.id,
       revision: f.group.revision,
       userIds: [f.actors[2].id],
     });
+    for (const actor of [f.actors[0], f.actors[2]])
+      expect(() =>
+        command(f.state, actor, "group-events.update", {
+          ...event,
+          mode: "transparent",
+        }),
+      ).toThrow("Gifting mode");
     command(f.state, f.actors[2], "group-events.update", {
       ...event,
-      mode: "transparent",
+      name: "Renamed celebration",
     });
-    expect(lists.every((l) => l.mode === "transparent" && !l.modeLocked)).toBe(
-      true,
-    );
-    command(f.state, f.actors[2], "group-events.update", {
-      ...event,
-      mode: "surprise",
-    });
-    const item = command(f.state, f.actors[0], "items.create", {
-      listId: lists[0].id,
-      title: "Event wish",
-    }) as Item;
-    command(f.state, f.actors[3], "reservations.create", {
-      itemId: item.id,
-      quantity: 1,
-      expectedListMode: "surprise",
-    });
-    expect(event.modeLocked).toBe(true);
-    expect(lists.every((l) => l.modeLocked)).toBe(true);
-    command(f.state, f.actors[0], "group-events.update", {
-      ...event,
-      participantIds: [f.state.people[1].id],
-    });
-    expect(() =>
-      command(f.state, f.actors[2], "group-events.update", {
-        ...event,
-        mode: "transparent",
-      }),
-    ).toThrow("Gifting mode can no longer be changed.");
+    expect(event.name).toBe("Renamed celebration");
   });
 
   it("preserves legacy locks without locking untouched private lists", () => {
     const f = fixture();
     f.lists[0].modeLocked = true;
     f.lists[1].groupIds = [];
+    f.lists[1].modeLocked = false;
     delete f.lists[1].revealPolicyLocked;
     migrateListPolicies(f.state);
     expect(f.lists[0]).toMatchObject({
@@ -266,6 +242,6 @@ describe("list icons", () => {
     ).toThrow();
     command(f.state, f.actors[0], "lists.update", { ...list, iconKey: null });
     expect(list.iconKey).toBeNull();
-    expect(list.modeLocked).toBe(false);
+    expect(list.modeLocked).toBe(true);
   });
 });

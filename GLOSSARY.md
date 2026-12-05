@@ -60,3 +60,9 @@ A record of a gift and the people who gave it, visible to its recipient and the 
 
 **Contribution offer**:
 An amount someone offers toward a gift before a buyer accepts responsibility for that contribution. It does not reserve the gift or record a payment.
+
+**Purchase report**:
+A shopper's record that someone else bought a gift. It covers the reported quantity without making the reporter the buyer or recording anyone's spending.
+
+**Protected purchase report**:
+A purchase report that keeps the buyer and reporter anonymous to other shoppers, including helpers recording secret-exchange gifts. It does not identify or fulfill an exchange assignment.

@@ -73,6 +73,8 @@ describe.skipIf(!url)("persisted activity policy", () => {
     legacy.lists[0].modeLocked = true;
     legacy.lists[0].iconKey = "wrench";
     legacy.lists[1].groupIds = [];
+    legacy.lists[1].modeLocked = false;
+    legacy.lists[1].revealPolicyLocked = false;
     const event = command(legacy, f.actors[0], "group-events.create", {
       groupId: f.group.id,
       name: "Legacy event",

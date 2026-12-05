@@ -1,4 +1,10 @@
 import { ReceivedGifts, SharedGifts } from "./Giving";
+import {
+  CoverageWarning,
+  PurchaseReportRow,
+  ReportPurchaseAction,
+  YourReports,
+} from "./PurchaseReports";
 import { ActionMenu } from "./Management";
 import { ListIcon } from "./ListIcon";
 import { useGiftingModeReview } from "./useGiftingModeReview";
@@ -293,6 +299,7 @@ export function App() {
       client.invalidateQueries({ queryKey: ["collection"] }),
       client.invalidateQueries({ queryKey: ["spending"] }),
       client.invalidateQueries({ queryKey: ["buying-history"] }),
+      client.invalidateQueries({ queryKey: ["purchase-reports"] }),
       client.invalidateQueries({ queryKey: ["notifications"] }),
       client.invalidateQueries({ queryKey: ["trash"] }),
       client.invalidateQueries({ queryKey: ["gift-summary"] }),
@@ -536,6 +543,7 @@ export function App() {
                   <Route path="/gift/:id" element={<GiftDetail />} />
                   <Route path="/buying/shared" element={<SharedGifts />} />
                   <Route path="/buying" element={<Buying />} />
+                  <Route path="/reports" element={<YourReports />} />
                   <Route
                     path="/buying/spending"
                     element={
@@ -1571,7 +1579,7 @@ function GiftDetail() {
               ? privateIdeaDescription
               : gift.available
                 ? "Let your people know you have this one covered."
-                : "All requested items have been reserved."}
+                : "The requested quantity is already taken care of."}
           </p>
           {gift.listId && world.lists.find((l) => l.id === gift.listId) && (
             <RevealPolicy
@@ -1654,6 +1662,10 @@ function GiftDetail() {
             </>
           )}
           {modeReview.notice}
+          <ReportPurchaseAction
+            gift={gift}
+            protectedDefault={!!selectedExchange}
+          />
           <GiftContributionOffers
             gift={gift}
             ordinary={
@@ -1661,6 +1673,14 @@ function GiftDetail() {
             }
           />
         </div>
+      )}
+      {!!gift.purchaseReports?.length && (
+        <section className="detail-section">
+          <h2>Reported purchases</h2>
+          {gift.purchaseReports.map((report) => (
+            <PurchaseReportRow key={report.id} report={report} />
+          ))}
+        </section>
       )}
       {gift.reservations && gift.reservations.length > 0 && (
         <section className="detail-section">
@@ -1694,11 +1714,16 @@ function GiftDetail() {
                   {r.mine ? " · You" : ""}
                 </strong>
                 <p>
-                  {r.quantity} reserved
+                  {r.quantity}{" "}
+                  {r.purchased === undefined ? "covered" : "reserved"}
                   {r.purchased !== undefined
                     ? ` · ${r.purchased} purchased`
                     : ""}
                 </p>
+                <CoverageWarning
+                  reservationId={r.id}
+                  conflict={r.coverageConflict}
+                />
                 {r.reservedAt && (
                   <p className="muted">
                     Reserved {formatDateTime(r.reservedAt)}

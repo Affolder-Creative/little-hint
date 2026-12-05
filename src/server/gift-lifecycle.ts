@@ -1,4 +1,5 @@
 import { recordedGiftCost } from "./shared-cost";
+import { coverageConflict } from "./gift-coverage";
 import type {
   Actor,
   GiftSourceState,
@@ -6,7 +7,13 @@ import type {
   State,
 } from "../shared/model";
 import { itemTrashed } from "../shared/organization";
-import { archived, itemVisible, selfRecipient, canShop } from "./domain-access";
+import {
+  archived,
+  itemVisible,
+  itemSharedWith,
+  selfRecipient,
+  canShop,
+} from "./domain-access";
 import { emitActivity } from "./activity";
 import { fail } from "./domain-common";
 
@@ -51,11 +58,9 @@ export function reconcileGiftLifecycle(s: State) {
       continue;
     }
     if (next === r.sourceState) continue;
-    const previous = r.sourceState;
     r.sourceState = next;
     r.sourceVersion = (r.sourceVersion ?? 1) + 1;
     r.revision++;
-    if (previous === "unavailable" || next === "unavailable") continue;
     const users = new Set<string>();
     if (r.quantity || r.purchased) users.add(r.buyerId);
     for (const c of s.contributions.filter(
@@ -68,17 +73,23 @@ export function reconcileGiftLifecycle(s: State) {
       users.add(n.userId);
     for (const userId of users) {
       const item = s.items.find((i) => i.id === r.itemId);
-      const actor = { id: userId, name: "", email: "" };
-      // Removing a source keeps history; it does not restore revoked sharing.
+      // The notice links only to this shopper's retained private plan.
       const audienceState = {
         ...s,
         lists: s.lists.map((l) =>
           l.id === item?.listId ? { ...l, deletedAt: undefined } : l,
         ),
+        items: s.items.map((i) =>
+          i.id === item?.parentItemId ? { ...i, deletedAt: undefined } : i,
+        ),
       };
       if (
         item &&
-        !itemVisible(audienceState, actor, { ...item, deletedAt: undefined })
+        !itemSharedWith(
+          audienceState,
+          { id: userId, name: "", email: "" },
+          { ...item, deletedAt: undefined },
+        )
       )
         continue;
       if (
@@ -146,6 +157,8 @@ export function sourceView(s: State, r: Reservation, a: Actor) {
     state !== "active" && r.sourceReviewedBy?.[a.id] !== version;
   return {
     ...r,
+    coverageReviewed: undefined,
+    coverageConflict: coverageConflict(s, a, r),
     sourceExchangeRevealGivenGivers: undefined,
     sourceListId: undefined,
     sourceListMode: undefined,

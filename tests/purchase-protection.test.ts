@@ -32,70 +32,64 @@ function setup(purchased = 1) {
   return { ...f, owner, buyer, reserve, reservation, run };
 }
 
-describe("purchased gift protection", () => {
-  it.each([1, 2])(
-    "blocks individual removal after %i purchased units",
+describe("recipient removal preserves private purchases", () => {
+  it.each([0, 1, 2])(
+    "uses the same controls with %i purchased units",
     (count) => {
       const f = setup(count);
-      const original = structuredClone(f.item);
-      expect(() =>
-        f.run("items.archive", f.item, { archived: true }),
-      ).toThrow();
-      expect(() => f.run("items.trash")).toThrow();
-      expect(() => f.run("items.update", f.item, { archived: true })).toThrow();
-      expect(f.item).toEqual(original);
+      expect(protection(f.state, f.owner, "items", f.item.id)).toEqual({
+        canArchive: true,
+        canTrash: true,
+        canPurge: true,
+        overrideOperations: [],
+      });
+      f.run("items.archive", f.item, { archived: true });
+      f.run("items.trash");
+      expect(f.item.archived).toBe(true);
+      expect(f.item.deletedAt).toBeTruthy();
       expect(f.reservation.purchased).toBe(count);
+      expect(f.reservation.quantity).toBe(2);
+      f.run("items.restore");
+      f.run("items.archive", f.item, { archived: false });
+      expect(giftView(f.state, f.buyer, f.item).available).toBe(
+        f.item.quantity - 2,
+      );
     },
   );
 
-  it("allows reservations without purchases to be archived and removed", () => {
-    const f = setup(0);
-    f.run("items.archive", f.item, { archived: true });
-    f.run("items.trash");
-    expect(f.item.archived).toBe(true);
-    expect(f.item.deletedAt).toBeTruthy();
+  it("preserves purchase history through permanent item and list removal", () => {
+    for (const kind of ["items", "lists"] as const) {
+      const f = setup();
+      const row = kind === "items" ? f.item : f.lists[0];
+      f.run(`${kind}.trash`, row);
+      f.run(`${kind}.purge`, row);
+      expect(f.state.items.some((i) => i.id === f.item.id)).toBe(false);
+      expect(f.state.reservations).toContain(f.reservation);
+      expect(f.reservation).toMatchObject({
+        purchased: 1,
+        quantity: 2,
+        sourceState: "removed",
+      });
+    }
   });
 
-  it("keeps protection until every buyer's purchased quantity is zero", () => {
+  it("archives whole collections independently of purchases and scheduled cleanup", () => {
     const f = setup();
-    const second = f.reserve(f.item, f.actors[2]);
-    f.run("reservations.update", f.reservation, { purchased: 0 }, f.buyer);
-    expect(() => f.run("items.trash")).toThrow();
-    f.run("reservations.update", second, { purchased: 0 }, f.actors[2]);
-    f.run("items.trash");
-    expect(f.item.deletedAt).toBeTruthy();
-  });
-
-  it("protects existing Trash contents but allows restoration", () => {
-    const f = setup();
-    f.item.deletedAt = "2026-01-01T00:00:00.000Z";
-    expect(() => f.run("items.purge")).toThrow();
-    f.run("items.restore");
-    expect(f.item.deletedAt).toBeUndefined();
-    f.item.archived = true;
-    f.run("items.archive", f.item, { archived: false });
-    expect(f.item.archived).toBe(false);
-  });
-
-  it("allows collection archiving and restoration but prevents destructive cleanup", () => {
-    const f = setup();
-    const list = f.state.lists.find((l) => l.id === f.item.listId)!;
+    const list = f.lists[0];
     f.run("lists.update", list, { archived: true });
     expect(giftView(f.state, f.owner, f.item).archived).toBe(true);
-    expect(() => f.run("lists.trash", list)).toThrow();
     f.run("lists.update", list, { archived: false });
-    expect(giftView(f.state, f.owner, f.item).archived).toBe(false);
-    list.archiveAfter = "2020-01-01";
+    list.archiveAfter = "2000-01-01";
     archiveDueLists(f.state);
     expect(list.archived).toBe(true);
     expect(f.reservation.purchased).toBe(1);
-    list.deletedAt = "2026-01-01T00:00:00.000Z";
-    expect(() => f.run("lists.purge", list)).toThrow();
+    f.run("lists.trash", list);
+    expect(list.deletedAt).toBeTruthy();
   });
 
-  it("protects a product and its group without blocking unrelated product removal", () => {
+  it("removes a purchased product from a group while retaining its plan", () => {
     const f = setup(0);
-    const group = command(f.state, f.owner, "items.create", {
+    const created = command(f.state, f.owner, "items.create", {
       kind: "group",
       listId: f.item.listId,
       title: "A complete set",
@@ -104,47 +98,37 @@ describe("purchased gift protection", () => {
         { title: "Other product" },
       ],
     }) as Item;
-    const parent = f.state.items.find((i) => i.id === group.id)!;
+    const parent = f.state.items.find((i) => i.id === created.id)!;
     const [purchased, other] = f.state.items.filter(
       (i) => i.parentItemId === parent.id,
     );
-    f.reserve(purchased, f.buyer, 1);
-    expect(() => f.run("items.archive", parent, { archived: true })).toThrow();
-    expect(() => f.run("items.trash", parent)).toThrow();
-    expect(() =>
-      f.run("items.update", parent, { products: [other] }),
-    ).toThrow();
-    expect(purchased.deletedAt).toBeUndefined();
-    f.run("items.trash", other);
-    expect(other.deletedAt).toBeTruthy();
+    const reservation = f.reserve(purchased, f.buyer, 1);
+    f.run("items.update", parent, { products: [other] });
+    expect(purchased.deletedAt).toBeTruthy();
+    expect(reservation.purchased).toBe(1);
+    f.run("items.trash", parent);
+    expect(parent.deletedAt).toBeTruthy();
   });
 
-  it("cannot hide a purchased item by wrapping it in an archived group", () => {
+  it("can wrap a purchased wish without revealing its status", () => {
     const f = setup();
-    expect(() =>
-      f.run("items.update", f.item, {
-        kind: "group",
-        archived: true,
-        products: [{ ...f.item }, { title: "Another product" }],
-      }),
-    ).toThrow();
-    expect(f.item.parentItemId).toBeUndefined();
+    f.run("items.update", f.item, {
+      kind: "group",
+      archived: true,
+      products: [{ ...f.item }, { title: "Another product" }],
+    });
+    expect(f.reservation.purchased).toBe(1);
   });
 
-  it("hides the reason from surprise recipients and exposes it when purchases are visible", () => {
+  it("keeps recipient controls identical in surprise and transparent modes", () => {
     const f = setup();
-    const hidden = protection(f.state, f.owner, "items", f.item.id);
-    expect(hidden.canArchive).toBe(false);
-    expect(hidden.canTrash).toBe(false);
-    expect(hidden.message).toBeUndefined();
-    expect(giftView(f.state, f.owner, f.item).purchased).toBeUndefined();
-    f.state.lists.find((l) => l.id === f.item.listId)!.mode = "transparent";
-    expect(protection(f.state, f.owner, "items", f.item.id).message).toMatch(
-      /purchased/i,
-    );
+    const before = protection(f.state, f.owner, "items", f.item.id);
+    f.lists[0].mode = "transparent";
+    expect(protection(f.state, f.owner, "items", f.item.id)).toEqual(before);
+    expect(before.message).toBeUndefined();
   });
 
-  it("does not explain secret-exchange purchases even on transparent lists", () => {
+  it("does not expose secret exchange purchases through recipient maintenance", () => {
     const f = fixture();
     const { giver, giverId, exchange } = draw(f);
     const created = command(f.state, giver, "reservations.create", {
@@ -155,24 +139,27 @@ describe("purchased gift protection", () => {
     }) as Reservation;
     const r = f.state.reservations.find((r) => r.id === created.id)!;
     command(f.state, giver, "reservations.update", { ...r, purchased: 1 });
-    // Historical records must retain exchange secrecy regardless of list mode.
-    f.state.lists.find((l) => l.id === f.item.listId)!.mode = "transparent";
-    const recipient = protection(f.state, f.actors[0], "items", f.item.id);
-    expect(recipient.canTrash).toBe(false);
-    expect(recipient.message).toBeUndefined();
+    expect(protection(f.state, f.actors[0], "items", f.item.id)).toMatchObject({
+      canTrash: true,
+      overrideOperations: [],
+    });
   });
 
-  it("does not implicitly exempt app admins or allow client override flags", () => {
+  it("keeps recipient admin actions uniform but retains nonrecipient purchase protection", () => {
     const f = setup();
-    f.state.people.find((p) => p.userId === f.owner.id)!.admin = true;
+    f.state.people[0].admin = true;
+    f.state.people[2].admin = true;
+    expect(
+      protection(f.state, f.owner, "items", f.item.id).overrideOperations,
+    ).toEqual([]);
     expect(() =>
-      f.run("items.trash", f.item, { override: true, force: true }),
+      f.run("items.trash", f.item, { force: true }, f.actors[2]),
     ).toThrow();
-    expect(() => f.run("items.archive", f.item, { archived: true })).toThrow();
-    expect(f.item.deletedAt).toBeUndefined();
+    f.run("items.trash");
+    expect(f.item.deletedAt).toBeTruthy();
   });
 
-  it("protects a creator's own purchased gift idea", () => {
+  it("still protects a creator's own purchased gift idea", () => {
     const f = setup(0);
     const created = command(f.state, f.buyer, "items.create", {
       title: "My private gift idea",
@@ -183,33 +170,15 @@ describe("purchased gift protection", () => {
     const idea = f.state.items.find((i) => i.id === created.id)!;
     f.reserve(idea, f.buyer, 1);
     expect(() => f.run("items.trash", idea, {}, f.buyer)).toThrow(/purchased/i);
-    expect(protection(f.state, f.buyer, "items", idea.id).message).toMatch(
-      /purchased/i,
-    );
   });
-});
 
-it("keeps lifecycle permissions independent of hidden purchases for non-editors", () => {
-  const f = setup(0);
-  const before = giftView(f.state, f.actors[3], f.item).lifecycle;
-  f.run("reservations.update", f.reservation, { purchased: 1 }, f.buyer);
-  expect(giftView(f.state, f.actors[3], f.item).lifecycle).toEqual(before);
-  expect(before).toEqual({
-    canArchive: false,
-    canTrash: false,
-    canPurge: false,
-    overrideOperations: [],
+  it("does not grant removal rights to shoppers without edit access", () => {
+    const f = setup();
+    expect(giftView(f.state, f.actors[3], f.item).lifecycle).toEqual({
+      canArchive: false,
+      canTrash: false,
+      canPurge: false,
+      overrideOperations: [],
+    });
   });
-});
-it("explains purchased legacy Trash only to authorized purchase viewers", () => {
-  const f = setup();
-  f.state.lists.find((l) => l.id === f.item.listId)!.mode = "transparent";
-  f.item.deletedAt = "2026-01-01T00:00:00.000Z";
-  expect(protection(f.state, f.owner, "items", f.item.id).message).toContain(
-    "purchased",
-  );
-  f.state.lists.find((l) => l.id === f.item.listId)!.mode = "surprise";
-  expect(
-    protection(f.state, f.owner, "items", f.item.id).message,
-  ).toBeUndefined();
 });

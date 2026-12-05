@@ -97,7 +97,8 @@ export function GiftSummaryPanel({ listId }: { listId: string }) {
               <Link to={`/gift/${gift.itemId}`}>{gift.title}</Link>
             </h3>
             <p>
-              {gift.buyerName} · {gift.purchased} purchased
+              {gift.buyerName} · {gift.purchased}{" "}
+              {gift.reported ? "reported purchased" : "purchased"}
               {gift.exchange ? " · secret gift exchange" : ""}
             </p>
             {gift.contributors.length > 0 && (

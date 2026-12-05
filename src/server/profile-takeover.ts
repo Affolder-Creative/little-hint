@@ -1,4 +1,4 @@
-import type { Actor, Person, State } from "../shared/model";
+import { kinds, type Actor, type Person, type State } from "../shared/model";
 import { fail, touch } from "./domain-common";
 export function takeOverProfile(
   s: State,
@@ -131,7 +131,24 @@ export function takeOverProfile(
       );
     return value;
   };
-  for (const [kind, rows] of Object.entries(s)) {
+  for (const kind of kinds) {
+    const rows = s[kind];
+    if (kind === "purchaseReports") {
+      for (const report of s.purchaseReports) {
+        const changed =
+          report.buyerPersonId === old ||
+          report.recipientIds.includes(old) ||
+          report.history.some((h) => h.buyerPersonId === old);
+        if (report.buyerPersonId === old) report.buyerPersonId = account.id;
+        report.recipientIds = report.recipientIds.map((id) =>
+          id === old ? account.id : id,
+        );
+        for (const h of report.history)
+          if (h.buyerPersonId === old) h.buyerPersonId = account.id;
+        if (changed) touch(report);
+      }
+      continue;
+    }
     if (["people", "giftPreferences", "settings", "replays"].includes(kind))
       continue;
     for (const row of rows) {

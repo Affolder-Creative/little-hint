@@ -1,4 +1,5 @@
 import { reconcileOffers } from "./contribution-offers";
+import { buyingCommand } from "./buying-commands";
 import { isPriceRange, priceEstimateCents } from "../shared/price";
 import { allocationsInput } from "../shared/spending-input";
 import { netContribution } from "../shared/contribution-money";
@@ -1148,12 +1149,18 @@ export function spendingCommand(
       if (!item || !itemVisible(s, a, item) || !canShop(s, a, item))
         fail(403, "This gift is not available for purchase.");
       // The delegated operation retains source authorization; only buyer identity changes for this command.
-      command(s, { ...a, id: reservation.buyerId }, "reservations.update", {
-        id: reservation.id,
-        revision: reservation.revision,
-        quantity: reservation.quantity,
-        purchased: reservation.purchased + p.quantity,
-      });
+      buyingCommand(
+        s,
+        { ...a, id: reservation.buyerId },
+        "reservations.update",
+        {
+          id: reservation.id,
+          revision: reservation.revision,
+          quantity: reservation.quantity,
+          purchased: reservation.purchased + p.quantity,
+        },
+        a,
+      );
     }
     const r: SpendingRecord = {
       ...stamp(),
