@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.16.0](https://github.com/Affolder-Creative/little-hint/compare/v1.15.1...v1.16.0) (2026-12-05)
+
+
+### Features
+
+* report gifts bought by someone else ([#332](https://github.com/Affolder-Creative/little-hint/issues/332)) ([573a8a0](https://github.com/Affolder-Creative/little-hint/commit/573a8a023768ff22d08e2da1f524c9d53b0ec4f2))
+
 ## [1.15.1](https://github.com/Affolder-Creative/little-hint/compare/v1.15.0...v1.15.1) (2026-12-03)
 
 
