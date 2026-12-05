@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-05T20:48:17Z",
+  "generatedAt": "2026-12-05T21:55:15Z",
   "title": "Design System: Little Hint",
   "extensions": {
     "peopleDirectory": {
@@ -1391,6 +1391,11 @@
       "choices": "One planned-list selector per recipient, No wish list and Archived annotations. Flat supporting text groups below a single divider.",
       "review": "Recipient/list pairs, whole-group disclosure and explicit duplicate confirmation. Back and stale-review recovery preserve choices.",
       "actions": "Shared fixed dialog header/footer, primary and Cancel on one row with 12px gap. Phone primary fills remaining width; Cancel keeps intrinsic width."
+    },
+    "productLookups": {
+      "review": "Accurate partial results use the existing review state. Missing photos retain placeholders; unknown prices remain editable. Imported fields do not replace manual edits.",
+      "recovery": "Lookup guidance stays beside the product link. Failure retains retry and manual entry. Provider limits, account restrictions and validation details stay in administrator diagnostic history.",
+      "layout": "Preserve fixed dialog heading and actions, wrapping fields, contained photo previews, and existing light/dark tokens."
     }
   },
   "components": [

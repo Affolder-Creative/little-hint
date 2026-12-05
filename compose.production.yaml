@@ -69,7 +69,7 @@ x-app: &app
     SCRAPEDO_API_KEY: ${SCRAPEDO_API_KEY:-}
     SCRAPINGDOG_API_KEY: ${SCRAPINGDOG_API_KEY:-}
     SCRAPINGBEE_API_KEY: ${SCRAPINGBEE_API_KEY:-}
-    PAID_DAILY_LIMIT: ${PAID_DAILY_LIMIT:-50}
+    PAID_DAILY_LIMIT: ${PAID_DAILY_LIMIT:-150}
   volumes:
     - uploads:/data/uploads
   read_only: true

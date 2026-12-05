@@ -1,21 +1,32 @@
-import { unlockerDiagnostic } from "./lookup-diagnostics";
+import {
+  unlockerDiagnostic,
+  LookupFailure,
+  ResponseTooLarge,
+} from "./lookup-diagnostics";
 import type { LookupDiagnostic } from "../shared/lookup-diagnostics";
 import { transact } from "./db";
 import { spend } from "./settings";
-import { validateUrl, boundedBody } from "./imports";
+import { validateUrl, boundedBody, productPageMaxBytes } from "./imports";
 import type { ImportJob, Item } from "../shared/model";
 import { retailerCollectionTimeoutMs } from "../shared/imports";
 import { etsyListingId, normalizeEtsyProduct } from "./etsy";
 
 export class ImportPending extends Error {}
-export class BrightDataFailure extends Error {
+export class BrightDataFailure extends LookupFailure {
   constructor(
     public stage: string,
     message: string,
     public status?: number,
-    public diagnostic?: LookupDiagnostic,
+    diagnostic?: LookupDiagnostic,
   ) {
-    super(message);
+    super(
+      diagnostic ?? {
+        stage,
+        reason: message,
+        ...(status !== undefined ? { status } : {}),
+      },
+      message,
+    );
   }
 }
 // Never retain raw provider errors: they can echo credentials or product URLs.
@@ -388,7 +399,7 @@ export async function unlockPage(
   await (priceCheck
     ? spend("brightdata", true, "brightdata-unlocker")
     : spend("brightdata"));
-  const response = await fetch("https://api.brightdata.com/request", {
+  const response = await fetch("https://ub.api.brightdata.com/request", {
     method: "POST",
     headers: {
       Authorization: `Bearer ${cfg.BRIGHTDATA_API_KEY}`,
@@ -406,16 +417,27 @@ export async function unlockPage(
   });
   let envelope: any;
   try {
-    envelope = JSON.parse((await boundedBody(response)).toString("utf8"));
-  } catch {
+    // JSON escaping adds overhead beyond the decoded page budget.
+    envelope = JSON.parse(
+      (await boundedBody(response, 8_000_000)).toString("utf8"),
+    );
+    if (
+      typeof envelope?.body === "string" &&
+      Buffer.byteLength(envelope.body, "utf8") > productPageMaxBytes
+    )
+      throw new ResponseTooLarge();
+  } catch (error) {
     const diagnostic = unlockerDiagnostic(
       response.status,
       {},
       response.headers,
     );
-    diagnostic.reason = response.ok
-      ? "Provider returned an invalid or oversized response"
-      : diagnostic.reason;
+    diagnostic.reason =
+      error instanceof ResponseTooLarge
+        ? "Provider response exceeded the size limit"
+        : response.ok
+          ? "Provider returned an invalid response"
+          : diagnostic.reason;
     throw new BrightDataFailure(
       "brightdata-unlocker",
       diagnostic.reason,
@@ -452,7 +474,7 @@ export async function unlockReiImage(url: string, cfg: Record<string, string>) {
   )
     throw new Error("Unsupported REI image");
   await spend("brightdata");
-  const response = await fetch("https://api.brightdata.com/request", {
+  const response = await fetch("https://ub.api.brightdata.com/request", {
     method: "POST",
     headers: {
       Authorization: `Bearer ${cfg.BRIGHTDATA_API_KEY}`,

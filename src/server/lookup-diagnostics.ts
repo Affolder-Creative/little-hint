@@ -1,6 +1,53 @@
 import type { ImportJob } from "../shared/model";
 import type { LookupDiagnostic } from "../shared/lookup-diagnostics";
 
+export class LookupFailure extends Error {
+  constructor(
+    public diagnostic: LookupDiagnostic,
+    message = diagnostic.reason,
+  ) {
+    super(message);
+  }
+}
+
+export class ResponseTooLarge extends Error {
+  constructor() {
+    super("The response is too large.");
+  }
+}
+
+/** Classify locally generated failures without retaining URLs or provider text. */
+export function lookupFailureDiagnostic(
+  error: unknown,
+  stage = "lookup",
+): LookupDiagnostic {
+  if (error instanceof LookupFailure) return error.diagnostic;
+  if (error instanceof ResponseTooLarge)
+    return { stage, reason: "Response exceeded the size limit" };
+  if (error instanceof Error && error.name === "ZodError")
+    return { stage: "validation", reason: "Product details failed validation" };
+  if (error instanceof Error && /timeout|abort/i.test(error.name))
+    return { stage, reason: "Product lookup timed out" };
+  if (
+    error instanceof Error &&
+    /^(Bright Data HTTP \d{3}|Collection timed out|Collection failed|Submission outcome uncertain; do not automatically resubmit)$/.test(
+      error.message,
+    )
+  )
+    return { stage, reason: error.message };
+  return {
+    stage,
+    reason:
+      stage === "short-link"
+        ? "Short product link could not be resolved"
+        : "No usable product details",
+  };
+}
+
+export function recordLookupFailure(job: ImportJob, error: unknown) {
+  recordLookupDiagnostic(job, lookupFailureDiagnostic(error));
+}
+
 export function recordLookupDiagnostic(
   job: ImportJob,
   diagnostic: LookupDiagnostic,
@@ -55,23 +102,34 @@ export function unlockerDiagnostic(
     /\b(?:client|policy|target|peer|internal)_\d{5}\b/,
   )?.[0];
   const known = code ? codes[code] : undefined;
+  // Residential access restrictions use a legacy code outside the numbered
+  // family. Inspect only for this category; never retain arbitrary messages.
+  const verificationRequired =
+    status === 402 &&
+    [inner.error, inner.error_message, inner.body, header("x-brd-error")].some(
+      (value) =>
+        typeof value === "string" &&
+        /\bkyc\b|account verification/i.test(value),
+    );
   const reason =
     known?.[0] ??
-    (code?.startsWith("policy_")
-      ? "Provider policy restriction"
-      : code?.startsWith("client_")
-        ? "Provider account or request restriction"
-        : status === 401 || status === 407
-          ? "Provider credentials rejected"
-          : status === 402
-            ? "Provider billing restriction"
-            : status === 403
-              ? "Provider access restricted"
-              : status === 429
-                ? "Provider rate or quota limit"
-                : status === 400
-                  ? "Provider request rejected"
-                  : "Provider returned an unclassified failure");
+    (verificationRequired
+      ? "Provider account verification required"
+      : code?.startsWith("policy_")
+        ? "Provider policy restriction"
+        : code?.startsWith("client_")
+          ? "Provider account or request restriction"
+          : status === 401 || status === 407
+            ? "Provider credentials rejected"
+            : status === 402
+              ? "Provider billing restriction"
+              : status === 403
+                ? "Provider access restricted"
+                : status === 429
+                  ? "Provider rate or quota limit"
+                  : status === 400
+                    ? "Provider request rejected"
+                    : "Provider returned an unclassified failure");
   return {
     stage: "brightdata-unlocker",
     status,

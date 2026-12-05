@@ -4,7 +4,8 @@ import { schedulePrices } from "./prices";
 import { processPrice } from "./price-worker";
 import { priceConfig } from "./price-config";
 import { recordWorkerMetrics } from "./metrics";
-import { ImportPending, BrightDataFailure } from "./brightdata";
+import { ImportPending } from "./brightdata";
+import { recordLookupFailure } from "./lookup-diagnostics";
 import { pollSmsStatus, alertLowSmsCredit } from "./sms";
 import {
   deliverWishlistBatch,
@@ -143,19 +144,7 @@ await boss.work<{ id: string }>(
           const row = s.imports.find((i) => i.id === j.id);
           if (!row) return;
           row.status = "failed";
-          row.diagnostic ??=
-            error instanceof BrightDataFailure
-              ? { stage: error.stage, reason: error.message }
-              : {
-                  stage: "lookup",
-                  reason:
-                    error instanceof Error &&
-                    /^(Bright Data HTTP \d{3}|Collection timed out|Collection failed|Submission outcome uncertain; do not automatically resubmit)$/.test(
-                      error.message,
-                    )
-                      ? error.message
-                      : "No usable product details",
-                };
+          recordLookupFailure(row, error);
           row.error =
             error instanceof Error && error.message === lookupDisabledMessage
               ? lookupDisabledMessage

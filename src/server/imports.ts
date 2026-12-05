@@ -1,6 +1,11 @@
 import { retryableUnlock } from "./import-retry";
 import { etsyListingId } from "./etsy";
-import { recordLookupDiagnostic } from "./lookup-diagnostics";
+import {
+  recordLookupDiagnostic,
+  lookupFailureDiagnostic,
+  LookupFailure,
+  ResponseTooLarge,
+} from "./lookup-diagnostics";
 import type { LookupDiagnostic } from "../shared/lookup-diagnostics";
 import { reiProduct, reiProductId } from "./rei";
 import { recoverProduct, recoveryEnabled } from "./product-recovery";
@@ -95,9 +100,10 @@ const dispatcher = new Agent({
     },
   },
 });
+export const productPageMaxBytes = 4_000_000;
 export async function safeFetch(
   value: string,
-  maxBytes = 2_000_000,
+  maxBytes = productPageMaxBytes,
   onUrl?: (url: string) => void | Promise<void>,
   deadline?: number,
 ) {
@@ -128,7 +134,11 @@ export async function safeFetch(
     }
     if (!response.ok) {
       await response.body?.cancel();
-      throw new Error("This shop did not provide a preview.");
+      throw new LookupFailure({
+        stage: "direct",
+        reason: "Shop did not provide a preview",
+        status: response.status,
+      });
     }
     const chunks: Uint8Array[] = [];
     let size = 0;
@@ -139,7 +149,7 @@ export async function safeFetch(
       size += v.value.length;
       if (size > maxBytes) {
         await reader.cancel();
-        throw new Error("The response is too large.");
+        throw new ResponseTooLarge();
       }
       chunks.push(v.value);
     }
@@ -183,7 +193,7 @@ export function tagsFor(
   if (host) tags.push(host.replace(/^www\./, "").split(".")[0]);
   for (const fallback of ["Gift idea", "Online find"])
     if (tags.length < 3) tags.push(fallback);
-  return [...new Set(tags)].slice(0, 5);
+  return [...new Set(tags.map((tag) => tag.slice(0, 30)))].slice(0, 5);
 }
 export function parseProduct(html: string, url: string): ProductPreview {
   const $ = load(html);
@@ -327,7 +337,7 @@ export async function boundedBody(
     size += v.value.length;
     if (size > limit) {
       await reader.cancel();
-      throw new Error("The response is too large.");
+      throw new ResponseTooLarge();
     }
     chunks.push(v.value);
   }
@@ -497,6 +507,14 @@ export async function importProduct(
   };
   const normalized = productCacheUrl(url);
   const provider = selectedScrapingProvider(cfg);
+  const reportFailure = async (error: unknown, stage: string) => {
+    if (!jobId) return;
+    await transact((s) => {
+      const job = s.imports.find((j) => j.id === jobId);
+      if (job)
+        recordLookupDiagnostic(job, lookupFailureDiagnostic(error, stage));
+    });
+  };
   if (jobId && provider !== "brightdata") {
     const changed = await transact((s) => {
       const job = s.imports.find((j) => j.id === jobId);
@@ -518,15 +536,24 @@ export async function importProduct(
     /^(a.co|amzn.to|www.a.co)$/.test(new URL(url).hostname)
   ) {
     try {
-      await safeFetch(url, 2_000_000, (target) => {
+      await safeFetch(url, productPageMaxBytes, (target) => {
         lookupUrl = target;
         if (retailerDataset(target)) throw new Error("Destination resolved");
       });
     } catch (error) {
-      if (!retailerDataset(lookupUrl)) throw error;
+      if (!retailerDataset(lookupUrl)) {
+        if (error instanceof UnsafeProductUrl) throw error;
+        throw new LookupFailure({
+          ...lookupFailureDiagnostic(error, "short-link"),
+          stage: "short-link",
+        });
+      }
     }
     if (!retailerDataset(lookupUrl))
-      throw new Error("Use the full product link");
+      throw new LookupFailure({
+        stage: "short-link",
+        reason: "Short link did not resolve to a supported product",
+      });
   }
   const providerKey = provider
     ? cfg[scrapingProviders.find((p) => p.id === provider)!.key]
@@ -569,10 +596,14 @@ export async function importProduct(
             jobId,
           );
         } else {
-          const page = await safeFetch(lookupUrl, 2_000_000, (target) => {
-            targetUrl = target;
-            shareable &&= !!productCacheUrl(target);
-          });
+          const page = await safeFetch(
+            lookupUrl,
+            productPageMaxBytes,
+            (target) => {
+              targetUrl = target;
+              shareable &&= !!productCacheUrl(target);
+            },
+          );
           shareable &&= page.cacheable;
           const html = page.buffer.toString("utf8");
           evidenceHtml = html;
@@ -600,6 +631,8 @@ export async function importProduct(
           }
         }
       } catch (error) {
+        if (!(error instanceof ImportPending))
+          await reportFailure(error, "direct");
         if (
           error instanceof UnsafeProductUrl ||
           error instanceof ImportPending ||
@@ -629,6 +662,8 @@ export async function importProduct(
             jobId,
           );
         } catch (error) {
+          if (!(error instanceof ImportPending))
+            await reportFailure(error, "brightdata-retailer");
           if (
             error instanceof UnsafeProductUrl ||
             error instanceof ImportPending ||

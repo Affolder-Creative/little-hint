@@ -65,7 +65,7 @@ const defaults: Partial<Record<SettingKey, string>> = {
   SMTP_PORT: "465",
   SMTP_FROM: "Little Hint <littlehint@example.com>",
   OPENAI_MODEL: "gpt-6-luna",
-  PAID_DAILY_LIMIT: "50",
+  PAID_DAILY_LIMIT: "150",
   SCRAPING_PROVIDER: "auto",
 };
 // A staging database may contain old settings after a branch switch. Never use

@@ -33,9 +33,10 @@ UTC provider allowance periods remain unchanged. List/event timezone policies
 and the external backup scheduler retain their existing behavior.
 
 Both price-check allowances and `PAID_DAILY_LIMIT` apply. The latter defaults to
-50 across imports and background lookups per provider. To permit up to 100 daily
-background attempts while allowing imports, choose a larger shared ceiling, for
-example 150. These are attempted-request limits, not dollar guarantees. Provider
+150 across imports and background lookups per provider. The default background
+cap of 100 leaves 50 attempts for imports when background checks use their full
+allowance. Existing deployments with an explicit value of 50 must raise it on
+both app and worker. These are attempted-request limits, not dollar guarantees. Provider
 account spending controls remain authoritative; allowances also serve other apps.
 Failed dispatched requests count. Bright Data collection polling does not count
 as another submission; uncertain submissions are not repeated within a run.
