@@ -211,6 +211,84 @@ test("upgrade adds explicit shopping eligibility without changing legacy permiss
   assert.throws(() => assertPreserved(current, baseline));
 });
 
+test("upgrade derives idea reuse permission from retained ownership and viewer identity", () => {
+  const before = structuredClone(original);
+  before.users = [
+    { id: "creator", email: "creator@example.test" },
+    { id: "admin", email: "admin@example.test" },
+  ];
+  const ideas = [
+    { id: "idea" },
+    { id: "archived", archived: true },
+    { id: "group", kind: "group" },
+    { id: "wish", listId: "list" },
+    { id: "child", parentItemId: "group" },
+    { id: "draft", publicationState: "draft" },
+    { id: "trashed", deletedAt: "2026-12-05" },
+  ].map((item) => ({ creatorId: "creator", ...item }));
+  before.records = ideas.map((data) => ({
+    kind: "items",
+    id: data.id,
+    data,
+  }));
+  // Admin edit permission must not be mistaken for ownership. Exercise nested
+  // Buying and product views as well as the main item collection.
+  const views = () => ({
+    items: ideas.map(({ id }) => ({ id, isRecipient: false, canEdit: true })),
+    buying: [{ item: { id: "idea", isRecipient: false, canEdit: true } }],
+    products: [{ id: "child", isRecipient: false, canEdit: true }],
+  });
+  before.views = {
+    "creator@example.test": views(),
+    "admin@example.test": views(),
+  };
+  const after = structuredClone(before);
+  for (const [email, view] of Object.entries(after.views)) {
+    for (const item of view.items)
+      item.canReuseIdea =
+        email === "creator@example.test" &&
+        ["idea", "archived", "group"].includes(item.id);
+    view.buying[0].item.canReuseIdea = email === "creator@example.test";
+    view.products[0].canReuseIdea = false;
+  }
+  assertPreserved(after, before);
+  assertPreserved(before, before); // Recovery still boots the pinned release.
+  assertPreserved(after, after);
+  for (const corrupt of [
+    (v) => {
+      v.views["creator@example.test"].items[0].canReuseIdea = false;
+    },
+    (v) => {
+      v.views["creator@example.test"].items[1].canReuseIdea = false;
+    },
+    (v) => {
+      v.views["creator@example.test"].items[3].canReuseIdea = true;
+    },
+    (v) => {
+      v.views["creator@example.test"].items[5].canReuseIdea = true;
+    },
+    (v) => {
+      v.views["creator@example.test"].items[6].canReuseIdea = true;
+    },
+    (v) => {
+      v.views["admin@example.test"].buying[0].item.canReuseIdea = true;
+    },
+    (v) => {
+      v.views["creator@example.test"].products[0].canReuseIdea = true;
+    },
+    (v) => {
+      v.records[0].data.creatorId = "admin";
+    },
+    (v) => {
+      v.users[0].id = "admin";
+    },
+  ]) {
+    const bad = structuredClone(after);
+    corrupt(bad);
+    assert.throws(() => assertPreserved(bad, before));
+  }
+});
+
 test("upgrade derives archive and editable-wish attribution from retained records", () => {
   const baseline = structuredClone(original);
   baseline.records = [

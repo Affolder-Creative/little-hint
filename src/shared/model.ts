@@ -867,6 +867,7 @@ export interface GiftView extends Omit<
   Item,
   "creatorId" | "draftOwnerId" | "lastEditorId"
 > {
+  canReuseIdea?: boolean;
   canReportPurchase?: boolean;
   purchaseReports?: PurchaseReportView[];
   adminDetailsOnly?: boolean;

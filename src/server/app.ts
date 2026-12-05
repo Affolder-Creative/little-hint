@@ -1,4 +1,5 @@
 import { buyingBatchReview } from "./buying-batch";
+import { ideaReuseOptions, ideaReuseReview } from "./idea-reuse";
 import { claimOptions } from "./purchase-report-claims";
 import { ownReports, reportView, claimReports } from "./purchase-reports";
 import { registerGiftPreviews } from "./gift-preview";
@@ -526,6 +527,14 @@ export async function makeApp(options: { browserTest?: boolean } = {}) {
     const a = await actor(req);
     return spendingAssignmentPreview(await spendingState(a), a, req.body);
   });
+  app.post("/api/v1/items/idea-reuse-options", async (req) => {
+    const a = await actor(req);
+    return ideaReuseOptions(await readState(), a, req.body);
+  });
+  app.post("/api/v1/items/idea-reuse-review", async (req) => {
+    const a = await actor(req);
+    return ideaReuseReview(await readState(), a, req.body);
+  });
   app.get("/api/v1/spending/assignment-preview", async (req) => {
     const a = await actor(req);
     return spendingAssignmentPreview(await spendingState(a), a, req.query);
@@ -592,6 +601,7 @@ export async function makeApp(options: { browserTest?: boolean } = {}) {
     items: "items.create",
     "items/update": "items.update",
     "items/reuse": "items.reuse",
+    "items/idea-reuse": "items.idea-reuse",
     "items/reuse-options": "items.reuse-options",
     "items/publish": "items.publish",
     "privacy/review": "privacy.review",

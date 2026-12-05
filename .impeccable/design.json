@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-05T19:52:29.139Z",
+  "generatedAt": "2026-12-05T20:48:17Z",
   "title": "Design System: Little Hint",
   "extensions": {
     "peopleDirectory": {
@@ -1109,7 +1109,9 @@
       "src/client/Browser.tsx",
       "src/client/GiftIcons.tsx",
       "src/client/PurchaseReports.tsx",
-      "src/client/purchase-reports.css"
+      "src/client/purchase-reports.css",
+      "src/client/GiftIdeaReuse.tsx",
+      "src/client/gift-idea-reuse.css"
     ],
     "tonalRampNote": "Synthesized OKLCH previews at constant hue/chroma; these ramps are panel metadata, not additional application tokens.",
     "layout": {
@@ -1245,7 +1247,7 @@
     },
     "giftIdeaAudience": "SearchSelect and SelectionTags choose one or more recipients and optional account exclusions. First sharing and audience changes show recipient/group/exclusion review. Fixed recipient summary after planning begins. Editor, draft and discovery summaries name up to three additional exclusions, then expand with and N more and collapse with Show fewer. Deduplicate and omit recipients from extra names. Inline text keeps normal paragraph line height with an extended 44px hit area.",
     "notificationTabs": "Visible active underline follows label width; button retains 44px minimum dimensions.",
-    "actionMenus": "Destructive separators appear only after another rendered action. Delete-only menus have no separator or extra top margin.",
+    "actionMenus": "Destructive separators appear only after another rendered action. Delete-only menus have no separator or extra top margin. Viewport-bounded menus scroll internally through the final administrative action without resetting scroll position.",
     "buyingActions": {
       "unfinished": "With a product URL, lead with the secondary Visit shop link and external-link icon. Purchase controls lead More actions; multiple quantities use Update purchase.",
       "purchased": "Keep Update purchase visible; put Visit shop in More actions.",
@@ -1368,7 +1370,7 @@
     "giftGivingFilters": "Given is a separate filter; partially given gifts can also appear in In hand or Awaiting arrival. Fully given gifts do not appear in Awaiting arrival.",
     "documentSource": {
       "path": "DESIGN.md",
-      "sha256": "f081e09adb4af044f7696cefadadbbdc3bd2e87660019a48d8674b6e430e02da"
+      "sha256": "cfe3c8fe25323944d61013d51bb5540b8c3c973ff49fa7a039de94ba7c24ac71"
     },
     "purchaseReports": {
       "entry": "ClipboardCheck text action on a separate line after reservation controls, also available at zero quantity.",
@@ -1383,6 +1385,12 @@
       "review": "Whole quantity, create/link selection, optional actual amount/date, explicit confirmation and preserved drafts.",
       "history": "Flat claimed rows with buyer-only Manage purchase and read-only reporter history.",
       "privacy": "Protected claims keep identity and cost private, with no exchange assignment linkage."
+    },
+    "giftIdeaReuse": {
+      "summary": "Subtle page-background panel, thin theme border, 12px corners, 16px padding, muted context and semibold wrapping title; matches the individual-wish summary.",
+      "choices": "One planned-list selector per recipient, No wish list and Archived annotations. Flat supporting text groups below a single divider.",
+      "review": "Recipient/list pairs, whole-group disclosure and explicit duplicate confirmation. Back and stale-review recovery preserve choices.",
+      "actions": "Shared fixed dialog header/footer, primary and Cancel on one row with 12px gap. Phone primary fills remaining width; Cancel keeps intrinsic width."
     }
   },
   "components": [
@@ -1766,9 +1774,9 @@
     {
       "name": "Single wish summary",
       "kind": "custom",
-      "description": "Fixed individual-wish target in Move/copy, without a count or selection action.",
+      "description": "Subtle fixed-target panel in Move/copy, with a muted label and semibold wrapping title.",
       "html": "<section class=\"ds-wish\"><p class=\"ds-wish-label\">Wish</p><p>Coffee grinder</p></section>",
-      "css": ".ds-wish{display:flex;flex-direction:column;gap:4px;font-size:13px;line-height:1.5;overflow-wrap:anywhere;color:var(--text)}.ds-wish p{margin:0}.ds-wish-label{color:var(--muted)}"
+      "css": ".ds-wish{display:flex;flex-direction:column;gap:4px;padding:16px;border:1px solid var(--border);border-radius:12px;background:var(--bg);font-size:13px;line-height:1.5;overflow-wrap:anywhere;color:var(--text)}.ds-wish p{margin:0}.ds-wish p:not(.ds-wish-label){font-weight:600}.ds-wish-label{color:var(--muted)}"
     },
     {
       "name": "Reported purchase",
@@ -1776,6 +1784,13 @@
       "description": "A report kept separate from personal buying and spending, with permitted correction actions.",
       "html": "<div class=\"ds-report\"><div><strong>1 reported purchased</strong><p>Bought by Dad</p><p class=\"ds-report-meta\">Reported by you</p></div><button class=\"ds-report-action\">Correct report</button></div>",
       "css": ".ds-report{display:flex;flex-wrap:wrap;align-items:start;justify-content:space-between;gap:12px 24px;padding:16px 0;border-top:1px solid var(--border,#e6d9cf);font-family:-apple-system,BlinkMacSystemFont,\"Segoe UI\",sans-serif;color:var(--text,#2b201d)}.ds-report p{margin:4px 0 0}.ds-report-meta{color:var(--muted,#746057)}.ds-report-action{min-height:44px;background:transparent;border:0;padding:8px 0;font-size:14px;font-weight:600;line-height:1.25;font-family:inherit;color:var(--accent,#aa4d37);cursor:pointer}.ds-report-action:hover{text-decoration:none}.ds-report-action:focus-visible{outline:3px solid var(--accent,#aa4d37);outline-offset:3px}.ds-report-action:disabled{opacity:.55;cursor:not-allowed}"
+    },
+    {
+      "name": "Gift idea reuse summary",
+      "kind": "custom",
+      "description": "Recipient and private planned-list context around the selected gift idea.",
+      "html": "<section class=\"ds-idea\"><p class=\"ds-idea-meta\">Gift idea \u00b7 For Jordan</p><p class=\"ds-idea-title\">Coffee grinder</p><p class=\"ds-idea-meta\">Currently planned for Birthday</p></section>",
+      "css": ".ds-idea{display:grid;gap:5px;padding:16px;border:1px solid var(--border);border-radius:12px;background:var(--bg);color:var(--text);overflow-wrap:anywhere;line-height:1.5}.ds-idea p{margin:0}.ds-idea-meta{font-size:13px;color:var(--muted)}.ds-idea-title{font-size:16px;font-weight:600;line-height:1.45}"
     }
   ],
   "narrative": {

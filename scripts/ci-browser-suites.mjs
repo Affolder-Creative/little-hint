@@ -22,7 +22,7 @@ export const suites = {
   },
   "sign-in": { files: ["sign-in", "sms", "account-email"] },
   "list-features": {
-    files: ["list-features", "wish-reuse"],
+    files: ["list-features", "wish-reuse", "gift-idea-reuse"],
     scripts: [
       "tests/shopping-ui.browser.mjs",
       "tests/price-source.browser.mjs",
@@ -32,7 +32,12 @@ export const suites = {
     files: ["group-events", "repeat-event", "surprise-privacy"],
   },
   management: {
-    files: ["management", "account-closure", "person-collections"],
+    files: [
+      "management",
+      "account-closure",
+      "person-collections",
+      "action-menu-scroll",
+    ],
     scripts: ["scripts/check-purchase-protection-ui.ts"],
   },
   polish: {

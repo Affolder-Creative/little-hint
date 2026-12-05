@@ -77,7 +77,7 @@
   padding-block: 8px;
   font-size: inherit;
 }
-.report-purchase-action {
+.text-button.report-purchase-action {
   display: flex;
   width: fit-content;
   margin-top: 8px;
