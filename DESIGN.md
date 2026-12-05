@@ -638,6 +638,14 @@ photo, shop, and current editable price. Lookup completion never opens optional
 fields or overwrites manual edits. New entries and import drafts start collapsed;
 existing items and recovered offline drafts start expanded. The disclosure
 summarizes populated fields and reveals invalid controls before focusing them.
+
+Accurate partial lookups use the same review state: missing photos keep the
+existing placeholder, and unknown prices remain editable without an invented
+amount. Failure guidance stays beside the product link and retains manual entry
+and retry actions. Provider limits, account restrictions and validation stages
+belong in the administrator's diagnostic history. Preserve the shared fixed
+dialog controls, wrapping fields and light/dark tokens for each lookup outcome.
+
 Archive selection sits at the bottom of More details. When checked, Will save to
 archive leads the summary, including while collapsed. New entries default to
 unchecked; saved choices and disclosure defaults remain intact.

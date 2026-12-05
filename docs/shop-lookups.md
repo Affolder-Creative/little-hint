@@ -32,6 +32,25 @@ Prefix every variable with `STAGING_` for staging. Production credentials are ig
 
 `PAID_DAILY_LIMIT`, or `STAGING_PAID_DAILY_LIMIT`, limits dispatched attempts per paid service per UTC day. Failed dispatched attempts count. It is not a dollar cap. Use provider-side spending controls for billing limits. Progress checks on an existing Bright Data collection do not count as new submissions.
 
+The production default is 150 attempts per service per UTC day. Background price
+checks retain their separate 100/day and 3,000/month caps. Set the shared limit on
+both app and worker; changing a Compose default does not override an existing
+environment value. Staging retains its separate allowance.
+
+Web Unlocker page and eligible REI photo requests use
+`https://ub.api.brightdata.com/request`; retailer collection APIs continue to use
+`https://api.brightdata.com`. Direct import pages and decoded Unlocker HTML are
+limited to 4 MB, with an 8 MB JSON envelope allowance for escaping overhead.
+Photo downloads remain limited to 5 MB. Public-address checks and timeouts still
+apply. Generated tags are bounded to 30 characters so long shop hostnames cannot
+discard valid product details. Missing or unverified prices remain unknown.
+
+Failed-import diagnostics retain the preceding lookup stages, including paid
+allowance failures before AI recovery, and record validation failures separately.
+Provider messages and credentials stay out of diagnostics and shopper responses.
+An account-verification restriction requires completing Bright Data's account
+verification; increasing this application's allowance will not resolve it.
+
 ## Bright Data setup
 
 ### Account, token, and Web Unlocker zone
@@ -93,7 +112,7 @@ Set these environment variables for **both the app and worker**, then recreate b
 SCRAPING_PROVIDER=brightdata
 BRIGHTDATA_API_KEY=your-secret-api-token
 BRIGHTDATA_UNLOCKER_ZONE=little_hint_shops
-PAID_DAILY_LIMIT=50
+PAID_DAILY_LIMIT=150
 ```
 
 Use a daily limit appropriate for your installation. This is a count of paid attempts per provider per UTC day, not a dollar limit. Failed dispatched attempts count. Bright Data retailer submissions and Unlocker requests share this allowance; polling an existing collection does not spend another attempt. Configure account-level spending controls in Bright Data as well.
