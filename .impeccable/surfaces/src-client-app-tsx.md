@@ -2,7 +2,7 @@
 version: 1
 slug: "src-client-app-tsx"
 primary_target: "src/client/App.tsx"
-related_targets: ["src/client/Browser.tsx", "src/client/Buying.tsx", "src/client/components.tsx", "src/client/GiftContext.tsx", "src/client/gift-context.css", "src/client/BuyingBatch.tsx", "src/client/GiftOccasionField.tsx", "src/client/UpdatePurchase.tsx", "src/client/Management.tsx", "src/client/forms.tsx"]
+related_targets: ["src/client/Browser.tsx", "src/client/Buying.tsx", "src/client/components.tsx", "src/client/GiftContext.tsx", "src/client/gift-context.css", "src/client/BuyingBatch.tsx", "src/client/GiftOccasionField.tsx", "src/client/UpdatePurchase.tsx", "src/client/Management.tsx", "src/client/forms.tsx", "src/client/PurchaseReports.tsx", "src/client/purchase-reports.css"]
 ---
 
 # Home and gifting collections
@@ -58,3 +58,7 @@ Person descriptions distinguish wishes from separately shared ideas. Own profile
 Buying selection spans pages and sorting, with current-page select all. Filters clear selection. Use the approved bottom action bar with selected count, Clear, a contextual primary action and Other statuses. Selected rows have a leading checkbox and soft fill; row clicks toggle selection and individual actions disappear. Keep count, sort and selection controls in one compact toolbar. Desktop groups the result count and Select gifts on the left, or checkbox, count and Cancel selection during selection; sort is flush right. Actions use muted text, 16px ListChecks/X icons and natural widths. On phones, browsing puts count above sort and Select gifts; selection puts checkbox and Cancel selection above count and sort. Mobile selection sort fits its label and shares Cancel selection’s 8px inset. Use 36px mobile toolbar controls, no gap between toolbar rows, a 4px gap below the tabs and no extra spacing before the first gift. Align the master checkbox with the left content edge and reserve scroll space above the bottom bar and mobile navigation. The batch review starts with quantity summaries and reveals edits on demand; preserve keyboard focus, mobile navigation clearance, and recipient-sharing review. Occasion organization keeps list/event context distinct from optional personal occasions.
 
 - Batch review footers keep Update and Cancel side by side, with the primary action filling available phone width and both buttons matching height.
+
+## Purchase reports and surprise privacy
+
+Someone else bought this stays available to eligible shoppers at zero availability. Reuse the fixed report dialog, explicit disclosure review and unchecked conflict confirmations. Quantity and optional buyer attribution remain separate from spending. Protected coverage has no shopper-facing report stage or identity. Report rows and Your reports use flat dividers, native history disclosures and wrapping text actions. Buying rows keep a compact Possible duplicate gift warning and Review details action; explanation and acknowledgement belong in a focused dialog. After review, View details remains available and the warning persists. Recipient maintenance controls never depend on private purchase activity. Verified at 320px, 768px and 1440px in light and dark themes with keyboard focus, native form validation, accessibility scans and reachable fixed footers.

@@ -122,6 +122,11 @@ function prepare(s: State, a: Actor, request: BatchRequest) {
     rows.push(row);
     dependencies.push([
       r,
+      s.purchaseReports
+        .filter(
+          (report) => report.itemId === r.itemId && report.status === "active",
+        )
+        .map((report) => [report.id, report.quantity]),
       item?.revision,
       s.lists.find((l) => l.id === item?.listId),
       c,

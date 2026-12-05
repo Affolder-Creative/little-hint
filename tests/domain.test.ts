@@ -195,7 +195,7 @@ describe("buying coordination", () => {
     f.s.groups.push(other);
     f.list.groupIds.push(other.id);
     reserve(f, 1, 2);
-    expect(() => reserve(f, 2, 1)).toThrow("already reserved");
+    expect(() => reserve(f, 2, 1)).toThrow("already taken care of");
   });
   it("preserves commitments when a recipient reduces quantity, without a signaling error", () => {
     const f = fixture();
@@ -203,7 +203,7 @@ describe("buying coordination", () => {
     command(f.s, f.actors[0], "items.update", { ...f.item, quantity: 1 });
     expect(f.s.reservations[0].quantity).toBe(2);
     expect(giftView(f.s, f.actors[0], f.item)).not.toHaveProperty("reserved");
-    expect(() => reserve(f, 2)).toThrow("already reserved");
+    expect(() => reserve(f, 2)).toThrow("already taken care of");
   });
   it("releases unpurchased units only when the last access path disappears", () => {
     const f = fixture();

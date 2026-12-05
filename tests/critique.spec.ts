@@ -1025,7 +1025,7 @@ test("new shared lists require deliberate privacy and a review before saving", a
   await page.getByRole("button", { name: "Confirm and save" }).click();
   await expect(page.getByRole("dialog")).not.toBeVisible();
   expect(state.lists.find((l) => l.name === "Birthday thoughts")).toMatchObject(
-    { mode: "surprise", modeLocked: false, revealPolicyLocked: true },
+    { mode: "surprise", modeLocked: true, revealPolicyLocked: true },
   );
 });
 

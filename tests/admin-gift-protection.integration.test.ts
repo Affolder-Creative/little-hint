@@ -15,7 +15,7 @@ describe.skipIf(!url)("admin gift protection over HTTP", () => {
   const post = (
     action: "review" | "override",
     body: unknown,
-    actor = 0,
+    actor = 2,
     key = stamp().id,
   ) =>
     app.inject({
@@ -74,6 +74,7 @@ describe.skipIf(!url)("admin gift protection over HTTP", () => {
   beforeEach(async () => {
     f = fixture();
     f.state.people[0].admin = true;
+    f.state.people[2].admin = true;
     f.state.people[3].admin = true;
     f.group.memberIds = f.group.memberIds.filter((id) => id !== f.actors[3].id);
     const created = command(f.state, f.actors[1], "reservations.create", {
@@ -102,31 +103,25 @@ describe.skipIf(!url)("admin gift protection over HTTP", () => {
     expect((await audits()).rows).toHaveLength(0);
   });
 
-  it("reviews a recipient-admin's target without disclosing purchase information", async () => {
-    const response = await post("review", target());
-    expect(response.statusCode).toBe(200);
-    expect(response.json()).toEqual({
-      name: f.item.title,
-      revision: f.item.revision,
-      token: expect.any(String),
+  it("gives recipient admins the same response before and after purchases", async () => {
+    const before = await post("review", target(), 0);
+    expect(before.statusCode).toBe(403);
+    await db.transact((s) => {
+      s.reservations.find((r) => r.id === reservationId)!.purchased = 0;
     });
-    for (const hidden of [
-      reservationId,
-      f.actors[1].id,
-      f.actors[1].name,
-      "purchased",
-      "quantity",
-    ])
-      expect(response.body).not.toContain(hidden);
-    expect(response.headers["cache-control"]).toBe("no-store");
+    const after = await post("review", target(), 0);
+    expect(after.statusCode).toBe(before.statusCode);
+    expect(after.body).toBe(before.body);
+    expect(before.body).not.toContain(reservationId);
+    expect((await audits()).rows).toHaveLength(0);
   });
 
   it("retains buying history and records exactly one audit for identical retries", async () => {
     const body = await reviewed();
     const key = stamp().id;
     const responses = await Promise.all([
-      post("override", body, 0, key),
-      post("override", body, 0, key),
+      post("override", body, 2, key),
+      post("override", body, 2, key),
     ]);
     expect(responses.map((r) => r.statusCode)).toEqual([200, 200]);
     const saved = await db.readState();
@@ -142,7 +137,7 @@ describe.skipIf(!url)("admin gift protection over HTTP", () => {
         await post(
           "override",
           { ...body, reason: "A different request" },
-          0,
+          2,
           key,
         )
       ).statusCode,
@@ -175,7 +170,7 @@ describe.skipIf(!url)("admin gift protection over HTTP", () => {
       (await post("override", { ...body, confirmation: "yes" })).statusCode,
     ).toBe(400);
     await db.transact((s) => {
-      s.people.find((p) => p.userId === f.actors[0].id)!.admin = false;
+      s.people.find((p) => p.userId === f.actors[2].id)!.admin = false;
     });
     expect((await post("override", body)).statusCode).toBe(403);
     expect((await audits()).rows).toHaveLength(0);
@@ -200,7 +195,7 @@ describe.skipIf(!url)("admin gift protection over HTTP", () => {
     ]);
   });
 
-  it("serializes ordinary purchase and removal without deleting a purchased gift", async () => {
+  it("retains a completed purchase when the recipient removes its source", async () => {
     await db.transact((s) => {
       const r = s.reservations.find((r) => r.id === reservationId)!;
       command(s, f.actors[1], "reservations.update", { ...r, purchased: 0 });
@@ -218,10 +213,11 @@ describe.skipIf(!url)("admin gift protection over HTTP", () => {
         });
       }),
     ]);
-    expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+    expect(results.every((r) => r.status === "fulfilled")).toBe(true);
     const saved = await db.readState();
     const item = saved.items.find((i) => i.id === f.item.id)!;
     const reservation = saved.reservations.find((r) => r.id === reservationId)!;
-    expect(Boolean(item.deletedAt) && reservation.purchased > 0).toBe(false);
+    expect(item.deletedAt).toBeTruthy();
+    expect(reservation).toMatchObject({ purchased: 1, sourceState: "removed" });
   });
 });

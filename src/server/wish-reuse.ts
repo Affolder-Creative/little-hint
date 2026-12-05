@@ -37,11 +37,16 @@ function members(s: State, i: Item) {
 function movable(s: State, i: Item) {
   const ids = new Set(members(s, i).map((v) => v.id));
   return (
+    // Once shopping opens, use Copy rather than an activity-dependent Move.
+    !s.lists.some(
+      (l) => l.id === i.listId && (l.modeLocked || l.revealPolicyLocked),
+    ) &&
     !archived(s, i) &&
     !members(s, i).some(
       (v) => v.archived || v.deletedAt || v.publicationState === "draft",
     ) &&
     !s.reservations.some((r) => ids.has(r.itemId)) &&
+    !s.purchaseReports.some((r) => ids.has(r.itemId)) &&
     !s.comments.some((c) => ids.has(c.itemId)) &&
     !s.contributionOffers.some((o) => ids.has(o.itemId))
   );

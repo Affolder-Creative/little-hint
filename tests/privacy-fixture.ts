@@ -1,6 +1,11 @@
-import { emptyState, type Item, type List } from "../src/shared/model";
+import {
+  emptyState,
+  type Item,
+  type List,
+  type Mode,
+} from "../src/shared/model";
 import { command, stamp } from "../src/server/domain";
-export function fixture(revealAfter?: string) {
+export function fixture(revealAfter?: string, mode: Mode = "surprise") {
   const state = emptyState();
   const actors = ["Recipient", "Giver", "Observer", "Fourth"].map((name) => ({
     id: stamp().id,
@@ -26,7 +31,7 @@ export function fixture(revealAfter?: string) {
         name: `${a.name} wishes`,
         ownerIds: [state.people[index].id],
         groupIds: [group.id],
-        mode: "surprise",
+        mode,
         revealAfter,
       }) as List,
   );

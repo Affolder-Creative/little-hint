@@ -34,6 +34,140 @@ const original = {
   uploadHash: "original",
   views: { recipient: { items: [{ title: "Gift" }] }, buyer: { purchased: 1 } },
 };
+test("schema 24 preserves facts while removing recipient purchase signals", () => {
+  const before = structuredClone(original);
+  before.schemaVersion = 23;
+  before.users = [
+    { id: "recipient", email: "recipient" },
+    { id: "buyer", email: "buyer" },
+  ];
+  const list = {
+    id: "list",
+    revision: 1,
+    ownerIds: ["person"],
+    pendingOwnerIds: [],
+    groupIds: ["group"],
+    mode: "surprise",
+    modeLocked: false,
+    revealPolicyLocked: true,
+  };
+  before.records = [
+    {
+      kind: "people",
+      id: "person",
+      data: { id: "person", userId: "recipient", guardians: [] },
+    },
+    { kind: "lists", id: "list", data: list },
+    {
+      kind: "items",
+      id: "gift",
+      data: {
+        id: "gift",
+        listId: "list",
+        recipientIds: ["person"],
+        quantity: 1,
+      },
+    },
+    {
+      kind: "reservations",
+      id: "reservation",
+      data: {
+        id: "reservation",
+        itemId: "gift",
+        buyerId: "buyer",
+        purchased: 1,
+        quantity: 1,
+      },
+    },
+  ];
+  const blocked = {
+    canArchive: false,
+    canTrash: false,
+    canPurge: false,
+    overrideOperations: [],
+  };
+  before.views = {
+    recipient: {
+      lists: [{ ...list, canEdit: true, lifecycle: blocked }],
+      items: [
+        {
+          id: "gift",
+          isRecipient: true,
+          canShop: false,
+          canEdit: true,
+          archived: false,
+          lifecycle: blocked,
+        },
+      ],
+    },
+    buyer: {
+      items: [
+        {
+          id: "gift",
+          isRecipient: false,
+          canShop: true,
+          canEdit: false,
+          archived: false,
+          available: 0,
+          reserved: 1,
+          purchased: 1,
+          lifecycle: blocked,
+        },
+      ],
+    },
+  };
+  const after = structuredClone(before);
+  after.schemaVersion = 24;
+  Object.assign(after.records[1].data, { modeLocked: true, revision: 2 });
+  Object.assign(after.views.recipient.lists[0], {
+    modeLocked: true,
+    revision: 2,
+    lifecycle: {
+      canArchive: true,
+      canTrash: true,
+      canPurge: true,
+      overrideOperations: [],
+    },
+  });
+  Object.assign(after.views.recipient.items[0], {
+    canReportPurchase: false,
+    lifecycle: {
+      canArchive: true,
+      canTrash: true,
+      canPurge: true,
+      overrideOperations: [],
+    },
+  });
+  Object.assign(after.views.buyer.items[0], {
+    canReportPurchase: true,
+    purchaseReports: [],
+  });
+  assertPreserved(after, before);
+  for (const corrupt of [
+    (v) => {
+      v.views.recipient.items[0].purchaseReports = [
+        { buyerName: "Hidden buyer" },
+      ];
+    },
+    (v) => {
+      v.views.recipient.items[0].lifecycle.canTrash = false;
+    },
+    (v) => {
+      v.records[3].data.purchased = 0;
+    },
+    (v) => {
+      v.records.push({
+        kind: "purchaseReports",
+        id: "invented",
+        data: { quantity: 1 },
+      });
+    },
+  ]) {
+    const changed = structuredClone(after);
+    corrupt(changed);
+    assert.throws(() => assertPreserved(changed, before));
+  }
+});
 test("unchanged upgrade evidence passes", () =>
   assertPreserved(structuredClone(original), original));
 for (const field of Object.keys(original))

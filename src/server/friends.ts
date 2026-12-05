@@ -251,6 +251,17 @@ export function acceptFriend(s: State, a: Actor, inv: Invitation) {
     // Connecting an account does not opt the buyer into sharing a past gift.
     touch(gift);
   }
+  for (const report of s.purchaseReports) {
+    if (report.buyerPersonId === old) report.buyerPersonId = person.id;
+    report.recipientIds = [
+      ...new Set(
+        report.recipientIds.map((id) => (id === old ? person.id : id)),
+      ),
+    ];
+    for (const entry of report.history)
+      if (entry.buyerPersonId === old) entry.buyerPersonId = person.id;
+    // Typed names remain historical text; connecting does not adopt spending.
+  }
   for (const r of s.reservations) {
     if (!r.sourceRecipientIds?.includes(old)) continue;
     r.sourceRecipientIds = [

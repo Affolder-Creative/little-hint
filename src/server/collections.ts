@@ -162,6 +162,9 @@ export async function itemPage(
   for (const r of s.reservations)
     if (r.quantity > 0)
       quantities.set(r.itemId, (quantities.get(r.itemId) ?? 0) + r.quantity);
+  for (const r of s.purchaseReports)
+    if (r.status === "active")
+      quantities.set(r.itemId, (quantities.get(r.itemId) ?? 0) + r.quantity);
   const availability = (i: State["items"][number]): number | undefined => {
     if (i.kind === "group") {
       const values = groupProducts(s, i)

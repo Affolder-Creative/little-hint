@@ -5,6 +5,7 @@ import {
   type BatchGift,
 } from "./BuyingBatch";
 import { GivingAction } from "./Giving";
+import { CoverageWarning } from "./PurchaseReports";
 import { ContributionOfferHistory } from "./ContributionOffers";
 import {
   buyingSorts,
@@ -244,6 +245,9 @@ export function Buying() {
       >
         <Link className="button secondary" to="/buying/shared">
           Manage recipient sharing
+        </Link>
+        <Link className="text-button" to="/reports">
+          Your reports
         </Link>
       </Header>
       <GiftPlanDetail />
@@ -678,6 +682,13 @@ export function Buying() {
                         </Link>
                       </p>
                     )}
+                    {!selecting && (
+                      <CoverageWarning
+                        compact
+                        reservationId={r.id}
+                        conflict={r.coverageConflict}
+                      />
+                    )}
                     <div className="idea-privacy">
                       {isPrivateIdea(r.item) && (
                         <InfoHelp
@@ -995,10 +1006,16 @@ export function Buying() {
               contributorName,
               purchaserName,
               sourceState,
+              coverageConflict,
             }) => (
               <div className="reservation-row" key={c.id}>
                 <div>
                   <strong>{title}</strong>
+                  <CoverageWarning
+                    compact
+                    reservationId={c.reservationId}
+                    conflict={coverageConflict}
+                  />
                   {sourceState && sourceState !== "active" && (
                     <p>{sourceLabels[sourceState]}</p>
                   )}

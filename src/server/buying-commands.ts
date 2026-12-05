@@ -1,4 +1,9 @@
 import { recordedGiftCost } from "./shared-cost";
+import {
+  giftCoverage,
+  coverageConflict,
+  checkCoverageReview,
+} from "./gift-coverage";
 import { checkReviewedListMode } from "./list-policy";
 import {
   acceptedOffersInput,
@@ -37,6 +42,7 @@ import {
 } from "./domain-access";
 
 export const buyingActions = [
+  "reservations.review-coverage",
   "contribution-offers.create",
   "contribution-offers.update",
   "buying.arrival",
@@ -53,11 +59,29 @@ export function buyingCommand(
   a: Actor,
   action: string,
   raw: unknown,
+  coverageReviewer: Actor = a,
 ): unknown {
   const b = raw as Record<string, unknown>;
   if (action.startsWith("contribution-offers."))
     return offerCommand(s, a, action, raw);
   switch (action) {
+    case "reservations.review-coverage": {
+      const p = z.object({ id, token: z.string() }).parse(b);
+      const r = s.reservations.find((r) => r.id === p.id);
+      const item = s.items.find((i) => i.id === r?.itemId);
+      if (
+        !r ||
+        !item ||
+        !canShop(s, a, item) ||
+        (r.exchangeId && r.buyerId !== a.id)
+      )
+        fail(404, "Gift plan not available.");
+      const conflict = coverageConflict(s, a, r);
+      if (!conflict || p.token !== conflict.token)
+        fail(409, "Coverage changed. Refresh and review the gift again.");
+      r.coverageReviewed = { ...r.coverageReviewed, [a.id]: conflict.token };
+      return { ok: true };
+    }
     case "buying.arrival": {
       const p = z
         .object({
@@ -255,13 +279,11 @@ export function buyingCommand(
       } else if (p.exchangeRecipientId || p.giverId) {
         fail(400, "Choose an exchange for this giver and recipient.");
       }
-      const used = s.reservations
-        .filter((r) => r.itemId === i.id)
-        .reduce((n, r) => n + r.quantity, 0);
+      const used = giftCoverage(s, i.id).total;
       if (used + p.quantity > i.quantity)
         fail(
           409,
-          "Someone has already reserved that quantity. Refresh to see what remains.",
+          "That quantity is already taken care of. Refresh to see what remains.",
         );
       const {
         acceptedOffers,
@@ -405,7 +427,11 @@ export function buyingCommand(
         acceptedOffers,
       );
       const wasFunded = !!r.poolTargetCents && pledged >= r.poolTargetCents;
-      if (p.purchased > r.purchased) reviewSource(s, a, r);
+      if (p.purchased > r.purchased) {
+        reviewSource(s, a, r);
+        checkCoverageReview(s, coverageReviewer, r);
+      }
+      if (offers.length) checkCoverageReview(s, a, r);
       const increased = p.purchased > r.purchased;
       if (increased) r.purchasedAt = new Date().toISOString();
       if (increased && r.purchased === 0) r.inHandQuantity = 0;
@@ -489,6 +515,7 @@ export function buyingCommand(
             r.poolTargetCents,
         ) ?? fail(404, "Shared gift not found.");
       const i = getItem(s, a, r.itemId);
+      checkCoverageReview(s, a, r);
       if (recipient(s, a, i) || archived(s, i) || r.buyerId === a.id)
         fail(403, "You cannot contribute to this gift.");
       const total = s.contributions
@@ -549,6 +576,7 @@ export function buyingCommand(
           "This contribution can no longer be changed that way. Refresh to see its current status.",
         );
       if (p.status === "sent") reviewSource(s, a, r);
+      if (p.status !== "cancelled") checkCoverageReview(s, a, r);
       c.status = p.status;
       if (p.status === "sent") c.sentAt = new Date().toISOString();
       if (p.status === "received") c.receivedAt = new Date().toISOString();

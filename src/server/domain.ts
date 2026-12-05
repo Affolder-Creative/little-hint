@@ -188,6 +188,14 @@ import type {
 } from "../shared/model";
 import { canManageGroupEvents, peopleForGroup } from "../shared/group-events";
 import { reconcileListPolicies } from "./list-policy";
+import { giftCoverage, coverageConflict } from "./gift-coverage";
+import {
+  giftReports,
+  purchaseReportCommand,
+  reconcilePurchaseReports,
+  reportBuyerName,
+  reportView,
+} from "./purchase-reports";
 import {
   isAccountInvitation,
   invitationIsPending,
@@ -347,41 +355,67 @@ export function giftSummary(s: State, a: Actor, listId: string): GiftSummary {
     fail(409, "Gift details are not available before this list's reveal date.");
   return {
     listId,
-    gifts: s.reservations.flatMap((r) => {
-      const item = s.items.find(
-        (i) => i.id === r.itemId && i.listId === listId,
-      );
-      if (
-        !item ||
-        itemTrashed(s, item) ||
-        r.purchased < 1 ||
-        reservationNeedsReview(s, r) ||
-        (r.exchangeId && !list.revealExchangeGivers)
-      )
-        return [];
-      return [
-        {
-          id: r.id,
-          itemId: item.id,
-          title: item.title,
-          purchased: r.purchased,
-          buyerName: r.former
-            ? "Former member"
-            : r.exchangeId && r.giverId
-              ? (s.people.find((p) => p.id === r.giverId)?.name ??
-                "Former member")
-              : name(s, r.buyerId),
-          exchange: !!r.exchangeId,
-          contributors: s.contributions.flatMap((c) =>
-            !r.exchangeId &&
-            c.reservationId === r.id &&
-            (c.status === "sent" || c.status === "received")
-              ? [{ id: c.id, name: name(s, c.userId), status: c.status }]
-              : [],
-          ),
-        },
-      ];
-    }),
+    gifts: [
+      ...s.reservations.flatMap((r) => {
+        const item = s.items.find(
+          (i) => i.id === r.itemId && i.listId === listId,
+        );
+        if (
+          !item ||
+          itemTrashed(s, item) ||
+          r.purchased < 1 ||
+          reservationNeedsReview(s, r) ||
+          (r.exchangeId && !list.revealExchangeGivers)
+        )
+          return [];
+        return [
+          {
+            id: r.id,
+            itemId: item.id,
+            title: item.title,
+            purchased: r.purchased,
+            buyerName: r.former
+              ? "Former member"
+              : r.exchangeId && r.giverId
+                ? (s.people.find((p) => p.id === r.giverId)?.name ??
+                  "Former member")
+                : name(s, r.buyerId),
+            exchange: !!r.exchangeId,
+            contributors: s.contributions.flatMap((c) =>
+              !r.exchangeId &&
+              c.reservationId === r.id &&
+              (c.status === "sent" || c.status === "received")
+                ? [{ id: c.id, name: name(s, c.userId), status: c.status }]
+                : [],
+            ),
+          },
+        ];
+      }),
+      ...s.purchaseReports.flatMap((r) => {
+        const item = s.items.find(
+          (i) => i.id === r.itemId && i.listId === listId,
+        );
+        if (
+          !item ||
+          itemTrashed(s, item) ||
+          r.status !== "active" ||
+          (r.protected && !list.revealExchangeGivers)
+        )
+          return [];
+        return [
+          {
+            id: r.id,
+            itemId: item.id,
+            title: item.title,
+            purchased: r.quantity,
+            buyerName: reportBuyerName(s, r) ?? "Buyer not named",
+            exchange: r.protected,
+            reported: true,
+            contributors: [],
+          },
+        ];
+      }),
+    ],
   };
 }
 export function giftView(s: State, a: Actor, i: Item): GiftView {
@@ -414,6 +448,7 @@ export function giftView(s: State, a: Actor, i: Item): GiftView {
     adminDetailsOnly: canEdit(s, a, i) && !ordinaryItemEditor(s, a, i),
     isRecipient: own,
     canShop: canShop(s, a, i),
+    canReportPurchase: canShop(s, a, i) && !archived(s, i),
     ...(!own
       ? {
           canOfferContribution: canOffer(s, a, i),
@@ -552,6 +587,34 @@ export function giftView(s: State, a: Actor, i: Item): GiftView {
         mentions: c.mentions,
         createdAt: c.createdAt,
       }));
+  if (view.available !== undefined) {
+    const coverage = giftCoverage(s, i.id);
+    view.reserved = coverage.total;
+    view.available = archived(s, i) ? 0 : coverage.available;
+    view.purchaseReports = giftReports(s, a, i.id);
+    view.purchased =
+      (view.purchased ?? 0) +
+      view.purchaseReports.reduce((n, r) => n + r.quantity, 0);
+    for (const r of view.reservations ?? []) {
+      const record = s.reservations.find((v) => v.id === r.id);
+      if (
+        record &&
+        !selfRecipient(s, a, i.recipientIds) &&
+        (record.buyerId === a.id || (!record.exchangeId && canShop(s, a, i)))
+      )
+        r.coverageConflict = coverageConflict(s, a, record);
+    }
+    for (const r of coverage.reports.filter(
+      (r) => r.protected && !view.purchaseReports!.some((v) => v.id === r.id),
+    ))
+      view.reservations?.push({
+        id: r.id,
+        buyerName: "Exchange giver",
+        mine: false,
+        quantity: r.quantity,
+        exchange: true,
+      });
+  }
   if (i.parentItemId) {
     const parent = s.items.find((item) => item.id === i.parentItemId);
     if (parent && itemVisible(s, a, parent)) view.parentTitle = parent.title;
@@ -583,6 +646,8 @@ export function giftView(s: State, a: Actor, i: Item): GiftView {
     delete view.reserved;
     delete view.purchased;
     delete view.available;
+    delete view.purchaseReports;
+    view.canReportPurchase = false;
     if (view.products.some((child) => child.available !== undefined))
       view.available = view.products.filter(
         (child) => !child.archived && (child.available ?? 0) > 0,
@@ -869,6 +934,7 @@ export function world(
             {
               contribution: { ...contribution },
               sourceState: sourceState(s, r),
+              coverageConflict: coverageConflict(s, a, r),
               title: r.titleSnapshot,
               purchaser: r.buyerId === a.id,
               contributorName:
@@ -1447,6 +1513,7 @@ function executeCommand(
   reconcileOffers(s);
   reconcilePrivacyReview(s);
   reconcileSpendingPrivacy(s);
+  reconcilePurchaseReports(s);
   return result;
 }
 function commandCore(
@@ -1457,6 +1524,8 @@ function commandCore(
   wrapping = false,
 ): unknown {
   if (action === "buying.batch") return buyingBatchCommand(s, a, raw);
+  if (action.startsWith("purchase-reports."))
+    return purchaseReportCommand(s, a, action, raw);
   if (action.startsWith("co-management."))
     return coManagementCommand(s, a, action, raw);
   if (action.startsWith("friends.")) return friendCommand(s, a, action, raw);
@@ -3433,6 +3502,13 @@ export function idempotent(
       );
     // Return only the operation identifier, never a historical private DTO.
     const result = prior.result as { id?: unknown; duplicate?: unknown } | null;
+    if (action === "purchase-reports.preview")
+      return purchaseReportCommand(s, a, action, body);
+    if (action === "purchase-reports.save") {
+      const r = s.purchaseReports.find((r) => r.id === result?.id);
+      if (!r || !reportView(s, a, r)) fail(404, "Report not found.");
+      return { ok: true, replayed: true, id: r.id };
+    }
     if (action === "friends.create") {
       const entry =
         s.friendEntries.find(

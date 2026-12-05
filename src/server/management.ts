@@ -361,6 +361,8 @@ function purge(s: State, kind: TrashKind, id: string) {
   }
   for (const r of s.reservations)
     if (removed.has(r.itemId)) r.sourceState = "removed";
+  for (const r of s.purchaseReports)
+    if (removed.has(r.itemId)) r.sourceState = "removed";
   const images = s.items.filter((i) => removed.has(i.id)).flatMap(itemPhotos);
   for (const i of s.items.filter(
     (i) => removed.has(i.id) && i.publicationState === "draft",

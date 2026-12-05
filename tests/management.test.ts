@@ -288,10 +288,7 @@ describe("events and exchanges", () => {
     expect(
       lists.every(
         (l) =>
-          l.archived &&
-          !l.groupEventId &&
-          !l.modeLocked &&
-          l.revealPolicyLocked,
+          l.archived && !l.groupEventId && l.modeLocked && l.revealPolicyLocked,
       ),
     ).toBe(true);
     expect(

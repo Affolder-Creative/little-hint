@@ -1,5 +1,7 @@
 # Lock gifting mode on first gift-planning activity
 
+Superseded by [ADR 0013](0013-report-purchases-without-owning-them.md), which locks when shopping access opens to prevent indirect activity signals.
+
 Allow authorized personal-list editors to correct gifting mode until the first reservation, contribution offer or contribution, purchase, or discussion note. The lock is permanent even if that activity is cancelled, removed, or loses access. This supersedes only the first-access gifting-mode lock in [ADR 0002](0002-wish-list-co-management.md): reveal scheduling still locks on sharing or co-manager access, and also on first activity. A scheduled reveal date alone does not lock gifting mode. Existing locked lists and existing group events keep their promises during migration. The generic locked state can indirectly suggest that planning has begun; this accepted tradeoff permits early corrections without revealing the actor, item, activity type, count, or time.
 
 Group owners and appointed event leaders control gifting mode for all participant lists. Activity on any linked list locks the entire event, including after that participant leaves. Wish edits, drafts, browsing, watches, private ideas and spending assignments do not count. Current recipient, profile-manager, and co-manager authority remains unchanged; administrative editing alone grants no policy authority. Surprise redaction and the historical discussion audiences in ADR 0003 remain intact, including existing scheduled-summary exceptions.

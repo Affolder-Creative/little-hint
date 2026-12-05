@@ -7,6 +7,7 @@ import { Field, Form } from "./components";
 import { Confirm } from "./Confirm";
 import type { Contribution, Reservation } from "../shared/model";
 import { returnedCents } from "../shared/contribution-money";
+import { CoverageWarning } from "./PurchaseReports";
 
 export const sourceLabels = {
   active: "Wish available",
@@ -120,6 +121,7 @@ export function GiftPlanDetail() {
       aria-label="Selected gift plan"
     >
       <h2>{r.titleSnapshot}</h2>
+      <CoverageWarning reservationId={r.id} conflict={r.coverageConflict} />
       <p>{sourceLabels[state]}</p>
       {state !== "active" && (
         <p>

@@ -4,7 +4,13 @@ import type {
   TrashKind,
   LifecyclePermissions,
 } from "../shared/model";
-import { isAdmin, recipient, mode, itemVisible } from "./domain-access";
+import {
+  isAdmin,
+  recipient,
+  selfRecipient,
+  mode,
+  itemVisible,
+} from "./domain-access";
 import { reservationNeedsReview } from "./privacy-review";
 import { fail } from "./domain-common";
 import { manages, canPurge } from "./management";
@@ -37,6 +43,20 @@ export function protection(
       overrideOperations: [],
     };
   const items = affectedItems(s, kind, id);
+  // A recipient's controls and responses cannot signal private gift activity.
+  if (
+    selfRecipient(
+      s,
+      a,
+      items.flatMap((i) => i.recipientIds),
+    )
+  )
+    return {
+      canArchive: true,
+      canTrash: true,
+      canPurge: true,
+      overrideOperations: [],
+    };
   const purchases = s.reservations.filter(
     (r) => r.purchased > 0 && items.some((i) => i.id === r.itemId),
   );

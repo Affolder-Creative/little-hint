@@ -1,10 +1,17 @@
 import { z } from "zod";
 import type { Actor, Item, State, Visibility } from "../shared/model";
-import { fail, touch } from "./domain-common";
+import { fail } from "./domain-common";
 
 export function ideaRecipientsLocked(s: State, i: Item) {
   return (
     !!i.recipientsLocked ||
+    s.purchaseReports.some(
+      (r) =>
+        r.itemId === i.id ||
+        s.items.some(
+          (child) => child.id === r.itemId && child.parentItemId === i.id,
+        ),
+    ) ||
     s.contributionOffers.some(
       (o) =>
         o.itemId === i.id ||
@@ -25,7 +32,7 @@ export function lockIdeaRecipients(s: State) {
   for (const i of s.items)
     if (!i.listId && !i.recipientsLocked && ideaRecipientsLocked(s, i)) {
       i.recipientsLocked = true;
-      touch(i);
+      // Internal planning state must not change recipient-visible edit revisions.
     }
 }
 export function checkIdeaExclusions(

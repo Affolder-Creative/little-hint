@@ -141,7 +141,7 @@ export function archivePrivacyRequired(s: State, i: Item): boolean {
   );
 }
 /** Sharing revocation cancels commitments; archive privacy only hides the source. */
-function itemSharedWith(s: State, a: Actor, i: Item): boolean {
+export function itemSharedWith(s: State, a: Actor, i: Item): boolean {
   if (i.parentItemId) {
     const parent = s.items.find(
       (p) => p.id === i.parentItemId && p.kind === "group" && !p.parentItemId,
