@@ -1,11 +1,19 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { emptyState, type State } from "../src/shared/model";
 
-const memory = vi.hoisted(() => ({ state: {} as State, request: vi.fn() }));
+const memory = vi.hoisted(() => ({
+  state: {} as State,
+  request: vi.fn(),
+  failTransaction: false,
+}));
 vi.mock("undici", () => ({ Agent: class {}, fetch: memory.request }));
 vi.mock("../src/server/db", () => ({
   readState: async () => memory.state,
   transact: async (fn: (state: State) => unknown) => {
+    if (memory.failTransaction) {
+      memory.failTransaction = false;
+      throw new Error("Database temporarily unavailable");
+    }
     const next = structuredClone(memory.state);
     const result = await fn(next);
     memory.state = next;
@@ -33,6 +41,7 @@ import { z } from "zod";
 beforeEach(() => {
   memory.state = emptyState();
   memory.request.mockReset();
+  memory.failTransaction = false;
   vi.stubEnv("APP_ENV", "test");
   vi.stubEnv("SCRAPING_PROVIDER", "auto");
   vi.stubEnv("AI_ENABLED", "false");
@@ -133,6 +142,61 @@ it("uses the current Unlocker endpoint for eligible REI images", async () => {
   expect(fetcher.mock.calls[0][0]).toBe(
     "https://ub.api.brightdata.com/request",
   );
+});
+it("recognizes plain-text verification failures without retaining provider text", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi
+      .fn()
+      .mockResolvedValue(
+        new Response("Complete KYC for private-account.example", {
+          status: 402,
+        }),
+      ),
+  );
+  const error = await unlockPage("https://shop.example/product", cfg).catch(
+    (error) => error,
+  );
+  expect(error.diagnostic).toMatchObject({
+    reason: "Provider account verification required",
+    retryable: false,
+    status: 402,
+  });
+  expect(JSON.stringify(error)).not.toContain("private-account.example");
+});
+it("continues to paid fallback when saving direct failure history fails", async () => {
+  vi.stubEnv("SCRAPING_PROVIDER", "brightdata");
+  vi.stubEnv("BRIGHTDATA_API_KEY", "test-key");
+  vi.stubEnv("BRIGHTDATA_UNLOCKER_ZONE", "shops");
+  const url = "https://shop.example/product";
+  memory.state.imports.push({
+    id: "job",
+    userId: "owner",
+    url,
+    status: "running",
+    revision: 1,
+    createdAt: new Date().toISOString(),
+  });
+  memory.request.mockImplementation(async () => {
+    memory.failTransaction = true;
+    return new Response("Blocked", { status: 403 });
+  });
+  const fetcher = vi.fn().mockResolvedValue(
+    Response.json({
+      status_code: 200,
+      body: '<meta property="og:title" content="Recovered product">',
+    }),
+  );
+  vi.stubGlobal("fetch", fetcher);
+  await expect(
+    importProduct(url, "owner", false, "job"),
+  ).resolves.toMatchObject({
+    title: "Recovered product",
+  });
+  expect(fetcher).toHaveBeenCalledTimes(1);
+  expect(
+    memory.state.usage.find((row) => row.key.endsWith(":brightdata"))?.count,
+  ).toBe(1);
 });
 it("keeps the direct page byte limit and cancels oversized streams", async () => {
   const cancel = vi.fn();

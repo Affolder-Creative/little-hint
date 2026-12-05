@@ -416,11 +416,11 @@ export async function unlockPage(
     signal: AbortSignal.timeout(100000),
   });
   let envelope: any;
+  let body = "";
   try {
     // JSON escaping adds overhead beyond the decoded page budget.
-    envelope = JSON.parse(
-      (await boundedBody(response, 8_000_000)).toString("utf8"),
-    );
+    body = (await boundedBody(response, 8_000_000)).toString("utf8");
+    envelope = JSON.parse(body);
     if (
       typeof envelope?.body === "string" &&
       Buffer.byteLength(envelope.body, "utf8") > productPageMaxBytes
@@ -429,7 +429,7 @@ export async function unlockPage(
   } catch (error) {
     const diagnostic = unlockerDiagnostic(
       response.status,
-      {},
+      { body },
       response.headers,
     );
     diagnostic.reason =

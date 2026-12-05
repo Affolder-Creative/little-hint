@@ -513,6 +513,8 @@ export async function importProduct(
       const job = s.imports.find((j) => j.id === jobId);
       if (job)
         recordLookupDiagnostic(job, lookupFailureDiagnostic(error, stage));
+    }).catch(() => {
+      // Diagnostic history must not prevent an otherwise usable fallback.
     });
   };
   if (jobId && provider !== "brightdata") {
