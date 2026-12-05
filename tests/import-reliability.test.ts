@@ -146,13 +146,11 @@ it("uses the current Unlocker endpoint for eligible REI images", async () => {
 it("recognizes plain-text verification failures without retaining provider text", async () => {
   vi.stubGlobal(
     "fetch",
-    vi
-      .fn()
-      .mockResolvedValue(
-        new Response("Complete KYC for private-account.example", {
-          status: 402,
-        }),
-      ),
+    vi.fn().mockResolvedValue(
+      new Response("Complete KYC for private-account.example", {
+        status: 402,
+      }),
+    ),
   );
   const error = await unlockPage("https://shop.example/product", cfg).catch(
     (error) => error,
