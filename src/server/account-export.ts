@@ -1,5 +1,5 @@
 import { receivedGiftRows, sharedGifts } from "./giving";
-import { ownReports } from "./purchase-reports";
+import { ownReports, claimReports } from "./purchase-reports";
 import { noteVisible } from "./discussion-access";
 import { listCanManagePolicy } from "./co-management";
 import { draftAccess } from "./domain-access";
@@ -83,7 +83,14 @@ export function accountExport(s: State, a: Actor) {
         createdAt: i.createdAt,
       })),
     receivedGifts: receivedGiftRows(s, a),
-    purchaseReports: ownReports(s, a),
+    purchaseReports: [
+      ...new Map(
+        [
+          ...ownReports(s, a),
+          ...claimReports(s, a).filter((r) => r.status === "claimed"),
+        ].map((r) => [r.id, r]),
+      ).values(),
+    ],
     sharedGiftHistory: sharedGifts(s, a),
     reservations: s.reservations
       .filter((r) => r.buyerId === a.id)

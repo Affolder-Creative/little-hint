@@ -23,7 +23,7 @@ import {
   type ImportJob,
   type FriendEntry,
 } from "../shared/model";
-const supportedSchemaVersion = 24;
+const supportedSchemaVersion = 25;
 export const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
   max: 10,
@@ -426,6 +426,9 @@ INSERT INTO schema_migration(version) VALUES (2);`);
         ]);
       await client.query("INSERT INTO schema_migration(version) VALUES (24)");
     }
+    await client.query(
+      "INSERT INTO schema_migration(version) VALUES (25) ON CONFLICT DO NOTHING",
+    );
     await client.query("COMMIT");
   } catch (e) {
     await client.query("ROLLBACK");

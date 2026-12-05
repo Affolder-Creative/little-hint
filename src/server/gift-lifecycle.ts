@@ -35,6 +35,8 @@ export function lifecycleBaseline(s: State) {
       r.sourceRecipientIds ??= item.recipientIds.slice();
       const list = s.lists.find((l) => l.id === item.listId);
       if (list) {
+        if (r.protectedReport)
+          r.sourceReportRevealGivers = !!list.revealExchangeGivers;
         r.sourceListId = list.id;
         r.sourceListMode = list.mode;
         r.sourceRevealAfter = list.revealAfter ?? undefined;
@@ -160,6 +162,7 @@ export function sourceView(s: State, r: Reservation, a: Actor) {
     coverageReviewed: undefined,
     coverageConflict: coverageConflict(s, a, r),
     sourceExchangeRevealGivenGivers: undefined,
+    sourceReportRevealGivers: undefined,
     sourceListId: undefined,
     sourceListMode: undefined,
     sourceRevealAfter: undefined,

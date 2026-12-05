@@ -864,6 +864,10 @@ The report dialog uses the shared fixed heading and footer, labeled quantity and
 
 Buying rows show a compact TriangleAlert, Possible duplicate gift and Review details. Keep explanation and acknowledgement in a focused dialog so the list stays scannable. After acknowledgement, the warning remains and View details reopens the explanation. Purchase and contribution forms retain inline guidance. Use the existing 14px supporting role, wrapping actions, warm theme variables and 44px targets. No new color, typography, shadow or animation system is introduced. Anonymous exchange coverage never acquires report-stage, identity or history decoration.
 
+Claim purchase is a quiet text action available only to the linked buyer on report rows. Your reports separates purchases linked to the viewer from reports they submitted, using section headings and flat rows. Gift titles use a subordinate heading; a populated claims section uses a short inline empty message for absent submitted reports. Claimed rows replace the action with Manage purchase for the buyer and retain a read-only status for the reporter. Buying labels protected claims as Protected purchase and omits Share the cost.
+
+The claim dialog reuses report-form spacing, fixed heading/footer and phone button sizing. Quantity is a read-only sentence. Purchase record chooses Create a purchase or Link an existing purchase; the latter lists only eligible matches and preserves amount/date. Optional total paid and date appear only with Spending enabled. Review focuses its heading, names the transfer and privacy consequences, and requires an unchecked whole-purchase confirmation. Back and stale-save recovery preserve entries. Loading, unavailable options and empty matches stay within the same dialog. No new visual tokens are introduced.
+
 ## Do's and Don'ts
 
 ### Do:

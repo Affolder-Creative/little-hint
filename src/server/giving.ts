@@ -45,6 +45,26 @@ export function receivedGiftVisible(s: State, gift: ReceivedGift) {
     const plan = s.reservations.find((v) => v.id === gift.sourceId);
     if (plan && reservationNeedsReview(s, plan)) return false;
   }
+  if (gift.protectedReport) {
+    const list = s.lists.find((l) => l.id === gift.listId);
+    const plan = s.reservations.find(
+      (v) => gift.source === "reservation" && v.id === gift.sourceId,
+    );
+    const policy =
+      list ??
+      (plan
+        ? { revealAfter: plan.sourceRevealAfter, timeZone: plan.sourceTimeZone }
+        : gift);
+    if (
+      !(
+        list?.revealExchangeGivers ??
+        plan?.sourceReportRevealGivers ??
+        gift.reportRevealGivers
+      ) ||
+      !dateHasElapsed(policy.revealAfter, policy.timeZone)
+    )
+      return false;
+  }
   if (!gift.automatic) return gift.shared;
   const list = s.lists.find((l) => l.id === gift.listId);
   const policy = list ?? gift;
@@ -166,6 +186,13 @@ function context(
     timeZone: reservation?.sourceTimeZone,
   };
   const canShare =
+    (!reservation?.protectedReport ||
+      (!!(
+        list?.revealExchangeGivers ??
+        reservation.sourceReportRevealGivers ??
+        old?.reportRevealGivers
+      ) &&
+        dateHasElapsed(policy.revealAfter, policy.timeZone))) &&
     recipients.length > 0 &&
     recipients.every((id) =>
       s.people.some(
@@ -348,6 +375,15 @@ export function givingCommand(
       hiddenBy: [],
       giverIds: [giver],
       givenQuantity: p.givenQuantity,
+      ...(reservation?.protectedReport
+        ? {
+            protectedReport: true,
+            reportRevealGivers:
+              s.lists.find((l) => l.id === listId)?.revealExchangeGivers ??
+              reservation.sourceReportRevealGivers ??
+              false,
+          }
+        : {}),
       exchangeId: reservation?.exchangeId,
       exchangeRevealGivenGivers: reservation?.exchangeId
         ? (s.exchanges.find((e) => e.id === reservation.exchangeId)

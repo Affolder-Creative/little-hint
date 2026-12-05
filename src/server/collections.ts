@@ -1,3 +1,4 @@
+import { protectedReservation } from "./privacy-review";
 import {
   ideaAssignedToList,
   orderedListGifts,
@@ -403,7 +404,7 @@ export function registerCollections(
       (r) =>
         r.id === req.params.id &&
         r.quantity > 0 &&
-        !r.exchangeId &&
+        !protectedReservation(r) &&
         (r.buyerId === a.id ||
           s.contributions.some(
             (c) => c.reservationId === r.id && c.userId === a.id,

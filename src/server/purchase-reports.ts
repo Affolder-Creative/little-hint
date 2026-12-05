@@ -59,6 +59,25 @@ function reportAdmin(s: State, a: Actor, i: Item) {
     )
   );
 }
+export function canClaimReport(s: State, a: Actor, r: PurchaseReport) {
+  const item = s.items.find((i) => i.id === r.itemId);
+  return (
+    r.status === "active" &&
+    s.people.some((p) => p.id === r.buyerPersonId && p.userId === a.id) &&
+    !!item &&
+    canShop(s, a, item) &&
+    !archived(s, item) &&
+    !selfRecipient(s, a, [...r.recipientIds, ...item.recipientIds])
+  );
+}
+export function claimReports(s: State, a: Actor) {
+  return s.purchaseReports
+    .filter((r) => canClaimReport(s, a, r) || r.claim?.userId === a.id)
+    .flatMap((r) => {
+      const view = reportView(s, a, r);
+      return view ? [view] : [];
+    });
+}
 export function reportView(
   s: State,
   a: Actor,
@@ -69,6 +88,8 @@ export function reportView(
     ...r.recipientIds,
     ...(i?.recipientIds ?? []),
   ]);
+  const claimant = r.claim?.userId === a.id && !recipient;
+  const canClaim = canClaimReport(s, a, r);
   const mine = r.reporterId === a.id && !recipient;
   const shopping = !!i && canShop(s, a, i) && !recipient;
   const admin = shopping && reportAdmin(s, a, i!);
@@ -78,8 +99,9 @@ export function reportView(
     itemVisible(s, a, i) &&
     mode(s, i) === "transparent" &&
     !r.protected;
-  if (!mine && !shopping && !reveal) return;
-  if (r.protected && !mine && !admin) return;
+  if (!mine && !shopping && !reveal && !claimant) return;
+  if (r.protected && !mine && !admin && !canClaim && !claimant) return;
+  if (r.status === "claimed" && !mine && !admin && !claimant) return;
   if (r.status === "withdrawn" && !mine && !admin) return;
   const canCorrect = shopping && (mine || admin) && r.status === "active";
   const identities = !r.protected || mine;
@@ -90,11 +112,13 @@ export function reportView(
     quantity: r.quantity,
     protected: r.protected,
     status: r.status,
+    ...(canClaim ? { canClaim: true } : {}),
+    ...(claimant ? { claimedReservationId: r.claim!.reservationId } : {}),
     canCorrect,
     canEditBuyer: canCorrect && identities,
     ...(identities ? { buyerName: reportBuyerName(s, r) } : {}),
     ...(!reveal ? { mine, sourceState: reportSourceState(s, r, a.id) } : {}),
-    ...(mine || admin ? { revision: r.revision } : {}),
+    ...(mine || admin || canClaim ? { revision: r.revision } : {}),
     ...(identities && (mine || admin)
       ? {
           buyerPersonId: r.buyerPersonId,

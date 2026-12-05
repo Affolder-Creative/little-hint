@@ -15,6 +15,7 @@ export const suites = {
       "personal-occasions",
       "contribution-offers",
       "purchase-reports",
+      "purchase-report-claims",
       "giving",
       "co-management",
     ],

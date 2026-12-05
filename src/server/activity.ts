@@ -2,7 +2,7 @@ import { noteVisible } from "./discussion-access";
 import { listCanManagePolicy } from "./co-management";
 import { selfRecipient } from "./domain-access";
 import { buyingDestination } from "./gift-lifecycle";
-import { reservationNeedsReview } from "./privacy-review";
+import { protectedReservation, reservationNeedsReview } from "./privacy-review";
 import type { Comment } from "../shared/model";
 import {
   resolveShoppingContext,
@@ -357,7 +357,7 @@ export function activityAllowed(s: State, n: Notice): boolean {
           r.itemId === o.itemId &&
           r.buyerId === a.id &&
           r.quantity > 0 &&
-          !r.exchangeId,
+          !protectedReservation(r),
       )
     );
   }
@@ -469,7 +469,8 @@ export function activityAllowed(s: State, n: Notice): boolean {
       const r = s.reservations.find((r) => r.id === n.reservationId);
       if (
         !r ||
-        ((r.exchangeId || reservationNeedsReview(s, r)) && r.buyerId !== a.id)
+        ((protectedReservation(r) || reservationNeedsReview(s, r)) &&
+          r.buyerId !== a.id)
       )
         return false;
     }

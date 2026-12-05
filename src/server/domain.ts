@@ -1,3 +1,4 @@
+import { purchaseClaimCommand } from "./purchase-report-claims";
 import {
   applyIdeaOccasion,
   validateIdeaOccasion,
@@ -69,6 +70,7 @@ import {
 } from "./settings";
 import { selfRecipient, canShop } from "./domain-access";
 import {
+  protectedReservation,
   reservationNeedsReview,
   noteNeedsReview,
   reconcilePrivacyReview,
@@ -365,7 +367,7 @@ export function giftSummary(s: State, a: Actor, listId: string): GiftSummary {
           itemTrashed(s, item) ||
           r.purchased < 1 ||
           reservationNeedsReview(s, r) ||
-          (r.exchangeId && !list.revealExchangeGivers)
+          (protectedReservation(r) && !list.revealExchangeGivers)
         )
           return [];
         return [
@@ -380,9 +382,9 @@ export function giftSummary(s: State, a: Actor, listId: string): GiftSummary {
                 ? (s.people.find((p) => p.id === r.giverId)?.name ??
                   "Former member")
                 : name(s, r.buyerId),
-            exchange: !!r.exchangeId,
+            exchange: protectedReservation(r),
             contributors: s.contributions.flatMap((c) =>
-              !r.exchangeId &&
+              !protectedReservation(r) &&
               c.reservationId === r.id &&
               (c.status === "sent" || c.status === "received")
                 ? [{ id: c.id, name: name(s, c.userId), status: c.status }]
@@ -476,7 +478,8 @@ export function giftView(s: State, a: Actor, i: Item): GiftView {
     view.purchased = rs.reduce(
       (n, r) =>
         n +
-        ((r.exchangeId || reservationNeedsReview(s, r)) && r.buyerId !== a.id
+        ((protectedReservation(r) || reservationNeedsReview(s, r)) &&
+        r.buyerId !== a.id
           ? 0
           : r.purchased),
       0,
@@ -490,22 +493,24 @@ export function giftView(s: State, a: Actor, i: Item): GiftView {
         : {}),
       id: r.id,
       buyerName:
-        (r.exchangeId || reservationNeedsReview(s, r)) && r.buyerId !== a.id
+        (protectedReservation(r) || reservationNeedsReview(s, r)) &&
+        r.buyerId !== a.id
           ? "Exchange giver"
           : r.former
             ? "Former member"
             : name(s, r.buyerId),
       mine: r.buyerId === a.id,
       quantity: r.quantity,
-      ...(!(r.exchangeId || reservationNeedsReview(s, r)) || r.buyerId === a.id
+      ...(!(protectedReservation(r) || reservationNeedsReview(s, r)) ||
+      r.buyerId === a.id
         ? {
             purchased: r.purchased,
             reservedAt: r.createdAt,
             purchasedAt: r.purchasedAt,
           }
         : {}),
-      exchange: !!(r.exchangeId || reservationNeedsReview(s, r)),
-      ...(!own && !(r.exchangeId || reservationNeedsReview(s, r))
+      exchange: !!(protectedReservation(r) || reservationNeedsReview(s, r)),
+      ...(!own && !(protectedReservation(r) || reservationNeedsReview(s, r))
         ? {
             poolTotalCents: r.poolTotalCents,
             poolOwnContributionCents: r.poolOwnContributionCents,
@@ -542,7 +547,7 @@ export function giftView(s: State, a: Actor, i: Item): GiftView {
         purchased: r.purchased,
         reservedAt: r.createdAt,
         purchasedAt: r.purchasedAt,
-        exchange: !!r.exchangeId,
+        exchange: protectedReservation(r),
         needsPrivacyReview: reservationNeedsReview(s, r),
       }));
     view.purchased = view.reservations.reduce(
@@ -600,7 +605,8 @@ export function giftView(s: State, a: Actor, i: Item): GiftView {
       if (
         record &&
         !selfRecipient(s, a, i.recipientIds) &&
-        (record.buyerId === a.id || (!record.exchangeId && canShop(s, a, i)))
+        (record.buyerId === a.id ||
+          (!protectedReservation(record) && canShop(s, a, i)))
       )
         r.coverageConflict = coverageConflict(s, a, record);
     }
@@ -1524,6 +1530,11 @@ function commandCore(
   wrapping = false,
 ): unknown {
   if (action === "buying.batch") return buyingBatchCommand(s, a, raw);
+  if (
+    action === "purchase-reports.claim" ||
+    action === "purchase-reports.claim-preview"
+  )
+    return purchaseClaimCommand(s, a, action, raw);
   if (action.startsWith("purchase-reports."))
     return purchaseReportCommand(s, a, action, raw);
   if (action.startsWith("co-management."))
@@ -3502,6 +3513,19 @@ export function idempotent(
       );
     // Return only the operation identifier, never a historical private DTO.
     const result = prior.result as { id?: unknown; duplicate?: unknown } | null;
+    if (action === "purchase-reports.claim-preview")
+      return purchaseClaimCommand(s, a, action, body);
+    if (action === "purchase-reports.claim") {
+      const r = s.purchaseReports.find((r) => r.id === result?.id);
+      if (!r || r.claim?.userId !== a.id || !reportView(s, a, r))
+        fail(404, "Report not found.");
+      return {
+        ok: true,
+        replayed: true,
+        id: r.id,
+        reservationId: r.claim.reservationId,
+      };
+    }
     if (action === "purchase-reports.preview")
       return purchaseReportCommand(s, a, action, body);
     if (action === "purchase-reports.save") {

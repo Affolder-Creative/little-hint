@@ -1,3 +1,4 @@
+import { protectedReservation } from "./privacy-review";
 import { z } from "zod";
 import { checkReviewedListMode } from "./list-policy";
 import type {
@@ -76,7 +77,10 @@ function notifyBuyers(s: State, a: Actor, o: ContributionOffer) {
     s,
     "contribution",
     s.reservations
-      .filter((r) => r.itemId === o.itemId && r.quantity > 0 && !r.exchangeId)
+      .filter(
+        (r) =>
+          r.itemId === o.itemId && r.quantity > 0 && !protectedReservation(r),
+      )
       .map((r) => r.buyerId),
     {
       itemId: o.itemId,
@@ -173,13 +177,23 @@ export function validateAcceptedOffers(
   a: Actor,
   r: Pick<
     Reservation,
-    "itemId" | "quantity" | "exchangeId" | "id" | "poolTargetCents"
+    | "itemId"
+    | "quantity"
+    | "exchangeId"
+    | "protectedReport"
+    | "id"
+    | "poolTargetCents"
   >,
   selections: { id: string; revision: number }[] = [],
 ) {
   if (!selections.length) return [];
   const i = getItem(s, a, r.itemId);
-  if (!canOffer(s, a, i) || r.exchangeId || !r.quantity || !r.poolTargetCents)
+  if (
+    !canOffer(s, a, i) ||
+    protectedReservation(r) ||
+    !r.quantity ||
+    !r.poolTargetCents
+  )
     fail(
       400,
       "Set a contribution goal for an ordinary gift before accepting offers.",

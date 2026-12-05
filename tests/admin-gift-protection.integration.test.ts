@@ -200,11 +200,20 @@ describe.skipIf(!url)("admin gift protection over HTTP", () => {
       const r = s.reservations.find((r) => r.id === reservationId)!;
       command(s, f.actors[1], "reservations.update", { ...r, purchased: 0 });
     });
+    let markStarted!: () => void;
+    const started = new Promise<void>((resolve) => {
+      markStarted = resolve;
+    });
+    const purchase = db.transact((s) => {
+      const r = s.reservations.find((r) => r.id === reservationId)!;
+      command(s, f.actors[1], "reservations.update", { ...r, purchased: 1 });
+      markStarted();
+    });
+    // This scenario removes a completed purchase. Establish lock order explicitly;
+    // a removal that wins first correctly requires the buyer to review its source.
+    await Promise.race([started, purchase]);
     const results = await Promise.allSettled([
-      db.transact((s) => {
-        const r = s.reservations.find((r) => r.id === reservationId)!;
-        command(s, f.actors[1], "reservations.update", { ...r, purchased: 1 });
-      }),
+      purchase,
       db.transact((s) => {
         const item = s.items.find((i) => i.id === f.item.id)!;
         command(s, f.actors[0], "items.trash", {

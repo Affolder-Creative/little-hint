@@ -1,3 +1,4 @@
+import { protectedReservation } from "./privacy-review";
 import { createHash } from "node:crypto";
 import type { Reservation, State } from "../shared/model";
 import { archived, itemVisible } from "./domain-access";
@@ -19,7 +20,7 @@ export function recordedGiftCost(s: State, r: Reservation) {
   const allowed =
     spendingAvailable() &&
     s.spendingSettings.some((v) => v.userId === r.buyerId && v.enabled) &&
-    !r.exchangeId &&
+    !protectedReservation(r) &&
     !!item &&
     !archived(s, item) &&
     itemVisible(s, { id: r.buyerId, name: "", email: "" }, item);
