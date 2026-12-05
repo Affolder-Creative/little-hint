@@ -9,16 +9,19 @@ import { protectedSpending } from "./spending-privacy";
 import { createHash } from "node:crypto";
 import { spendingAvailable } from "./deployment";
 import {
+  ideaAllocationChoices,
+  sameAllocationChoices,
   recordAllocations,
   spendingMatches,
   spendingTotals,
 } from "../shared/spending";
 import { z } from "zod";
-import type { Actor, State } from "../shared/model";
+import type { Actor, Item, State } from "../shared/model";
 import type {
   SpendingRecord,
   SpendingConnection,
   SpendingView,
+  SpendingAllocation,
 } from "../shared/spending";
 import {
   command,
@@ -421,9 +424,14 @@ export function spendingAssignmentPreview(s: State, a: Actor, raw: unknown) {
   if (!item) fail(404, "Gift idea not available.");
   if (q.allocations) allocationContext(s, a, q.allocations, item.recipientIds);
   else listContext(s, a, q.list ?? null, item.recipientIds);
+  const members = [
+    item,
+    ...s.items.filter((child) => child.parentItemId === item.id),
+  ];
+  const itemIds = new Set(members.map((member) => member.id));
   const reservations = new Set(
     s.reservations
-      .filter((r) => r.itemId === item.id && r.buyerId === a.id)
+      .filter((r) => itemIds.has(r.itemId) && r.buyerId === a.id)
       .map((r) => r.id),
   );
   const records = s.spendingRecords.filter(
@@ -444,13 +452,19 @@ export function spendingAssignmentPreview(s: State, a: Actor, raw: unknown) {
       !r.sourceId &&
       (r.kind === "plan" || (r.kind === "purchase" && !r.voided)),
   );
+  const refunds = s.spendingRecords.filter(
+    (r) =>
+      r.kind === "refund" &&
+      r.ownerId === a.id &&
+      records.some((record) => record.id === r.sourceId),
+  );
   const token = createHash("sha256")
     .update(
       JSON.stringify([
         a.id,
         q,
-        item.revision,
-        records.map((r) => [r.id, r.revision]).sort(),
+        members.map((member) => [member.id, member.revision]).sort(),
+        [...records, ...refunds].map((r) => [r.id, r.revision]).sort(),
       ]),
     )
     .digest("hex");
@@ -508,6 +522,90 @@ export function assignIdeaSpending(
       touch(r, a, "Assigned spending from gift idea");
     }
   }
+}
+
+/** Share the creator's reviewed list organization between the editor and focused dialog. */
+export function applyIdeaAssignments(
+  s: State,
+  a: Actor,
+  item: Item,
+  p: {
+    recipientIds?: string[];
+    spendingListId?: string | null;
+    spendingAllocations?: SpendingAllocation[];
+    spendingAssignmentToken?: string;
+  },
+) {
+  if (p.spendingListId === undefined && p.spendingAllocations === undefined)
+    return;
+  if (item.listId) {
+    if (
+      p.spendingAllocations ||
+      (p.spendingListId !== undefined &&
+        p.spendingListId !== item.spendingListId)
+    )
+      fail(400, "Wish-list items use their source list.");
+    return;
+  }
+  if (item.creatorId !== a.id)
+    fail(403, "Only the idea creator can change its planned lists.");
+  if (
+    p.spendingListId !== undefined &&
+    p.spendingListId !== item.spendingListId
+  ) {
+    if (p.spendingListId)
+      listContext(s, a, p.spendingListId, p.recipientIds ?? item.recipientIds);
+    if (
+      p.spendingListId &&
+      (!p.recipientIds ||
+        [...p.recipientIds].sort().join() ===
+          [...item.recipientIds].sort().join())
+    )
+      assignIdeaSpending(
+        s,
+        a,
+        item.id,
+        p.spendingListId,
+        p.spendingAssignmentToken,
+      );
+  }
+  if (
+    (!p.recipientIds || p.recipientIds.join() === item.recipientIds.join()) &&
+    p.spendingAllocations &&
+    (p.spendingListId == null || p.spendingListId === item.spendingListId) &&
+    sameAllocationChoices(p.spendingAllocations, ideaAllocationChoices(item))
+  ) {
+    delete p.spendingAllocations;
+    // Preserve legacy scalar defaults when a client resends equivalent choices.
+    delete p.spendingListId;
+  }
+  if (p.spendingAllocations) {
+    p.spendingAllocations = allocationContext(
+      s,
+      a,
+      p.spendingAllocations,
+      p.recipientIds ?? item.recipientIds,
+    );
+    if (
+      !sameAllocationChoices(
+        p.spendingAllocations,
+        ideaAllocationChoices(item),
+      ) &&
+      p.spendingAllocations.some((value) => value.listId) &&
+      (!p.recipientIds || p.recipientIds.join() === item.recipientIds.join())
+    )
+      assignIdeaSpending(
+        s,
+        a,
+        item.id,
+        undefined,
+        p.spendingAssignmentToken,
+        p.spendingAllocations,
+      );
+  }
+  if (p.spendingListId !== undefined) item.spendingListId = p.spendingListId;
+  if (p.spendingAllocations !== undefined)
+    item.spendingAllocations = p.spendingAllocations;
 }
 
 // Called only inside the domain transaction. Importing legacy status never invents cost or dates.

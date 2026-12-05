@@ -1,5 +1,12 @@
 import { purchaseClaimCommand } from "./purchase-report-claims";
 import {
+  canReuseIdea,
+  ideaReuseOptions,
+  ideaReuseReview,
+  reuseIdea,
+} from "./idea-reuse";
+import {
+  applyIdeaAssignments,
   applyIdeaOccasion,
   validateIdeaOccasion,
   occasionAssignmentPreview,
@@ -11,10 +18,6 @@ import { assertRemovalAllowed, protection } from "./purchase-protection";
 import { reconcileSharedCosts } from "./shared-cost";
 import { canOffer, giftOffers, reconcileOffers } from "./contribution-offers";
 import { isPriceRange, priceBounds } from "../shared/price";
-import {
-  ideaAllocationChoices,
-  sameAllocationChoices,
-} from "../shared/spending";
 import {
   administersGroup,
   administersAudience,
@@ -140,7 +143,7 @@ import {
 } from "./domain-access";
 import { standaloneBuying } from "./buying-purchases";
 import { spendingAvailable } from "./deployment";
-import { spendingCommand, listContext, assignIdeaSpending } from "./spending";
+import { spendingCommand, listContext } from "./spending";
 import {
   productLookupEnabled,
   lookupDisabledMessage,
@@ -446,6 +449,7 @@ export function giftView(s: State, a: Actor, i: Item): GiftView {
       (id) => s.people.find((p) => p.id === id)?.name ?? "Recipient",
     ),
     canEdit: canEdit(s, a, i),
+    canReuseIdea: canReuseIdea(s, a, i),
     lifecycle: protection(s, a, "items", i.id),
     adminDetailsOnly: canEdit(s, a, i) && !ordinaryItemEditor(s, a, i),
     isRecipient: own,
@@ -1542,6 +1546,9 @@ function commandCore(
   if (action.startsWith("friends.")) return friendCommand(s, a, action, raw);
   if (action === "items.reuse") return reuseWishes(s, a, raw);
   if (action === "items.reuse-options") return wishReuseOptions(s, a, raw);
+  if (action === "items.idea-reuse") return reuseIdea(s, a, raw);
+  if (action === "items.idea-reuse-options") return ideaReuseOptions(s, a, raw);
+  if (action === "items.idea-reuse-review") return ideaReuseReview(s, a, raw);
   if (listActions.includes(action)) return listCommand(s, a, action, raw);
   if (givingActions.includes(action)) return givingCommand(s, a, action, raw);
   if (buyingActions.includes(action)) return buyingCommand(s, a, action, raw);
@@ -2752,64 +2759,7 @@ function commandCore(
       const occasionReviewState = p.applyOccasionToExisting
         ? structuredClone(s)
         : s;
-      if (
-        p.spendingListId !== undefined &&
-        p.spendingListId !== i.spendingListId
-      ) {
-        if (i.listId) fail(400, "Wish-list items use their source list.");
-        if (p.spendingListId)
-          listContext(s, a, p.spendingListId, p.recipientIds ?? i.recipientIds);
-        if (
-          p.spendingListId &&
-          (!p.recipientIds ||
-            [...p.recipientIds].sort().join() ===
-              [...i.recipientIds].sort().join())
-        )
-          assignIdeaSpending(
-            s,
-            a,
-            i.id,
-            p.spendingListId,
-            p.spendingAssignmentToken,
-          );
-      }
-      if (
-        !i.listId &&
-        (!p.recipientIds || p.recipientIds.join() === i.recipientIds.join()) &&
-        p.spendingAllocations &&
-        (p.spendingListId == null || p.spendingListId === i.spendingListId) &&
-        sameAllocationChoices(p.spendingAllocations, ideaAllocationChoices(i))
-      ) {
-        delete p.spendingAllocations;
-        // Older clients resend the effective allocation and clear the scalar default.
-        // Preserve that default when no actual choice changed.
-        delete p.spendingListId;
-      }
-      if (p.spendingAllocations) {
-        if (i.listId) fail(400, "Wish-list items use their source list.");
-        p.spendingAllocations = allocationContext(
-          s,
-          a,
-          p.spendingAllocations,
-          p.recipientIds ?? i.recipientIds,
-        );
-        if (
-          !sameAllocationChoices(
-            p.spendingAllocations,
-            ideaAllocationChoices(i),
-          ) &&
-          p.spendingAllocations.some((v) => v.listId) &&
-          (!p.recipientIds || p.recipientIds.join() === i.recipientIds.join())
-        )
-          assignIdeaSpending(
-            s,
-            a,
-            i.id,
-            undefined,
-            p.spendingAssignmentToken,
-            p.spendingAllocations,
-          );
-      }
+      applyIdeaAssignments(s, a, i, p);
       applyIdeaOccasion(s, a, i, p, occasionReviewState);
       const {
         importId,

@@ -5834,7 +5834,14 @@ a.button:is(:hover, :focus, :active),
 }
 .wish-reuse-summary {
   gap: 4px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg);
   overflow-wrap: anywhere;
+}
+.wish-reuse-summary > p:not(.muted) {
+  font-weight: 600;
 }
 .add-photos-control {
   width: fit-content;

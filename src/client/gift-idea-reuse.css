@@ -1,0 +1,102 @@
+.gift-idea-reuse p {
+  margin: 0;
+}
+.gift-idea-reuse-summary {
+  display: grid;
+  gap: 5px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg);
+  overflow-wrap: anywhere;
+}
+.gift-idea-reuse-meta {
+  color: var(--muted);
+  font-size: 13px;
+}
+.gift-idea-reuse .gift-idea-reuse-title {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+.gift-idea-reuse .field {
+  font-size: 15px;
+  font-weight: 600;
+}
+.gift-idea-reuse .field > small {
+  font-size: 13px;
+}
+.gift-idea-reuse-details {
+  display: grid;
+  gap: 12px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  font-size: 13px;
+}
+.gift-idea-reuse-details > div {
+  display: grid;
+  gap: 3px;
+}
+.gift-idea-reuse-details > div > p:first-child {
+  font-weight: 600;
+}
+.gift-idea-reuse-details > div > p + p {
+  color: var(--muted);
+}
+.gift-idea-reuse-review {
+  display: grid;
+  gap: 16px;
+  overflow-wrap: anywhere;
+}
+.gift-idea-reuse-review h3 {
+  margin: 0;
+}
+.gift-idea-reuse-assignments {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding-block: 16px;
+  border-block: 1px solid var(--border);
+}
+.gift-idea-reuse-assignments > div {
+  display: grid;
+  gap: 4px;
+}
+.gift-idea-reuse-assignments dt {
+  font-weight: 600;
+}
+.gift-idea-reuse-assignments dd {
+  margin: 0;
+  color: var(--muted);
+}
+.gift-idea-reuse-review ul {
+  margin: 8px 0 0;
+  padding-inline-start: 24px;
+}
+.gift-idea-reuse-duplicates {
+  display: grid;
+  gap: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+.form-dialog.gift-idea-reuse > .form-actions {
+  justify-content: flex-start;
+  align-items: stretch;
+  flex-wrap: nowrap;
+}
+.form-dialog.gift-idea-reuse > .form-actions > .button {
+  min-width: 0;
+  justify-content: center;
+  text-align: center;
+}
+.form-dialog.gift-idea-reuse > .form-actions > .button[type="submit"] {
+  width: auto;
+}
+.form-dialog.gift-idea-reuse > .form-actions > .button.secondary {
+  flex: 0 0 auto;
+}
+@media (max-width: 650px) {
+  .form-dialog.gift-idea-reuse > .form-actions > .button[type="submit"] {
+    flex: 1 1 auto;
+  }
+}

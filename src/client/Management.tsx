@@ -1,4 +1,5 @@
 import { WishReuse } from "./WishReuse";
+import { GiftIdeaReuse } from "./GiftIdeaReuse";
 import { CollectionStatus, useCollection } from "./Pagination";
 import {
   Archive,
@@ -134,8 +135,9 @@ export function ActionMenu({
       const anchor = trigger.getBoundingClientRect();
       const below = Math.max(0, bottom - anchor.bottom - 12);
       const above = Math.max(0, anchor.top - ceiling - 12);
-      menu.style.maxHeight = "none";
-      const height = menu.getBoundingClientRect().height;
+      // Measure the scrollable content without expanding the scroller and
+      // clamping its current scroll offset back to zero.
+      const height = menu.scrollHeight + menu.offsetHeight - menu.clientHeight;
       const flip = height > below && above > below;
       const space = Math.max(44, flip ? above : below);
       menu.style.maxHeight = `${space}px`;
@@ -159,13 +161,17 @@ export function ActionMenu({
     observer.observe(trigger);
     for (const element of document.querySelectorAll(".mobile-nav, .topbar"))
       observer.observe(element);
-    window.addEventListener("scroll", position, true);
+    const onScroll = (event: Event) => {
+      if (event.target instanceof Node && menu.contains(event.target)) return;
+      position();
+    };
+    window.addEventListener("scroll", onScroll, true);
     window.addEventListener("resize", position);
     window.visualViewport?.addEventListener("resize", position);
     window.visualViewport?.addEventListener("scroll", position);
     return () => {
       observer.disconnect();
-      window.removeEventListener("scroll", position, true);
+      window.removeEventListener("scroll", onScroll, true);
       window.removeEventListener("resize", position);
       window.visualViewport?.removeEventListener("resize", position);
       window.visualViewport?.removeEventListener("scroll", position);
@@ -641,6 +647,33 @@ export function ItemActions({ gift }: { gift: GiftView }) {
             )}
           </>
         )}
+      {gift.canReuseIdea && (
+        <>
+          <button
+            type="button"
+            className="text-button"
+            onClick={() =>
+              open("Copy gift idea", <GiftIdeaReuse id={gift.id} />)
+            }
+          >
+            <Copy size={16} aria-hidden="true" />
+            Copy gift idea
+          </button>
+          <button
+            type="button"
+            className="text-button"
+            onClick={() =>
+              open(
+                "Change planned list",
+                <GiftIdeaReuse id={gift.id} operation="assign" />,
+              )
+            }
+          >
+            <MoveRight size={16} aria-hidden="true" />
+            Change planned list
+          </button>
+        </>
+      )}
       {!overrides.includes("trash") && (
         <TrashButton kind="items" entry={gift} />
       )}
