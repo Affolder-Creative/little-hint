@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.17.0](https://github.com/Affolder-Creative/little-hint/compare/v1.16.0...v1.17.0) (2026-12-05)
+
+
+### Features
+
+* let buyers claim reported purchases ([#335](https://github.com/Affolder-Creative/little-hint/issues/335)) ([253b228](https://github.com/Affolder-Creative/little-hint/commit/253b228f29bbb8e78fe9f8c8b6431d0190b18a1b))
+* reuse gift ideas and polish gifting actions ([#338](https://github.com/Affolder-Creative/little-hint/issues/338)) ([69448ec](https://github.com/Affolder-Creative/little-hint/commit/69448ec167e9ea27548fc5c22c6a993ee69f4a6f))
+
+
+### Fixes
+
+* restore reliable product detail imports ([#339](https://github.com/Affolder-Creative/little-hint/issues/339)) ([44b8613](https://github.com/Affolder-Creative/little-hint/commit/44b86137e98da37c84a64f021bf14bf0fb731f78))
+
 ## [1.16.0](https://github.com/Affolder-Creative/little-hint/compare/v1.15.1...v1.16.0) (2026-12-05)
 
 
