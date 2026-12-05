@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-function currentViewContract(value, records) {
+function currentViewContract(value, records, userId) {
   if (Array.isArray(value))
-    return value.map((child) => currentViewContract(child, records));
+    return value.map((child) => currentViewContract(child, records, userId));
   if (!value || typeof value !== "object") return value;
   const view = Object.fromEntries(
     Object.entries(value).map(([key, child]) => [
       key,
-      currentViewContract(child, records),
+      currentViewContract(child, records, userId),
     ]),
   );
   // The pinned release inferred shopping eligibility from isRecipient. Its
@@ -22,6 +22,16 @@ function currentViewContract(value, records) {
       (r) => r.kind === "items" && r.id === view.id,
     )?.data;
     if (item) {
+      // Retained gift views prove visibility. Only their creator can reuse a
+      // published root idea, including an archive. Wish editing/admin rights
+      // never grant this capability. Preserve any explicit candidate value.
+      if (userId && !Object.hasOwn(view, "canReuseIdea"))
+        view.canReuseIdea =
+          item.creatorId === userId &&
+          !item.listId &&
+          !item.parentItemId &&
+          !item.deletedAt &&
+          item.publicationState !== "draft";
       if (!Object.hasOwn(view, "visibilityScope")) {
         if (
           !item.listId &&
@@ -86,6 +96,18 @@ function currentViewContract(value, records) {
     }
   }
   return view;
+}
+function currentViewsContract(views, evidence) {
+  return Object.fromEntries(
+    Object.entries(stableCollectionViews(views)).map(([email, view]) => [
+      email,
+      currentViewContract(
+        view,
+        evidence.records,
+        evidence.users.find((user) => user.email === email)?.id,
+      ),
+    ]),
+  );
 }
 // Schema 9 adds a baseline only: derive its exact expected fields from the
 // released snapshot, never from candidate output. All prior evidence stays strict.
@@ -937,16 +959,10 @@ export function assertPreserved(actual, expected) {
     );
     assert.deepEqual(
       field === "views"
-        ? currentViewContract(
-            stableCollectionViews(actual[field]),
-            expected.records,
-          )
+        ? currentViewsContract(actual[field], expected)
         : actual[field],
       field === "views"
-        ? currentViewContract(
-            stableCollectionViews(expected[field]),
-            expected.records,
-          )
+        ? currentViewsContract(expected[field], expected)
         : expected[field],
       `${field} changed during upgrade or recovery`,
     );
