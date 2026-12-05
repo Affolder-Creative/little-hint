@@ -448,14 +448,16 @@ for (const [width, theme] of [
     expect(list.iconKey).toBeNull();
     await page.getByLabel(`List actions for ${list.name}`).click();
     await page.getByRole("button", { name: "Edit list", exact: true }).click();
-    await page.getByRole("radio", { name: /See the plans/ }).check();
-    await page.getByRole("button", { name: "Save list", exact: true }).click();
     await expect(
-      page.getByRole("heading", { name: "Review gifting mode" }),
-    ).toBeVisible();
-    await page.getByRole("button", { name: "Confirm and save" }).click();
+      page.getByRole("radio", { name: /See the plans/ }),
+    ).toBeDisabled();
+    await expect(dialog).toContainText(
+      "Gifting mode can no longer be changed.",
+    );
+    await page.getByRole("button", { name: "Save list", exact: true }).click();
     await expect(dialog).not.toBeVisible();
-    expect(list.mode).toBe("transparent");
+    expect(list.mode).toBe("surprise");
+    expect(list.modeLocked).toBe(true);
   });
 }
 
@@ -485,7 +487,8 @@ test("a stale contribution form keeps its amount and requires reviewing the new 
     .getByRole("button", { name: "Offer to contribute", exact: true })
     .click();
   await page.getByLabel("Your offer in USD").fill("25");
-  command(f.state, owner, "lists.update", { ...list, mode: "transparent" });
+  // Simulate a stale pre-upgrade snapshot; normal shared-list edits now keep mode locked.
+  list.mode = "transparent";
   const dialog = page.getByRole("dialog");
   await dialog
     .getByRole("button", { name: "Offer to contribute", exact: true })
