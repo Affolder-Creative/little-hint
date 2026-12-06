@@ -311,3 +311,58 @@ it("invalidates review when recipient audience changes to a same-name guardian",
   );
   expect(s).toEqual(before);
 });
+
+it("rejects retained gift batch probes before consulting inaccessible state", async () => {
+  const { fixture: privacyFixture } = await import("./privacy-fixture");
+  const { command } = await import("../src/server/domain");
+  const { state: s, actors, item, group } = privacyFixture();
+  const a = actors[1];
+  const created = command(s, a, "reservations.create", {
+    itemId: item.id,
+    quantity: 2,
+    ordinary: true,
+    expectedListMode: "surprise",
+  }) as { id: string };
+  const r = s.reservations.find((v) => v.id === created.id)!;
+  command(s, a, "reservations.update", {
+    id: r.id,
+    revision: r.revision,
+    quantity: 2,
+    purchased: 1,
+  });
+  const request = {
+    operation: "in-hand" as const,
+    entries: [
+      {
+        id: r.id,
+        revision: r.revision,
+        source: "reservation" as const,
+        quantity: 0,
+      },
+    ],
+  };
+  const token = buyingBatchReview(s, a, request).token;
+  group.memberIds = group.memberIds.filter((id) => id !== a.id);
+  for (const changed of [false, true]) {
+    if (changed) item.revision++;
+    const before = structuredClone(s);
+    expect(() => buyingBatchReview(s, a, request)).toThrow(
+      "no longer available",
+    );
+    expect(() => buyingBatchCommand(s, a, { ...request, token })).toThrow(
+      "no longer available",
+    );
+    expect(s).toEqual(before);
+  }
+  // Historical purchase ownership still permits individual checklist updates.
+  const { reconcileGiftLifecycle } =
+    await import("../src/server/gift-lifecycle");
+  reconcileGiftLifecycle(s);
+  command(s, a, "buying.arrival", {
+    id: r.id,
+    revision: s.reservations.find((v) => v.id === r.id)!.revision,
+    source: "reservation",
+    inHandQuantity: 1,
+  });
+  expect(s.reservations.find((v) => v.id === r.id)!.inHandQuantity).toBe(1);
+});

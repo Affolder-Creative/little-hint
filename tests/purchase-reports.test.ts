@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { fixture, connect } from "./privacy-fixture";
 import {
@@ -418,4 +419,40 @@ describe("purchases reported by another shopper", () => {
     expect(r.buyerNameSnapshot).toBe("Former member");
     expect(giftView(f.state, f.buyer, f.item).available).toBe(0);
   });
+});
+
+it("does not expose a guessable coverage partition fingerprint", () => {
+  const f = setup();
+  const r = f.reserve();
+  const report = f.save({ protected: true });
+  const conflict = coverageConflict(f.state, f.buyer, r)!;
+  const publicHash = createHash("sha256")
+    .update(
+      JSON.stringify([
+        f.buyer.id,
+        r.id,
+        f.item.quantity,
+        [[r.id, r.quantity]].sort(),
+        [[report.id, report.quantity]].sort(),
+      ]),
+    )
+    .digest("hex");
+  expect(conflict.token).not.toBe(publicHash);
+  expect(coverageConflict(f.state, f.buyer, r)?.token).toBe(conflict.token);
+  expect(coverageConflict(f.state, f.reporter, r)?.token).not.toBe(
+    conflict.token,
+  );
+  command(f.state, f.buyer, "reservations.review-coverage", {
+    id: r.id,
+    token: conflict.token,
+  });
+  expect(coverageConflict(f.state, f.buyer, r)?.reviewed).toBe(true);
+  report.quantity++;
+  expect(coverageConflict(f.state, f.buyer, r)?.reviewed).toBe(false);
+  expect(() =>
+    command(f.state, f.buyer, "reservations.review-coverage", {
+      id: r.id,
+      token: conflict.token,
+    }),
+  ).toThrow("Coverage changed");
 });

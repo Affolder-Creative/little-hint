@@ -170,15 +170,12 @@ describe("given gift history", () => {
       recipientNames: ["Recipient"],
       guardianNames: [],
     });
-    const review = buyingBatchReview(f.s, f.buyer, {
-      operation: "given",
-      entries: [{ ...entry, revision: f.r.revision, quantity: 1 }],
-    });
-    expect(review.rows[0]).toMatchObject({
-      recipients: ["Recipient"],
-      sharing: { recipientNames: ["Recipient"], guardianNames: [] },
-    });
-    expect(review.rows[0].blocker).toBeUndefined();
+    expect(() =>
+      buyingBatchReview(f.s, f.buyer, {
+        operation: "given",
+        entries: [{ ...entry, revision: f.r.revision, quantity: 1 }],
+      }),
+    ).toThrow("no longer available");
     const shared = sharedGifts(f.s, f.buyer);
     expect(shared).toEqual([
       expect.objectContaining({
@@ -190,7 +187,7 @@ describe("given gift history", () => {
     expect(receivedGifts(f.s, f.other).total).toBe(1);
   });
 
-  it("redacts recipient names in a batch review before purchase", () => {
+  it("rejects a batch review after shopping access is lost", () => {
     const f = setup();
     command(f.s, f.buyer, "reservations.update", {
       id: f.r.id,
@@ -199,11 +196,14 @@ describe("given gift history", () => {
       purchased: 0,
     });
     f.group.memberIds = f.group.memberIds.filter((id) => id !== f.buyer.id);
-    const review = buyingBatchReview(f.s, f.buyer, {
-      operation: "purchase",
-      entries: [{ id: f.r.id, revision: f.r.revision, source: "reservation" }],
-    });
-    expect(review.rows[0].recipients).toEqual(["Recipient"]);
+    expect(() =>
+      buyingBatchReview(f.s, f.buyer, {
+        operation: "purchase",
+        entries: [
+          { id: f.r.id, revision: f.r.revision, source: "reservation" },
+        ],
+      }),
+    ).toThrow("no longer available");
   });
 
   it("requires explicit off-list sharing and permits withdrawing and editing its snapshot", () => {
