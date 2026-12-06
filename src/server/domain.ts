@@ -127,6 +127,7 @@ import {
   ownIds,
   member,
   groupAccess,
+  visibleExchangeAssignments,
   managesGroupExchanges,
   isAdmin,
   ownedGroup,
@@ -991,15 +992,13 @@ export function world(
         ],
     exchanges: s.exchanges
       .filter((e) => !e.deletedAt && groupAccess(s, a, e.groupId))
-      .map(({ assignments, ...e }) => {
+      .map((exchange) => {
+        const { assignments, ...e } = exchange;
         const canManage = managesGroupExchanges(s, a, e.groupId);
         return {
           ...e,
           canManage,
-          myAssignments:
-            e.status === "drawn"
-              ? assignments.filter(([giver]) => ps.includes(giver))
-              : [],
+          myAssignments: visibleExchangeAssignments(s, a, exchange),
           delivery: {
             sent: s.notices.filter(
               (n) => canManage && n.exchangeId === e.id && n.status === "sent",

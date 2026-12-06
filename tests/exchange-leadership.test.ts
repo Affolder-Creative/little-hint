@@ -1,7 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { command, stamp, world } from "../src/server/domain";
 import { stagingFixtures } from "../src/server/staging-fixtures";
 import { trash } from "../src/server/management";
+import * as exchangeSolver from "../src/server/exchange";
 import type { Actor } from "../src/shared/model";
 
 function fixture() {
@@ -247,4 +248,30 @@ describe("exchange leadership", () => {
       f.run(f.leader, "guideline", { spendingGuidelineCents: 4000 }),
     ).toThrow("Restore");
   });
+
+  it.each(["archived", "cancelled", "trashed"] as const)(
+    "scores only history visible to the drawing leader when the previous exchange is %s",
+    (lifecycle) => {
+      const f = fixture();
+      const previous = f.state.exchanges.find((e) => e.status === "drawn")!;
+      f.run(f.owner, "update", { ...f.input, previousId: previous.id });
+      if (lifecycle === "archived") previous.archived = true;
+      else previous.status = "cancelled";
+      if (lifecycle === "trashed") previous.deletedAt = new Date().toISOString();
+
+      const visible = world(f.state, f.leader).exchanges.find(
+        (e) => e.id === previous.id,
+      )?.myAssignments ?? [];
+      expect(previous.assignments).toHaveLength(4);
+      expect(visible).toHaveLength(lifecycle === "archived" ? 1 : 0);
+      const solver = vi.spyOn(exchangeSolver, "matchExchange");
+      try {
+        f.run(f.leader, "draw");
+        expect(solver.mock.lastCall?.[3]).toEqual(visible);
+        expect(f.exchange.assignments).toHaveLength(4);
+      } finally {
+        solver.mockRestore();
+      }
+    },
+  );
 });

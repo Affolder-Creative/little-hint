@@ -2669,7 +2669,10 @@ export function ExchangeForm({
               </div>
             ))}
           </fieldset>
-          <Field label="Prefer different matches from">
+          <Field
+            label="Prefer different matches from"
+            hint="Only previous matches visible to the person drawing names are considered."
+          >
             <select
               name="previousId"
               value={previousId}
