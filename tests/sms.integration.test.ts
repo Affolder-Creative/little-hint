@@ -417,4 +417,44 @@ describe.skipIf(!url)("SMS HTTP and PostgreSQL integration", () => {
       [],
     );
   });
+  it("purges anonymous queue and retained phone records before rollback while preserving account challenges", async () => {
+    const { requestSmsLogin, startSms } = await import("../src/server/sms");
+    const { stamp } = await import("../src/server/domain");
+    const accountChallenge = await startSms(undefined, phone, "login");
+    await requestSmsLogin("+12025550199");
+    await storage.transact((s) => {
+      s.smsChallenges.push({
+        ...stamp(),
+        userId: "",
+        phone: "+12025550198",
+        purpose: "login",
+        account: "",
+        expiresAt: new Date().toISOString(),
+        attempts: 0,
+        state: "cancelled",
+      });
+    });
+    await app.close();
+    const purge = () =>
+      promisify(execFile)(
+        process.execPath,
+        [
+          "--import",
+          "tsx",
+          "src/server/cli.ts",
+          "purge-anonymous-sms-challenges",
+        ],
+        { timeout: 15000 },
+      );
+    expect((await purge()).stdout).toContain(
+      "Removed 2 anonymous SMS challenge records.",
+    );
+    const remaining = (await storage.readState()).smsChallenges;
+    expect(remaining).toHaveLength(1);
+    expect(remaining[0].id).toBe(accountChallenge);
+    expect((await purge()).stdout).toContain(
+      "Removed 0 anonymous SMS challenge records.",
+    );
+    app = await (await import("../src/server/app")).makeApp();
+  });
 });

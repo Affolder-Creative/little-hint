@@ -78,9 +78,74 @@ Use a separate key and balance for staging, and a real phone you control. Stagin
 
 Set `SMS_ENABLED=true`, `SMS_PROVIDER=twilio`, and configure `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM`, and `TWILIO_VERIFY_SERVICE_SID`. For staging use `STAGING_SMS_ENABLED=true`, `STAGING_SMS_PROVIDER=twilio` and the corresponding `STAGING_TWILIO_...` values. Use separate staging resources.
 
-Configure the Verify service with the friendly name **Little Hint** and six-digit codes. Twilio controls Verify message formatting; Little Hint limits code acceptance to five minutes. Activity SMS uses the same fixed branded message as Textbelt. Configure your sender's incoming-message webhook to `https://your-origin/api/hooks/twilio/inbound`, using POST, and enable Twilio opt-out handling. The app supplies the signed status callback URL on each activity send. Inbound and status callbacks require a valid Twilio signature. Twilio sender registration and messaging eligibility remain provider requirements.
+Configure the Verify service with the friendly name **Little Hint** and six-digit codes. Twilio Verify handles phone ownership verification. Sign-in codes are generated and checked by Little Hint and delivered through Twilio Messages using `TWILIO_FROM`. Both kinds of code expire after five minutes. Activity SMS uses the same fixed branded message as Textbelt. Configure your sender's incoming-message webhook to `https://your-origin/api/hooks/twilio/inbound`, using POST, and enable Twilio opt-out handling. The app supplies the signed status callback URL on each activity send. Inbound and status callbacks require a valid Twilio signature. Twilio sender registration and messaging eligibility remain provider requirements.
 
 Changing providers invalidates pending codes bound to the old provider account. Phone ownership, notification choices, consent receipts, opt-outs and usage history survive. There is no automatic provider fallback. Restart app and worker together when changing provider settings.
+
+## Queued sign-in cutover and rollback
+
+Deploy the app and worker from the same image. Public sign-in requests enqueue
+opaque challenges; the worker checks enrollment, consent, provider availability,
+and budgets before sending. Delivery adds the worker dispatch interval, normally
+up to ten seconds plus queue and provider time. Verification checks a locally
+stored keyed hash without contacting the provider. Codes from the previous
+provider-managed sign-in flow must be requested again after upgrading.
+
+Anonymous admission is disabled when SMS is unavailable. Across the installation,
+at most 50 anonymous requests can be queued and at most 500 anonymous challenge
+records can be retained. Admission does not check whether a phone is enrolled;
+requests over either limit receive the same generic response. The worker and new
+requests remove anonymous records after 24 hours. Per-phone and per-IP limits
+still apply. If the queue is full, email and passkeys remain available.
+
+### Twilio delivery check before promotion
+
+A working Verify service does not prove that `TWILIO_FROM` can send through
+Twilio Messages. Merely setting the variable does not establish sender eligibility.
+The deployment operator must confirm the Messages sender is approved and eligible
+for the destination before enabling this release's SMS sign-in.
+
+1. In isolated staging, configure separate Twilio credentials and the intended
+   Messages sender. Deploy the updated app and worker together.
+2. Using a phone you control, complete phone verification and explicitly enable
+   SMS sign-in. Keep an email or passkey session available for recovery.
+3. Sign out, request one SMS sign-in code, and confirm it arrives and signs you
+   into the existing account. Check the matching **Messages** delivery record in
+   Twilio, not only the Verify service. Do not retain the code or full phone number
+   in the deployment record.
+4. Record the tested image digest, time, sender eligibility check, delivery result,
+   and sign-in result. Before production SMS is enabled, confirm its separate
+   sender has the same required eligibility and perform one controlled sign-in
+   smoke test. Staging approval does not validate a different production sender.
+
+If Messages delivery is rejected, keep SMS disabled in that environment and use
+email or passkeys while correcting sender configuration. Repeated code requests
+cannot repair an ineligible sender. Automated tests mock providers and do not
+complete this live acceptance check.
+
+### Rollback cleanup
+
+The deployment operator owns cleanup before reverting to an older app or worker.
+Older versions do not remove these anonymous phone records when they expire.
+
+1. Stop both app and worker writers. Keep the database and backups available.
+2. Using this release's image and that environment's database configuration, run
+   the following command in a one-off container while both services remain stopped:
+
+   ```sh
+   node dist/server/cli.js purge-anonymous-sms-challenges
+   ```
+
+   It removes queued and completed anonymous login records, including their phone
+   numbers, while preserving account-linked challenges, consent and usage history.
+   Run it again and require `Removed 0 anonymous SMS challenge records.` Record
+   the deletion count in the operator record without copying phone numbers.
+3. Only after cleanup succeeds, start the older app and worker together. Request
+   fresh codes if SMS remains enabled. Apply the existing backup-retention policy
+   to copies made before cleanup; the command cleans the active database only.
+
+If cleanup cannot run, keep the old services stopped until the operator can use
+this release's CLI. Challenge expiry alone is not data deletion.
 
 ## Consent and recovery
 

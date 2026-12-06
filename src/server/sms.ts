@@ -242,12 +242,20 @@ const invalid = () =>
 export async function requestSmsLogin(rawPhone: string) {
   const id = randomUUID();
   const phone = normalizePhone(rawPhone);
-  if (!phone) return id;
+  if (!phone || !smsInfo(await config()).available) return id;
   await transact((s) => {
     const now = Date.now();
     s.smsChallenges = s.smsChallenges.filter(
       (ch) => ch.userId || now - Date.parse(ch.createdAt) < 86400000,
     );
+    // Bound anonymous storage and dispatch work across all source IPs and
+    // phone numbers. Admission must not depend on account enrollment.
+    const anonymous = s.smsChallenges.filter((ch) => !ch.userId);
+    if (
+      anonymous.length >= 500 ||
+      anonymous.filter((ch) => ch.state === "queued").length >= 50
+    )
+      return;
     const recent = s.smsChallenges.filter(
       (ch) => ch.phone === phone && now - Date.parse(ch.createdAt) < 86400000,
     );

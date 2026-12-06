@@ -835,3 +835,58 @@ it("sends locally generated login codes with each provider and redacts them from
     text,
   );
 });
+
+it("does not persist anonymous challenges while SMS is unavailable", async () => {
+  m.c.SMS_ENABLED = "false";
+  expect(await requestSmsLogin(phone)).toMatch(/^[a-f0-9-]{36}$/);
+  m.c.SMS_ENABLED = "true";
+  m.c.PAID_DAILY_LIMIT = "0";
+  await requestSmsLogin("+12025550199");
+  expect(m.s!.smsChallenges).toHaveLength(0);
+  expect(m.fetch).not.toHaveBeenCalled();
+});
+it("bounds anonymous records across distinct phones and recovers after retention expiry", async () => {
+  m.s!.smsChallenges = Array.from({ length: 500 }, (_, index) => ({
+    ...stamp(),
+    userId: "",
+    phone: `+1212555${String(index).padStart(4, "0")}`,
+    purpose: "login" as const,
+    account: "",
+    expiresAt: new Date(Date.now() + 300000).toISOString(),
+    attempts: 0,
+    state: "cancelled" as const,
+  }));
+  await requestSmsLogin(phone);
+  await requestSmsLogin("+12025550199");
+  expect(m.s!.smsChallenges).toHaveLength(500);
+  expect(m.fetch).not.toHaveBeenCalled();
+  vi.setSystemTime(new Date(Date.now() + 86400001));
+  const id = await requestSmsLogin(phone);
+  expect(m.s!.smsChallenges).toHaveLength(1);
+  expect(m.s!.smsChallenges[0]).toMatchObject({
+    id,
+    state: "queued",
+    userId: "",
+  });
+});
+it("serializes the global queue admission limit for concurrent distinct phones", async () => {
+  m.s!.smsChallenges = Array.from({ length: 49 }, (_, index) => ({
+    ...stamp(),
+    userId: "",
+    phone: `+1212555${String(index).padStart(4, "0")}`,
+    purpose: "login" as const,
+    account: "",
+    expiresAt: new Date(Date.now() + 300000).toISOString(),
+    attempts: 0,
+    state: "queued" as const,
+  }));
+  const ids = await Promise.all([
+    requestSmsLogin(phone),
+    requestSmsLogin("+12025550199"),
+  ]);
+  expect(m.s!.smsChallenges).toHaveLength(50);
+  expect(
+    m.s!.smsChallenges.filter((ch) => ids.some((id) => id === ch.id)),
+  ).toHaveLength(1);
+  expect(m.fetch).not.toHaveBeenCalled();
+});

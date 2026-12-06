@@ -162,6 +162,15 @@ try {
     console.log(
       "Illustrative demo data created. Sign in as alex@example.test; development email is saved under .local/mail.",
     );
+  } else if (cmd === "purge-anonymous-sms-challenges") {
+    const removed = await transact((s) => {
+      const before = s.smsChallenges.length;
+      s.smsChallenges = s.smsChallenges.filter(
+        (ch) => ch.purpose !== "login" || !!ch.userId,
+      );
+      return before - s.smsChallenges.length;
+    });
+    console.log(`Removed ${removed} anonymous SMS challenge records.`);
   } else if (cmd === "invalidate-sessions") {
     // The restore procedure stops app and worker before invalidation so no
     // request can finish issuing a session after this transaction commits.
@@ -195,7 +204,7 @@ try {
     );
   } else
     throw new Error(
-      "Commands: migrate, bootstrap <email>, demo, seed-preview, ensure-preview, seed-staging, seed-households, invalidate-sessions",
+      "Commands: migrate, bootstrap <email>, demo, seed-preview, ensure-preview, seed-staging, seed-households, invalidate-sessions, purge-anonymous-sms-challenges",
     );
 } finally {
   await pool.end();
