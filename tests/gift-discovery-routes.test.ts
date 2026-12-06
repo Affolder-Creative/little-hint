@@ -8,7 +8,7 @@ vi.mock("../src/server/db", () => ({
   pool: { query: vi.fn() },
   readImport: vi.fn(),
   readSettings: async () => mocks.state.settings,
-  readState: async () => structuredClone(mocks.state),
+  readState: vi.fn(async () => structuredClone(mocks.state)),
   readCollectionState: async () => structuredClone(mocks.state),
   hydrateCollectionItems: async () => {},
   transact: async (
@@ -30,6 +30,7 @@ vi.mock("../src/server/auth", () => ({
   }),
 }));
 import { makeApp } from "../src/server/app";
+import { readState } from "../src/server/db";
 import {
   config,
   discoveryConfiguration,
@@ -202,9 +203,9 @@ it("locks environment overrides and validates limits, mode and staging isolation
     monthlyLimit: 100,
   });
   vi.stubEnv("GIFT_DISCOVERY_MODE", "off");
-  await expect(saveSetting("GIFT_DISCOVERY_MODE", "both")).rejects.toThrow(
-    "set on the server",
-  );
+  await expect(
+    saveSetting(f.actors[0], "GIFT_DISCOVERY_MODE", "both"),
+  ).rejects.toThrow("set on the server");
   expect((await settingsSummary()).map((s) => s.key)).toEqual([
     "FAMILY_GROUP_INVITATIONS",
     "GIFT_CARD_LAYOUT",
@@ -330,7 +331,8 @@ it("gates group creation and idempotent replays while preserving membership and 
   expect((await app.inject("/api/v1/world")).json().canCreateGroups).toBe(true);
   const created = await create();
   expect(created.statusCode).toBe(200);
-  await saveSetting("FAMILY_GROUP_CREATION", "admins");
+  mocks.state.people.find((p) => p.userId === f.actors[0].id)!.admin = true;
+  await saveSetting(f.actors[0], "FAMILY_GROUP_CREATION", "admins");
   expect((await app.inject("/api/v1/world")).json().canCreateGroups).toBe(
     false,
   );
@@ -341,16 +343,17 @@ it("gates group creation and idempotent replays while preserving membership and 
   mocks.state.people.find((p) => p.userId === mocks.actor!.id)!.admin = true;
   expect((await create()).statusCode).toBe(200);
   vi.stubEnv("FAMILY_GROUP_CREATION", "everyone");
-  await expect(saveSetting("FAMILY_GROUP_CREATION", "admins")).rejects.toThrow(
-    "set on the server",
-  );
+  await expect(
+    saveSetting(f.actors[0], "FAMILY_GROUP_CREATION", "admins"),
+  ).rejects.toThrow("set on the server");
   mocks.state.people.find((p) => p.userId === mocks.actor!.id)!.admin = false;
   expect((await app.inject("/api/v1/world")).json().canCreateGroups).toBe(true);
 });
 it("allows group policy in staging without enabling integrations and rejects invalid policy", async () => {
   vi.stubEnv("FAMILY_GROUP_CREATION", "");
   vi.stubEnv("APP_ENV", "staging");
-  await saveSetting("FAMILY_GROUP_CREATION", "admins");
+  mocks.state.people.find((p) => p.userId === f.actors[0].id)!.admin = true;
+  await saveSetting(f.actors[0], "FAMILY_GROUP_CREATION", "admins");
   expect(await settingsSummary()).toContainEqual(
     expect.objectContaining({
       key: "FAMILY_GROUP_CREATION",
@@ -359,9 +362,9 @@ it("allows group policy in staging without enabling integrations and rejects inv
     }),
   );
   expect((await config()).OPENAI_API_KEY).toBe("");
-  await expect(saveSetting("FAMILY_GROUP_CREATION", "anyone")).rejects.toThrow(
-    "Choose everyone",
-  );
+  await expect(
+    saveSetting(f.actors[0], "FAMILY_GROUP_CREATION", "anyone"),
+  ).rejects.toThrow("Choose everyone");
   vi.stubEnv("FAMILY_GROUP_CREATION", "invalid");
   await expect(makeApp()).rejects.toThrow("FAMILY_GROUP_CREATION");
 });
@@ -382,6 +385,29 @@ it("limits the new-account spending default to app admins", async () => {
     expect.objectContaining({ key: "SPENDING_DEFAULT_ENABLED", value: "true" }),
   );
   expect(mocks.state.spendingSettings).toEqual([]);
+});
+
+it("rejects a settings batch when app admin access was revoked before the write", async () => {
+  const archiveKey = "HIDE_ARCHIVED_ITEMS_FROM_OTHERS";
+  vi.stubEnv(archiveKey, "");
+  const staleState = structuredClone(mocks.state);
+  staleState.people.find((p) => p.userId === mocks.actor!.id)!.admin = true;
+  vi.mocked(readState).mockResolvedValueOnce(staleState);
+
+  const response = await app.inject({
+    method: "POST",
+    url: "/api/v1/admin/settings",
+    headers,
+    payload: {
+      updates: [
+        { key: archiveKey, value: "true" },
+        { key: "SPENDING_DEFAULT_ENABLED", value: "true" },
+      ],
+    },
+  });
+
+  expect(response.statusCode).toBe(403);
+  expect(mocks.state.settings).toEqual([]);
 });
 
 it("restricts archive settings to administrators and locks ENV overrides", async () => {
