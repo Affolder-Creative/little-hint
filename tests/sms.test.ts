@@ -845,7 +845,7 @@ it("does not persist anonymous challenges while SMS is unavailable", async () =>
   expect(m.s!.smsChallenges).toHaveLength(0);
   expect(m.fetch).not.toHaveBeenCalled();
 });
-it("bounds anonymous records across distinct phones and recovers after retention expiry", async () => {
+it("reclaims admission after one minute even with 500 retained anonymous records", async () => {
   m.s!.smsChallenges = Array.from({ length: 500 }, (_, index) => ({
     ...stamp(),
     userId: "",
@@ -856,9 +856,17 @@ it("bounds anonymous records across distinct phones and recovers after retention
     attempts: 0,
     state: "cancelled" as const,
   }));
-  await requestSmsLogin(phone);
-  await requestSmsLogin("+12025550199");
-  expect(m.s!.smsChallenges).toHaveLength(500);
+  vi.setSystemTime(new Date(Date.now() + 60001));
+  const known = await requestSmsLogin(phone);
+  const unknown = await requestSmsLogin("+12025550199");
+  expect(m.s!.smsChallenges).toHaveLength(502);
+  expect(
+    m
+      .s!.smsChallenges.filter((ch) =>
+        [known, unknown].some((id) => id === ch.id),
+      )
+      .every((ch) => ch.state === "queued"),
+  ).toBe(true);
   expect(m.fetch).not.toHaveBeenCalled();
   vi.setSystemTime(new Date(Date.now() + 86400001));
   const id = await requestSmsLogin(phone);
@@ -880,6 +888,7 @@ it("serializes the global queue admission limit for concurrent distinct phones",
     attempts: 0,
     state: "queued" as const,
   }));
+  vi.setSystemTime(new Date(Date.now() + 60001));
   const ids = await Promise.all([
     requestSmsLogin(phone),
     requestSmsLogin("+12025550199"),
@@ -889,4 +898,54 @@ it("serializes the global queue admission limit for concurrent distinct phones",
     m.s!.smsChallenges.filter((ch) => ids.some((id) => id === ch.id)),
   ).toHaveLength(1);
   expect(m.fetch).not.toHaveBeenCalled();
+});
+
+it.each([true, false])(
+  "keeps minute admission identical after processing enrolled=%s",
+  async (enrolled) => {
+    m.s!.preferences[0].smsLogin = enrolled;
+    const target = await requestSmsLogin(phone);
+    const createdAt = m.s!.smsChallenges[0].createdAt;
+    vi.setSystemTime(new Date(Date.now() + 10000));
+    await processSmsLogin(target);
+    expect(m.s!.smsChallenges.find((ch) => ch.id === target)?.createdAt).toBe(
+      createdAt,
+    );
+    for (let n = 0; n < 9; n++)
+      await requestSmsLogin(`+12125550${String(n).padStart(3, "0")}`);
+    const rejected = await requestSmsLogin("+12025550199");
+    expect(m.s!.smsChallenges.some((ch) => ch.id === rejected)).toBe(false);
+    vi.setSystemTime(new Date(Date.parse(createdAt) + 60001));
+    const admitted = await requestSmsLogin("+12025550199");
+    expect(
+      m.s!.smsChallenges.some(
+        (ch) => ch.id === admitted && ch.state === "queued",
+      ),
+    ).toBe(true);
+    // The same phone still observes its hourly history after global capacity recovers.
+    for (let n = 0; n < 2; n++) {
+      vi.setSystemTime(new Date(Date.now() + 60001));
+      await requestSmsLogin(phone);
+    }
+    vi.setSystemTime(new Date(Date.now() + 60001));
+    const limited = await requestSmsLogin(phone);
+    expect(m.s!.smsChallenges.some((ch) => ch.id === limited)).toBe(false);
+  },
+);
+it("does not issue a login code when the queue deadline expires during quota lookup", async () => {
+  const id = await requestSmsLogin(phone);
+  const original = m.fetch.getMockImplementation()!;
+  m.fetch.mockImplementation(async (...args) => {
+    if (String(args[0]).includes("/quota/"))
+      vi.setSystemTime(new Date(Date.now() + 300001));
+    return original(...args);
+  });
+  await processSmsLogin(id);
+  expect(m.s!.smsChallenges.find((ch) => ch.id === id)?.state).toBe(
+    "cancelled",
+  );
+  expect(m.s!.smsAttempts).toHaveLength(0);
+  expect(
+    m.fetch.mock.calls.some(([url]) => String(url).endsWith("/text")),
+  ).toBe(false);
 });

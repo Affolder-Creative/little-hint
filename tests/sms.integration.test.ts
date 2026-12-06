@@ -417,7 +417,7 @@ describe.skipIf(!url)("SMS HTTP and PostgreSQL integration", () => {
       [],
     );
   });
-  it("purges anonymous queue and retained phone records before rollback while preserving account challenges", async () => {
+  it("purges anonymous queue and retained phone records before rollback and cancels outstanding account login codes", async () => {
     const { requestSmsLogin, startSms } = await import("../src/server/sms");
     const { stamp } = await import("../src/server/domain");
     const accountChallenge = await startSms(undefined, phone, "login");
@@ -446,12 +446,16 @@ describe.skipIf(!url)("SMS HTTP and PostgreSQL integration", () => {
         ],
         { timeout: 15000 },
       );
-    expect((await purge()).stdout).toContain(
-      "Removed 2 anonymous SMS challenge records.",
+    const firstPurge = (await purge()).stdout;
+    expect(firstPurge).toContain("Removed 2 anonymous SMS challenge records.");
+    expect(firstPurge).toContain(
+      "Cancelled 1 account-linked SMS login challenges.",
     );
     const remaining = (await storage.readState()).smsChallenges;
     expect(remaining).toHaveLength(1);
     expect(remaining[0].id).toBe(accountChallenge);
+    expect(remaining[0].state).toBe("cancelled");
+    expect(remaining[0].codeHash).toBeUndefined();
     expect((await purge()).stdout).toContain(
       "Removed 0 anonymous SMS challenge records.",
     );

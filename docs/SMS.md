@@ -92,11 +92,15 @@ stored keyed hash without contacting the provider. Codes from the previous
 provider-managed sign-in flow must be requested again after upgrading.
 
 Anonymous admission is disabled when SMS is unavailable. Across the installation,
-at most 50 anonymous requests can be queued and at most 500 anonymous challenge
-records can be retained. Admission does not check whether a phone is enrolled;
-requests over either limit receive the same generic response. The worker and new
-requests remove anonymous records after 24 hours. Per-phone and per-IP limits
-still apply. If the queue is full, email and passkeys remain available.
+at most ten login requests are admitted per rolling minute and at most 50
+unexpired requests can be queued. Admission counts all login requests using their
+original enqueue time, including requests later linked to an enrolled account.
+Completed records do not consume queue slots. Responses remain generic and do
+not check enrollment. The worker and new requests remove anonymous history after
+24 hours; the arrival limit bounds that history to 14,400 records. Per-phone and
+per-IP limits still apply. A sustained flood can exhaust the short admission
+window; email and passkeys remain available. Requests that expire while waiting
+for the SMS lock or quota check cannot create a new code or paid send attempt.
 
 ### Twilio delivery check before promotion
 
@@ -137,9 +141,13 @@ Older versions do not remove these anonymous phone records when they expire.
    ```
 
    It removes queued and completed anonymous login records, including their phone
-   numbers, while preserving account-linked challenges, consent and usage history.
-   Run it again and require `Removed 0 anonymous SMS challenge records.` Record
+   numbers, and cancels pending account-linked login challenges so the older
+   verifier cannot reuse codes from the new flow. It preserves consent and usage
+   history, verification challenges, and terminal account-linked history.
+   Run it again and require both `Removed 0 anonymous SMS challenge records.` and
+   `Cancelled 0 account-linked SMS login challenges.` Record
    the deletion count in the operator record without copying phone numbers.
+
 3. Only after cleanup succeeds, start the older app and worker together. Request
    fresh codes if SMS remains enabled. Apply the existing backup-retention policy
    to copies made before cleanup; the command cleans the active database only.

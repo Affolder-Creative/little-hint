@@ -248,12 +248,16 @@ export async function requestSmsLogin(rawPhone: string) {
     s.smsChallenges = s.smsChallenges.filter(
       (ch) => ch.userId || now - Date.parse(ch.createdAt) < 86400000,
     );
-    // Bound anonymous storage and dispatch work across all source IPs and
-    // phone numbers. Admission must not depend on account enrollment.
-    const anonymous = s.smsChallenges.filter((ch) => !ch.userId);
+    // Bound arrival rate and outstanding work, not retained terminal records.
+    // Include account-linked login records and preserve their enqueue time so
+    // processing an enrolled phone cannot free an admission slot.
+    const logins = s.smsChallenges.filter((ch) => ch.purpose === "login");
     if (
-      anonymous.length >= 500 ||
-      anonymous.filter((ch) => ch.state === "queued").length >= 50
+      logins.filter((ch) => now - Date.parse(ch.createdAt) < 60000).length >=
+        10 ||
+      logins.filter(
+        (ch) => ch.state === "queued" && Date.parse(ch.expiresAt) > now,
+      ).length >= 50
     )
       return;
     const recent = s.smsChallenges.filter(
@@ -281,7 +285,7 @@ export async function requestSmsLogin(rawPhone: string) {
   return id;
 }
 export async function processSmsLogin(id: string) {
-  const phone = await transact((s) => {
+  const request = await transact((s) => {
     const ch = s.smsChallenges.find(
       (ch) => ch.id === id && ch.state === "queued" && ch.purpose === "login",
     );
@@ -289,9 +293,10 @@ export async function processSmsLogin(id: string) {
     // Claim once before paid work; never replay an uncertain submission.
     ch.state = "cancelled";
     if (Date.parse(ch.expiresAt) <= Date.now()) return;
-    return ch.phone;
+    return { phone: ch.phone, expiresAt: ch.expiresAt };
   });
-  if (phone) await startSms(undefined, phone, "login", id);
+  if (request)
+    await startSms(undefined, request.phone, "login", id, request.expiresAt);
 }
 async function verifyLocalSmsLogin(id: string, code: string) {
   const started = performance.now();
@@ -346,6 +351,7 @@ export async function startSms(
   rawPhone: string,
   purpose: "login" | "verification",
   challengeId?: string,
+  queueDeadline?: string,
 ) {
   const phone = normalizePhone(rawPhone);
   if (!phone) {
@@ -353,6 +359,8 @@ export async function startSms(
     fail(400, "Enter a valid US mobile number.");
   }
   return withSmsLock(async () => {
+    if (queueDeadline && Date.parse(queueDeadline) <= Date.now())
+      return randomUUID();
     const c = await config();
     if (!smsInfo(c).available) {
       if (purpose === "login") return randomUUID();
@@ -389,6 +397,7 @@ export async function startSms(
         ? String(randomInt(1000000)).padStart(6, "0")
         : undefined;
     const result = await transact((s) => {
+      if (queueDeadline && Date.parse(queueDeadline) <= Date.now()) return;
       if (challengeRateLimited(s, phone, userId)) {
         if (purpose === "login") return;
         fail(
@@ -424,6 +433,13 @@ export async function startSms(
       const ch: SmsChallenge = {
         ...stamp(),
         ...(challengeId ? { id: challengeId } : {}),
+        ...(challengeId
+          ? {
+              createdAt: s.smsChallenges.find(
+                (entry) => entry.id === challengeId,
+              )!.createdAt,
+            }
+          : {}),
         userId,
         phone,
         purpose,
