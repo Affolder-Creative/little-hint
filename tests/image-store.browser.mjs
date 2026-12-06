@@ -174,9 +174,11 @@ for (const [name, engine] of Object.entries({ chromium, webkit })) {
       "paged shell alone grants no images",
     );
     await page.evaluate(() => {
-      store.grantProductImages("carol", {
-        rows: [{ image: "/api/v1/media/photo" }],
-      });
+      store.grantProductImages(
+        "carol",
+        { rows: [{ image: "/api/v1/media/photo" }] },
+        store.captureImageGrant(),
+      );
       return store.loadProductImage("/api/v1/media/photo");
     });
     await page.evaluate(() => store.flushImageWrites());
@@ -193,10 +195,19 @@ for (const [name, engine] of Object.entries({ chromium, webkit })) {
       "persisted bytes need a fresh response grant",
     );
     await page.evaluate(() => {
-      store.grantProductImages("carol", { image: "/api/v1/media/photo" });
+      store.grantProductImages(
+        "carol",
+        { image: "/api/v1/media/photo" },
+        store.captureImageGrant(),
+      );
       return store.loadProductImage("/api/v1/media/photo");
     });
     assert.equal(requests, beforeReload, "fresh grant reuses persisted bytes");
+    await page.evaluate(async () => {
+      await store.loadProductImage("/api/v1/media/photo?size=card");
+      await store.flushImageWrites();
+      window.olderGrant = store.captureImageGrant();
+    });
     access = false;
     await page.evaluate(() => store.configureProductImages(fixture));
     await page.waitForFunction(
@@ -212,6 +223,87 @@ for (const [name, engine] of Object.entries({ chromium, webkit })) {
       true,
       "access validation revokes old page grants",
     );
+    await page.evaluate(async () => {
+      store.grantProductImages(
+        "carol",
+        { image: "/api/v1/media/photo" },
+        olderGrant,
+      );
+      await store.flushImageWrites();
+    });
+    assert.equal(
+      await page.evaluate(() =>
+        store.loadProductImage("/api/v1/media/photo?size=card").then(
+          () => false,
+          () => true,
+        ),
+      ),
+      true,
+      "a grant captured before denial cannot restore either rendition",
+    );
+    // A stale nonpaged snapshot cannot override a media-access denial.
+    await page.evaluate(async () => {
+      store.configureProductImages({
+        ...fixture,
+        paged: false,
+        items: [{ image: "/api/v1/media/photo" }],
+      });
+      if (store.cachedProductImage("/api/v1/media/photo"))
+        throw new Error("stale world restored a denied image");
+    });
+    const beforeRestore = requests;
+    access = true;
+    await page.evaluate(async () => {
+      store.grantProductImages(
+        "carol",
+        { image: "/api/v1/media/photo" },
+        store.captureImageGrant(),
+      );
+      await store.loadProductImage("/api/v1/media/photo");
+      await store.loadProductImage("/api/v1/media/photo?size=card");
+      await store.flushImageWrites();
+    });
+    assert.equal(
+      requests,
+      beforeRestore + 2,
+      "a fresh grant restores access and downloads both purged variants",
+    );
+    // A delayed denial must not undo a newer authorized collection response.
+    await page.evaluate(async () => {
+      const originalFetch = window.fetch;
+      let release;
+      let started;
+      const ready = new Promise((resolve) => {
+        started = resolve;
+      });
+      window.fetch = async (input, init) => {
+        if (String(input).includes("/api/v1/media/access")) {
+          started();
+          return new Promise((resolve) => {
+            release = () =>
+              resolve(
+                new Response("[]", {
+                  headers: { "content-type": "application/json" },
+                }),
+              );
+          });
+        }
+        return originalFetch(input, init);
+      };
+      store.configureProductImages(fixture);
+      await ready;
+      store.grantProductImages(
+        "carol",
+        { image: "/api/v1/media/photo" },
+        store.captureImageGrant(),
+      );
+      release();
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      await store.flushImageWrites();
+      if (!store.cachedProductImage("/api/v1/media/photo"))
+        throw new Error("stale denial replaced a fresh grant");
+      window.fetch = originalFetch;
+    });
     console.log(
       `${name}: persistence, deduplication, revocation, account isolation, cross-tab cleanup, disabled policy passed`,
     );

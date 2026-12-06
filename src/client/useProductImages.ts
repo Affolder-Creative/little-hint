@@ -9,10 +9,12 @@ import {
 
 export function useProductImages(
   world: World | null | undefined,
+  refreshedAt: number,
   route: string,
   refresh: () => void,
 ) {
-  useLayoutEffect(() => configureProductImages(world), [world]);
+  // The paged world can stay identical when a collection photo loses access.
+  useLayoutEffect(() => configureProductImages(world), [world, refreshedAt]);
   useEffect(() => {
     const changed = () => refresh();
     window.addEventListener("product-images-cleared", changed);
