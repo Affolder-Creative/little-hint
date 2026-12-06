@@ -15,7 +15,7 @@ import {
 } from "./contribution-offers";
 import { standaloneBuying } from "./buying-purchases";
 import { netContribution } from "../shared/contribution-money";
-import { reviewSource } from "./gift-lifecycle";
+import { canReadContributionPlan, reviewSource } from "./gift-lifecycle";
 import { canShop } from "./domain-access";
 import { resolveShoppingContext } from "./shopping-context";
 import { z } from "zod";
@@ -74,7 +74,12 @@ export function buyingCommand(
         !r ||
         !item ||
         !canShop(s, a, item) ||
-        (protectedReservation(r) && r.buyerId !== a.id)
+        (r.buyerId !== a.id &&
+          (protectedReservation(r) ||
+            (s.contributions.some(
+              (c) => c.reservationId === r.id && c.userId === a.id,
+            ) &&
+              !canReadContributionPlan(s, a, r))))
       )
         fail(404, "Gift plan not available.");
       const conflict = coverageConflict(s, a, r);
@@ -137,6 +142,8 @@ export function buyingCommand(
                 (c) => c.reservationId === r.id && c.userId === a.id,
               )),
         ) ?? fail(404, "Gift plan not found.");
+      if (r.buyerId !== a.id && !canReadContributionPlan(s, a, r))
+        fail(404, "Gift plan not available.");
       if (p.sourceVersion !== r.sourceVersion)
         fail(409, "This wish changed again. Refresh and review it.");
       r.sourceReviewedBy = { ...r.sourceReviewedBy, [a.id]: p.sourceVersion };
@@ -561,6 +568,7 @@ export function buyingCommand(
           id,
           revision,
           status: z.enum(["sent", "received", "cancelled"]),
+          acknowledgeHiddenSource: z.boolean().optional(),
         })
         .parse(b);
       const c =
@@ -579,8 +587,13 @@ export function buyingCommand(
           409,
           "This contribution can no longer be changed that way. Refresh to see its current status.",
         );
-      if (p.status === "sent") reviewSource(s, a, r);
-      if (p.status !== "cancelled") checkCoverageReview(s, a, r);
+      const canReadPlan = canReadContributionPlan(s, a, r);
+      if (p.status === "sent") {
+        if (canReadPlan) reviewSource(s, a, r);
+        else if (!p.acknowledgeHiddenSource)
+          fail(409, "Review your contribution before recording payment.");
+      }
+      if (p.status !== "cancelled" && canReadPlan) checkCoverageReview(s, a, r);
       c.status = p.status;
       if (p.status === "sent") c.sentAt = new Date().toISOString();
       if (p.status === "received") c.receivedAt = new Date().toISOString();

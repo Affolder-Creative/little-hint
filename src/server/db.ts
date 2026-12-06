@@ -438,7 +438,7 @@ INSERT INTO schema_migration(version) VALUES (2);`);
   }
 }
 
-/** History needs only the actor's reservations/contributions and display names. */
+/** Load the actor's financial records and the current source, audience, and coverage metadata. */
 export async function readBuyingState(userId: string): Promise<State> {
   const { rows } = await pool.query(
     `
@@ -472,6 +472,8 @@ export async function readBuyingState(userId: string): Promise<State> {
     SELECT 'coManagement', data FROM app_record WHERE kind='coManagement'
     UNION ALL
     SELECT 'groups', data FROM app_record WHERE kind='groups'
+    UNION ALL
+    SELECT 'exchanges', data FROM app_record WHERE kind='exchanges'
     UNION ALL
     SELECT 'friendEntries', data FROM app_record WHERE kind='friendEntries'
     UNION ALL
