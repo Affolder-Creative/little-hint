@@ -39,14 +39,15 @@ export function setApiAccount(id: string | null, sessionId?: string) {
   accountRequests = new AbortController();
   uncertain.clear();
 }
+export const currentBrowserSession = () => browserSessionId;
 export const hasPendingWrites = () => pendingWrites > 0;
 const accountClearSignal = "little-hint:account-clear";
 const accountChannel =
   typeof window !== "undefined" && typeof BroadcastChannel !== "undefined"
     ? new BroadcastChannel(accountClearSignal)
     : undefined;
-function invalidateLocalAccount(expectedSessionId?: string) {
-  if (expectedSessionId && expectedSessionId !== browserSessionId) return false;
+function invalidateLocalAccount(expectedSessionId: string | null) {
+  if (expectedSessionId !== browserSessionId) return false;
   setApiAccount(null);
   try {
     sessionStorage.removeItem("little-hint:scroll");
@@ -86,10 +87,17 @@ export async function api<T = any>(
     idempotencyKey?: string;
     timeoutMs?: number;
     expectedAccount?: string;
+    expectedSession?: string | null;
   },
 ): Promise<T> {
   const epoch = generation;
   if (options?.expectedAccount && options.expectedAccount !== accountId)
+    throw new Error("Your account changed. Reopen this page to continue.");
+  const expectedSession =
+    options?.expectedSession === undefined
+      ? browserSessionId
+      : options.expectedSession;
+  if (expectedSession !== browserSessionId)
     throw new Error("Your account changed. Reopen this page to continue.");
   const operation =
     body === undefined ? undefined : JSON.stringify([path, body]);
@@ -119,6 +127,9 @@ export async function api<T = any>(
             : {
                 "Content-Type": "application/json",
                 "Idempotency-Key": key!,
+                ...(expectedSession
+                  ? { "X-Little-Hint-Session": expectedSession }
+                  : {}),
                 ...(accountId
                   ? {
                       "X-Little-Hint-Account":
@@ -171,6 +182,7 @@ export async function api<T = any>(
 export function captureAccountWork(id: string, live = () => true) {
   const epoch = generation;
   const signal = accountRequests.signal;
+  const sessionId = browserSessionId;
   const isCurrent = () => live() && id === accountId && epoch === generation;
   const assertCurrent = () => {
     if (!isCurrent())
@@ -188,6 +200,7 @@ export function captureAccountWork(id: string, live = () => true) {
       const result = await api<T>(path, body, {
         ...options,
         expectedAccount: id,
+        expectedSession: sessionId,
         signal: options?.signal
           ? AbortSignal.any([signal, options.signal])
           : signal,
@@ -203,6 +216,7 @@ export function captureAccountWork(id: string, live = () => true) {
         headers: {
           "Content-Type": "application/octet-stream",
           "X-Little-Hint-Account": id,
+          ...(sessionId ? { "X-Little-Hint-Session": sessionId } : {}),
         },
         body: file,
       });
@@ -214,7 +228,7 @@ export function captureAccountWork(id: string, live = () => true) {
   };
 }
 export async function clearPersonalData(
-  expectedSessionId = browserSessionId ?? undefined,
+  expectedSessionId: string | null = browserSessionId,
 ) {
   const cleared = invalidateLocalAccount(expectedSessionId);
   const clearedGeneration = generation;
@@ -233,7 +247,7 @@ export async function clearPersonalData(
   } catch {
     /* Other tabs still reject writes against the authenticated actor. */
   }
-  await clearProductImages();
+  await clearProductImages(true, expectedSessionId);
   return cleared && clearedGeneration === generation;
 }
 export const dollars = (cents: number | null | undefined) =>

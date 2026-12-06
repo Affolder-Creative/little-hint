@@ -5,6 +5,7 @@ vi.mock("../src/client/image-store", () => ({
 vi.mock("better-auth/react", () => ({ createAuthClient: () => ({}) }));
 import {
   captureAccountWork,
+  currentBrowserSession,
   clearPersonalData,
   setApiAccount,
 } from "../src/client/api";
@@ -18,6 +19,7 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 it("binds writes and uploads to the initiating account", async () => {
   fetchMock.mockResolvedValue(new Response(JSON.stringify({ url: "/photo" })));
+  setApiAccount("alice", "session-one");
   const work = captureAccountWork("alice");
   await work.api("imports", { url: "https://example.test/product" });
   expect(fetchMock.mock.calls[0][1].headers["X-Little-Hint-Account"]).toBe(
@@ -25,6 +27,12 @@ it("binds writes and uploads to the initiating account", async () => {
   );
   fetchMock.mockResolvedValue(new Response(JSON.stringify({ url: "/photo" })));
   await work.upload(new File(["photo"], "private.png"));
+  expect(fetchMock.mock.calls[0][1].headers["X-Little-Hint-Session"]).toBe(
+    "session-one",
+  );
+  expect(fetchMock.mock.calls[1][1].headers["X-Little-Hint-Session"]).toBe(
+    "session-one",
+  );
   expect(fetchMock.mock.calls[1][1].headers["X-Little-Hint-Account"]).toBe(
     "alice",
   );
@@ -100,4 +108,15 @@ it("does not invalidate replacement-session work when old sign-out cleanup compl
   expect(await clearPersonalData("old-session")).toBe(false);
   expect(() => old.assertCurrent()).toThrow("account changed");
   expect(() => replacement.assertCurrent()).not.toThrow();
+});
+
+it("a captured absent session never clears a later sign-in", async () => {
+  vi.stubGlobal("localStorage", { removeItem: vi.fn(), setItem: vi.fn() });
+  vi.stubGlobal("sessionStorage", { removeItem: vi.fn() });
+  setApiAccount(null);
+  const absent = currentBrowserSession();
+  setApiAccount("alice", "replacement-session");
+  const work = captureAccountWork("alice");
+  expect(await clearPersonalData(absent)).toBe(false);
+  expect(() => work.assertCurrent()).not.toThrow();
 });

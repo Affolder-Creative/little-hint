@@ -39,15 +39,58 @@ const supported = () =>
   "Notification" in window;
 const deviceKey = "little-hint:push-device";
 const accountKey = "little-hint:push-account";
-export async function clearPushBinding() {
-  localStorage.removeItem(deviceKey);
-  localStorage.removeItem(accountKey);
-  if (!("serviceWorker" in navigator)) return;
-  const registration = await navigator.serviceWorker.getRegistration();
-  if (!registration) return;
-  registration.active?.postMessage({ type: "CLEAR_PUSH" });
-  const subscription = await registration.pushManager?.getSubscription();
-  await subscription?.unsubscribe();
+const bindingKey = "little-hint:push-binding";
+const sessionKey = "little-hint:push-session";
+export const capturePushBinding = (expectedSessionId?: string | null) => ({
+  expectedSessionId,
+  deviceId: localStorage.getItem(deviceKey),
+  accountId: localStorage.getItem(accountKey),
+  bindingId: localStorage.getItem(bindingKey),
+});
+const pushLock = <T,>(task: () => Promise<T>): Promise<T> =>
+  navigator.locks
+    ? navigator.locks.request("little-hint:push-binding", task)
+    : task();
+function bindPush(
+  registration: ServiceWorkerRegistration,
+  deviceId: string,
+  accountId: string,
+  sessionId?: string,
+) {
+  const bindingId = crypto.randomUUID();
+  localStorage.setItem(deviceKey, deviceId);
+  localStorage.setItem(accountKey, accountId);
+  localStorage.setItem(bindingKey, bindingId);
+  if (sessionId) localStorage.setItem(sessionKey, sessionId);
+  else localStorage.removeItem(sessionKey);
+  registration.active?.postMessage({ type: "BIND_PUSH", deviceId, bindingId });
+}
+export async function clearPushBinding(expected = capturePushBinding()) {
+  await pushLock(async () => {
+    const registration =
+      "serviceWorker" in navigator
+        ? await navigator.serviceWorker.getRegistration()
+        : undefined;
+    const subscription = await registration?.pushManager?.getSubscription();
+    const current = capturePushBinding();
+    if (
+      (expected.expectedSessionId !== undefined &&
+        expected.expectedSessionId !== localStorage.getItem(sessionKey)) ||
+      current.deviceId !== expected.deviceId ||
+      current.accountId !== expected.accountId ||
+      current.bindingId !== expected.bindingId
+    )
+      return;
+    localStorage.removeItem(deviceKey);
+    localStorage.removeItem(accountKey);
+    localStorage.removeItem(bindingKey);
+    localStorage.removeItem(sessionKey);
+    registration?.active?.postMessage({
+      type: "CLEAR_PUSH",
+      bindingId: expected.bindingId,
+    });
+    await subscription?.unsubscribe();
+  });
 }
 export function AsyncButton({
   action,
@@ -566,27 +609,29 @@ export function PushSetup() {
     const allowed = await Notification.requestPermission();
     setPermission(allowed);
     if (allowed !== "granted") return;
-    const registration = await navigator.serviceWorker.getRegistration();
-    if (!registration?.active)
-      throw new Error("The app is still getting ready. Reload and try again.");
-    const publicKey = info.data!.publicKey!;
-    const bytes = Uint8Array.from(
-      atob(publicKey.replace(/-/g, "+").replace(/_/g, "/")),
-      (c) => c.charCodeAt(0),
-    );
-    const subscription =
-      (await registration.pushManager.getSubscription()) ??
-      (await registration.pushManager.subscribe({
-        userVisibleOnly: true,
-        applicationServerKey: bytes,
-      }));
-    const saved = await api<{ id: string }>(
-      "push/subscribe",
-      subscription.toJSON(),
-    );
-    localStorage.setItem(deviceKey, saved.id);
-    localStorage.setItem(accountKey, world.me.id);
-    registration.active?.postMessage({ type: "BIND_PUSH", deviceId: saved.id });
+    await pushLock(async () => {
+      const registration = await navigator.serviceWorker.getRegistration();
+      if (!registration?.active)
+        throw new Error(
+          "The app is still getting ready. Reload and try again.",
+        );
+      const publicKey = info.data!.publicKey!;
+      const bytes = Uint8Array.from(
+        atob(publicKey.replace(/-/g, "+").replace(/_/g, "/")),
+        (c) => c.charCodeAt(0),
+      );
+      const subscription =
+        (await registration.pushManager.getSubscription()) ??
+        (await registration.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: bytes,
+        }));
+      const saved = await api<{ id: string }>(
+        "push/subscribe",
+        subscription.toJSON(),
+      );
+      bindPush(registration, saved.id, world.me.id, world.browserSessionId);
+    });
     await client.invalidateQueries({ queryKey: ["push"] });
     toast("Push notifications enabled on this device.");
   };
@@ -712,19 +757,17 @@ export function PushLifecycle() {
         await clearPushBinding();
         return;
       }
-      const registration = await navigator.serviceWorker.getRegistration();
-      if (!registration?.active) return;
-      const subscription = await registration.pushManager.getSubscription();
-      if (!subscription || cancelled) return;
-      const saved = await api<{ id: string }>(
-        "push/subscribe",
-        subscription.toJSON(),
-      );
-      if (cancelled) return;
-      localStorage.setItem(deviceKey, saved.id);
-      registration.active?.postMessage({
-        type: "BIND_PUSH",
-        deviceId: saved.id,
+      await pushLock(async () => {
+        const registration = await navigator.serviceWorker.getRegistration();
+        if (!registration?.active || cancelled) return;
+        const subscription = await registration.pushManager.getSubscription();
+        if (!subscription || cancelled) return;
+        const saved = await api<{ id: string }>(
+          "push/subscribe",
+          subscription.toJSON(),
+        );
+        if (cancelled) return;
+        bindPush(registration, saved.id, world.me.id, world.browserSessionId);
       });
       client.invalidateQueries({ queryKey: ["push"] });
     })()
@@ -736,7 +779,7 @@ export function PushLifecycle() {
       cancelled = true;
       navigator.serviceWorker.removeEventListener("message", message);
     };
-  }, [world.me.id]);
+  }, [world.me.id, world.browserSessionId]);
   useEffect(() => {
     if (!bindingReady) return;
     const boundAccount = localStorage.getItem(accountKey);

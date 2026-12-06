@@ -328,6 +328,9 @@ export async function makeApp(options: { browserTest?: boolean } = {}) {
     const expectedAccount = req.headers["x-little-hint-account"];
     if (expectedAccount !== undefined && expectedAccount !== session.user.id)
       fail(409, "Your account changed. Reopen this page to continue.");
+    const expectedSession = req.headers["x-little-hint-session"];
+    if (expectedSession !== undefined && expectedSession !== session.session.id)
+      fail(409, "Your account changed. Reopen this page to continue.");
     return session;
   }
   async function actor(req: { headers: any }): Promise<Actor> {

@@ -117,6 +117,7 @@ async function deviceFixture(page: Page) {
   const state = {
     signedOut: false,
     lookupUnavailable: false,
+    lookupUrls: [] as string[],
     revocations: 0,
     beforeRevoke: async () => {},
     session: {
@@ -142,15 +143,17 @@ async function deviceFixture(page: Page) {
       );
     if (path.endsWith("/push"))
       return route.fulfill({ json: { publicKey: null, devices: [] } });
-    if (path.endsWith("/get-session"))
+    if (path.endsWith("/get-session")) {
+      state.lookupUrls.push(route.request().url());
       return route.fulfill(
         state.lookupUnavailable
           ? { status: 503, json: { message: "Session lookup unavailable" } }
           : { json: { session: state.session, user: { id: f.actors[0].id } } },
       );
+    }
     if (path.endsWith("/list-sessions"))
       return route.fulfill({ json: [state.session] });
-    if (path.endsWith("/revoke-session")) {
+    if (path.endsWith("/revoke-session") || path.endsWith("/sign-out")) {
       const revoked = state.session.id;
       state.revocations++;
       await state.beforeRevoke();
@@ -231,7 +234,13 @@ test("device revocation requires a fresh current-session identification", async 
     ),
   );
   const revoke = page.getByRole("button", { name: /Sign out .*signed in/ });
+  state.lookupUrls.length = 0;
   await revoke.click();
+  expect(
+    state.lookupUrls.some(
+      (url) => new URL(url).searchParams.get("disableCookieCache") === "true",
+    ),
+  ).toBe(true);
   await expect(
     page.getByText(
       "We could not identify this browser's sign-in. Refresh and try again.",
@@ -284,9 +293,13 @@ test("a delayed device sign-out does not reset a replacement session in another 
     .getByRole("button", { name: "Add item", exact: true })
     .click();
   await expect(replacement.getByRole("dialog")).toBeVisible();
-  await replacement.evaluate(() =>
-    sessionStorage.setItem("little-hint:scroll", "replacement session marker"),
-  );
+  await replacement.evaluate(() => {
+    sessionStorage.setItem("little-hint:scroll", "replacement session marker");
+    localStorage.setItem("little-hint:push-device", "replacement-device");
+    localStorage.setItem("little-hint:push-account", "replacement-account");
+    localStorage.setItem("little-hint:push-binding", "replacement-binding");
+    localStorage.setItem("little-hint:push-session", "replacement-session");
+  });
   const oldPageDone = page.waitForURL((url) => url.pathname === "/", {
     waitUntil: "domcontentloaded",
   });
@@ -298,6 +311,47 @@ test("a delayed device sign-out does not reset a replacement session in another 
       sessionStorage.getItem("little-hint:scroll"),
     ),
   ).toBe("replacement session marker");
+  expect(
+    await replacement.evaluate(() =>
+      localStorage.getItem("little-hint:push-binding"),
+    ),
+  ).toBe("replacement-binding");
   expect(state.signedOut).toBe(false);
   await replacement.close();
+});
+
+test("ordinary sign-out captures the old session before a replacement world arrives", async ({
+  page,
+}) => {
+  const state = await deviceFixture(page);
+  let release!: () => void;
+  state.beforeRevoke = () =>
+    new Promise<void>((resolve) => {
+      release = resolve;
+    });
+  await page.clock.install();
+  await page.goto("/settings?section=device");
+  await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await expect.poll(() => state.revocations).toBe(1);
+  state.session = {
+    ...state.session,
+    id: "replacement-session",
+    token: "replacement-token",
+  };
+  // Refresh the initiating tab while its old sign-out response is held.
+  await page.clock.fastForward(21000);
+  await page.getByRole("button", { name: "Add item", exact: true }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.evaluate(() =>
+    sessionStorage.setItem("little-hint:scroll", "replacement"),
+  );
+  release();
+  await expect(
+    page.getByRole("button", { name: "Sign out", exact: true }),
+  ).toBeEnabled();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  expect(
+    await page.evaluate(() => sessionStorage.getItem("little-hint:scroll")),
+  ).toBe("replacement");
+  expect(state.signedOut).toBe(false);
 });

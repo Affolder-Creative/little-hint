@@ -116,6 +116,55 @@ describe.skipIf(!url)("browser account-bound writes", () => {
     for (const row of rows)
       expect(JSON.stringify(first)).not.toContain(row.token);
   });
+  it("rejects writes and uploads from an old browser session for the same account", async () => {
+    const oldWorld = (
+      await app.inject({ url: "/api/v1/world", headers: { cookie } })
+    ).json();
+    const newWorld = (
+      await app.inject({
+        url: "/api/v1/world",
+        headers: { cookie: otherCookie },
+      })
+    ).json();
+    const headers = {
+      origin,
+      cookie: otherCookie,
+      "x-little-hint-account": "email-member",
+      "x-little-hint-session": oldWorld.browserSessionId,
+      "idempotency-key": crypto.randomUUID(),
+    };
+    expect(
+      (
+        await app.inject({
+          method: "POST",
+          url: "/api/v1/groups",
+          headers,
+          payload: { name: "Old session draft" },
+        })
+      ).statusCode,
+    ).toBe(409);
+    expect(
+      (
+        await app.inject({
+          method: "POST",
+          url: "/api/v1/media",
+          headers: { ...headers, "content-type": "application/octet-stream" },
+          payload: Buffer.from("private photo"),
+        })
+      ).statusCode,
+    ).toBe(409);
+    const response = await app.inject({
+      method: "POST",
+      url: "/api/v1/preferences/archive-privacy",
+      headers: {
+        ...headers,
+        "x-little-hint-session": newWorld.browserSessionId,
+      },
+      payload: { hideArchivedItems: true },
+    });
+    expect(response.statusCode, response.body).toBe(200);
+    expect((await storage.readState()).groups).toHaveLength(0);
+  });
   it("rejects stale-tab writes and uploads before changing the new account", async () => {
     const headers = {
       origin,

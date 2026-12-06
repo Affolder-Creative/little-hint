@@ -74,6 +74,7 @@ import {
   WatchButton,
   PushLifecycle,
   clearPushBinding,
+  capturePushBinding,
 } from "./Notifications";
 import { InfoHelp } from "./InfoHelp";
 import { MentionNote, shortAudience } from "./MentionNote";
@@ -277,8 +278,14 @@ export function App() {
     const timer = setTimeout(() => setMessage(null), message.duration ?? 5000);
     return () => clearTimeout(timer);
   }, [message, toastHovered, toastFocused, toastBusy, toastError]);
+  const lastBrowserSession = useRef<string | null>(null);
+  if (query.data)
+    lastBrowserSession.current = query.data.browserSessionId ?? null;
   useEffect(() => {
-    if (query.data === null) void clearPushBinding().catch(() => {});
+    if (query.data === null)
+      void clearPushBinding(
+        capturePushBinding(lastBrowserSession.current),
+      ).catch(() => {});
     if (query.data)
       localStorage.setItem("little-hint:last-account", query.data.me.id);
   }, [query.data?.me.id]);

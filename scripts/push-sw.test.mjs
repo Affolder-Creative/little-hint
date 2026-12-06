@@ -299,3 +299,18 @@ test("detailed previews stay generic for other categories and malformed payloads
   });
   assert.equal(h.notifications.length, 7);
 });
+
+test("a delayed clear cannot erase a replacement binding for the same device", async () => {
+  const h = harness();
+  await h.message({ type: "BIND_PUSH", deviceId: "device", bindingId: "old" });
+  await h.message({
+    type: "BIND_PUSH",
+    deviceId: "device",
+    bindingId: "replacement",
+  });
+  await h.message({ type: "CLEAR_PUSH", bindingId: "old" });
+  await h.push({ deviceId: "device", unreadCount: 3, timestamp: 10 });
+  assert.deepEqual(h.badges, [3]);
+  await h.message({ type: "CLEAR_PUSH", bindingId: "replacement" });
+  assert.deepEqual(h.badges, [3, 0]);
+});

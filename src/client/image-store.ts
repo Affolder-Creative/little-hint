@@ -28,6 +28,7 @@ let allowed = new Set<string>();
 let enabled = false;
 let prefetchEnabled = false;
 let generation = 0;
+let browserSessionId: string | null = null;
 let revocationVersion = 0;
 let accessVersion = 0;
 const accessRequests = new Map<string, number>();
@@ -176,25 +177,37 @@ function cancel(speculativeOnly = false) {
     }
   }
 }
-export async function clearProductImages(broadcast = true) {
-  generation++;
-  prefetchEpoch++;
-  account = "";
-  enabled = prefetchEnabled = false;
-  allowed.clear();
-  revocations.clear();
-  accessRequests.clear();
+export async function clearProductImages(
+  broadcast = true,
+  expectedSessionId?: string | null,
+) {
+  const clearView =
+    expectedSessionId === undefined || expectedSessionId === browserSessionId;
+  if (clearView) {
+    browserSessionId = null;
+    generation++;
+    prefetchEpoch++;
+    account = "";
+    enabled = prefetchEnabled = false;
+    allowed.clear();
+    revocations.clear();
+    accessRequests.clear();
+    cancel();
+    window.dispatchEvent(new Event("product-images-cleared"));
+  }
   memory.clear();
-  cancel();
   if (broadcast) {
     try {
-      if (channel) channel.postMessage("clear");
-      else localStorage.setItem(SIGNAL, `${Date.now()}-${Math.random()}`);
+      const message = {
+        sessionId: expectedSessionId,
+        nonce: crypto.randomUUID(),
+      };
+      if (channel) channel.postMessage(message);
+      else localStorage.setItem(SIGNAL, JSON.stringify(message));
     } catch {
       /* Storage can be unavailable. */
     }
   }
-  window.dispatchEvent(new Event("product-images-cleared"));
   await write(() =>
     updateStores((images, usage) => {
       images.clear();
@@ -203,12 +216,16 @@ export async function clearProductImages(broadcast = true) {
   );
 }
 if (channel)
-  channel.onmessage = () => {
-    void clearProductImages(false);
+  channel.onmessage = (event) => {
+    void clearProductImages(false, event.data?.sessionId);
   };
 if (typeof window !== "undefined")
   window.addEventListener("storage", (event) => {
-    if (event.key === SIGNAL) void clearProductImages(false);
+    if (event.key === SIGNAL && event.newValue) {
+      try {
+        void clearProductImages(false, JSON.parse(event.newValue).sessionId);
+      } catch {}
+    }
   });
 if (typeof window !== "undefined")
   window.addEventListener("offline", () => cancelImagePrefetch());
@@ -219,13 +236,14 @@ if (typeof document !== "undefined")
 
 export function configureProductImages(world: World | null | undefined) {
   if (!world) {
-    if (account) void clearProductImages();
+    if (account) void clearProductImages(true, browserSessionId);
     return;
   }
   const nextEnabled = world.imageDelivery?.cacheEnabled === true;
   if ((account && account !== world.me.id) || (enabled && !nextEnabled))
     void clearProductImages();
   account = world.me.id;
+  browserSessionId = world.browserSessionId ?? null;
   enabled = nextEnabled;
   prefetchEnabled = enabled && world.imageDelivery?.prefetchEnabled === true;
   if (world.paged) {

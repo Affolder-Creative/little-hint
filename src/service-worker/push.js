@@ -59,6 +59,11 @@ self.addEventListener("message", (event) => {
     serializePush(async () => {
       const binding = (await pushBinding()) || {};
       if (data.type === "CLEAR_PUSH") {
+        if (
+          data.bindingId !== undefined &&
+          data.bindingId !== (binding.bindingId ?? null)
+        )
+          return;
         await pushBinding({});
         for (const notification of await self.registration.getNotifications())
           notification.close();
@@ -67,8 +72,15 @@ self.addEventListener("message", (event) => {
         data.type === "BIND_PUSH" &&
         typeof data.deviceId === "string"
       ) {
-        if (binding.deviceId !== data.deviceId)
-          await pushBinding({ deviceId: data.deviceId, timestamp: 0 });
+        if (
+          binding.deviceId !== data.deviceId ||
+          binding.bindingId !== data.bindingId
+        )
+          await pushBinding({
+            deviceId: data.deviceId,
+            bindingId: data.bindingId,
+            timestamp: 0,
+          });
       } else if (
         data.type === "UPDATE_BADGE" &&
         Number.isSafeInteger(data.count) &&

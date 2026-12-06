@@ -1,5 +1,10 @@
 import { Field, Form, Logo } from "./components";
-import { api, authClient, clearPersonalData } from "./api";
+import {
+  api,
+  authClient,
+  clearPersonalData,
+  currentBrowserSession,
+} from "./api";
 import { useQueryClient } from "@tanstack/react-query";
 export function NameSetup({ dark }: { dark: boolean }) {
   const client = useQueryClient();
@@ -38,9 +43,11 @@ export function NameSetup({ dark }: { dark: boolean }) {
       <button
         className="text-button"
         onClick={async () => {
-          await authClient.signOut();
-          await clearPersonalData();
-          location.reload();
+          const sessionId = currentBrowserSession();
+          const result = await authClient.signOut();
+          if (result.error) return;
+          if (await clearPersonalData(sessionId)) location.reload();
+          else await client.invalidateQueries({ queryKey: ["world"] });
         }}
       >
         Sign out

@@ -317,6 +317,7 @@ try {
   const directContext = await browser.newContext({ serviceWorkers: "block" });
   await directContext.route("https://ui.test/**", respond);
   const directPage = await directContext.newPage();
+  world.browserSessionId = "replacement-session";
   await directPage.clock.install();
   await directPage.goto(`https://ui.test/lists/${world.items[0].listId}`);
   const directPhoto = directPage.locator('img[data-product-image$="/test-0"]');
@@ -347,7 +348,18 @@ try {
   await directContext.setOffline(true);
   await sender.evaluate(() => {
     const channel = new BroadcastChannel("little-hint:image-clear");
-    channel.postMessage("clear");
+    channel.postMessage({ sessionId: "revoked-old-session" });
+    channel.close();
+  });
+  await directPage.waitForTimeout(150);
+  assert.equal(
+    await directPhoto.getAttribute("src"),
+    "/api/v1/media/test-0?size=card",
+    "old-session cache deletion preserves a replacement session direct image offline",
+  );
+  await sender.evaluate(() => {
+    const channel = new BroadcastChannel("little-hint:image-clear");
+    channel.postMessage({ sessionId: "replacement-session" });
     channel.close();
   });
   await expect.poll(() => directPhoto.getAttribute("src")).toBeNull();

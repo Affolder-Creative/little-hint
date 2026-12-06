@@ -1,8 +1,8 @@
 import "./account-email.css";
 import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { authClient, clearPersonalData } from "./api";
-import { clearPushBinding } from "./Notifications";
+import { authClient, clearPersonalData, currentBrowserSession } from "./api";
+import { clearPushBinding, capturePushBinding } from "./Notifications";
 import { useApp } from "./context";
 import { Field, Form } from "./components";
 
@@ -59,6 +59,8 @@ function EmailChange() {
       busyLabel="Verifying…"
       cancel={close}
       onSubmit={async (data) => {
+        const sessionId = currentBrowserSession();
+        const pushBinding = capturePushBinding();
         const otp = String(data.get("code") ?? "").trim();
         if (step === "address") {
           const target = String(data.get("email")).trim().toLowerCase();
@@ -84,10 +86,11 @@ function EmailChange() {
           check(
             await authClient.emailOtp.changeEmail({ newEmail: email, otp }),
           );
-          await clearPushBinding().catch(() => {});
-          await clearPersonalData();
-          client.clear();
-          location.assign("/");
+          await clearPushBinding(pushBinding).catch(() => {});
+          if (await clearPersonalData(sessionId)) {
+            client.clear();
+            location.assign("/");
+          } else await client.invalidateQueries({ queryKey: ["world"] });
         }
       }}
       secondaryActions={
