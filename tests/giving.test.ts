@@ -8,6 +8,7 @@ import {
 } from "../src/server/giving";
 import { fixture, draw } from "./privacy-fixture";
 import { matchesArrival } from "../src/shared/arrival";
+import { buyingBatchReview } from "../src/server/buying-batch";
 import { accountExport } from "../src/server/account-export";
 import {
   lifecycleBaseline,
@@ -120,6 +121,91 @@ describe("given gift history", () => {
     expect(receivedGifts(f.s, f.recipient).total).toBe(0);
     expect(f.r.purchased).toBe(3);
   });
+  it("only names recipients and guardians the buyer can still see", () => {
+    const f = setup();
+    const person = f.s.people[0];
+    f.s.people.push({
+      ...stamp(),
+      userId: f.recipient.id,
+      name: f.recipient.name,
+      guardians: [],
+    });
+    delete person.userId;
+    person.name = "Managed recipient";
+    person.guardians = [f.recipient.id, f.other.id];
+    person.managedGroupIds = [f.group.id];
+    f.give();
+
+    const entry = { id: f.r.id, source: "reservation" as const };
+    const readContext = () => givingContext(f.s, f.buyer, entry);
+    expect(readContext()).toMatchObject({
+      recipientNames: [person.name],
+      guardianNames: [f.recipient.name, f.other.name],
+    });
+    expect(sharedGifts(f.s, f.buyer)[0].recipientNames).toEqual([person.name]);
+
+    // The buyer still sees the recipient through the list, but no longer sees
+    // one of the guardians.
+    f.group.memberIds = f.group.memberIds.filter((id) => id !== f.other.id);
+    f.s.lists.find((list) => list.id === f.lists[2].id)!.groupIds = [];
+    expect(readContext()).toMatchObject({
+      recipientNames: [person.name],
+      guardianNames: [f.recipient.name],
+    });
+
+    // The buyer loses access to the recipient, but can see their other guardian
+    // through a separate family group.
+    f.group.memberIds = f.group.memberIds.filter((id) => id !== f.buyer.id);
+    f.s.groups.push({
+      ...stamp(),
+      name: "Separate family",
+      ownerId: f.other.id,
+      memberIds: [f.other.id, f.buyer.id],
+    });
+    person.name = "Private updated recipient name";
+    reconcileGiftLifecycle(f.s);
+    expect(f.r.sourceState).toBe("unavailable");
+    expect(readContext()).toMatchObject({
+      title: f.r.titleSnapshot,
+      recipientNames: ["Recipient"],
+      guardianNames: [],
+    });
+    const review = buyingBatchReview(f.s, f.buyer, {
+      operation: "given",
+      entries: [{ ...entry, revision: f.r.revision, quantity: 1 }],
+    });
+    expect(review.rows[0]).toMatchObject({
+      recipients: ["Recipient"],
+      sharing: { recipientNames: ["Recipient"], guardianNames: [] },
+    });
+    expect(review.rows[0].blocker).toBeUndefined();
+    const shared = sharedGifts(f.s, f.buyer);
+    expect(shared).toEqual([
+      expect.objectContaining({
+        title: f.r.titleSnapshot,
+        recipientNames: ["Recipient"],
+      }),
+    ]);
+    expect(accountExport(f.s, f.buyer).sharedGiftHistory).toEqual(shared);
+    expect(receivedGifts(f.s, f.other).total).toBe(1);
+  });
+
+  it("redacts recipient names in a batch review before purchase", () => {
+    const f = setup();
+    command(f.s, f.buyer, "reservations.update", {
+      id: f.r.id,
+      revision: f.r.revision,
+      quantity: 3,
+      purchased: 0,
+    });
+    f.group.memberIds = f.group.memberIds.filter((id) => id !== f.buyer.id);
+    const review = buyingBatchReview(f.s, f.buyer, {
+      operation: "purchase",
+      entries: [{ id: f.r.id, revision: f.r.revision, source: "reservation" }],
+    });
+    expect(review.rows[0].recipients).toEqual(["Recipient"]);
+  });
+
   it("requires explicit off-list sharing and permits withdrawing and editing its snapshot", () => {
     const f = setup();
     f.item.listId = undefined;
@@ -374,6 +460,67 @@ describe("given gift history", () => {
       }),
     ).toThrow("before names are drawn");
   });
+  it.each([false, true])(
+    "keeps legacy receipts scoped to a reviewed exchange (disclosure: %s)",
+    (revealGivenGivers) => {
+      const f = fixture(undefined, "after-giving");
+      const d = draw(f);
+      d.exchange.revealGivenGivers = revealGivenGivers;
+      const recipientId = f.state.people[0].id;
+      const observer = f.state.people.find((p) => p.userId === d.observer.id)!;
+      f.item.recipientIds.push(observer.id);
+      const managedGiver = f.state.people.find((p) => p.id === d.giverId)!;
+      managedGiver.name = "Managed giver";
+      managedGiver.guardians = [d.giver.id];
+      delete managedGiver.userId;
+      const created = command(f.state, d.giver, "reservations.create", {
+        itemId: f.item.id,
+        quantity: 1,
+        ordinary: true,
+      }) as Reservation;
+      const r = f.state.reservations.find((r) => r.id === created.id)!;
+      delete r.ordinary;
+      command(f.state, d.giver, "reservations.update", {
+        id: r.id,
+        revision: r.revision,
+        quantity: 1,
+        purchased: 1,
+      });
+      const give = () =>
+        command(f.state, d.giver, "buying.given", {
+          id: r.id,
+          revision: r.revision,
+          source: "reservation",
+          givenQuantity: 1,
+          inHandQuantity: null,
+        });
+      give();
+      const [recipient] = f.actors;
+      expect(receivedGifts(f.state, recipient).rows).toEqual([]);
+      const stale = structuredClone(f.state.receivedGifts[0]);
+      command(f.state, d.giver, "privacy.review", {
+        id: r.id,
+        revision: r.revision,
+        kind: "reservation",
+        exchangeId: d.exchange.id,
+        giverId: d.giverId,
+        exchangeRecipientId: recipientId,
+      });
+      const expected = revealGivenGivers
+        ? [{ id: stale.id, title: stale.title, giverNames: ["Managed giver"] }]
+        : [];
+      expect(receivedGifts(f.state, recipient).rows).toEqual(expected);
+      expect(receivedGifts(f.state, d.observer).rows).toEqual([]);
+
+      // Receipts saved before this fix must stay private until reconciled.
+      f.state.receivedGifts[0] = stale;
+      expect(accountExport(f.state, recipient).receivedGifts).toEqual([]);
+      expect(receivedGifts(f.state, d.observer).rows).toEqual([]);
+      give();
+      expect(receivedGifts(f.state, recipient).rows).toEqual(expected);
+      expect(receivedGifts(f.state, d.observer).rows).toEqual([]);
+    },
+  );
   it("shares exchange gifts only with the assigned recipient on a joint list", () => {
     const f = fixture();
     f.state.lists[0].mode = "after-giving";

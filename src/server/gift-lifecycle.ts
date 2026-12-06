@@ -13,8 +13,10 @@ import {
   itemSharedWith,
   selfRecipient,
   canShop,
+  recipient,
 } from "./domain-access";
 import { emitActivity } from "./activity";
+import { protectedReservation, reservationNeedsReview } from "./privacy-review";
 import { fail } from "./domain-common";
 
 export function sourceState(s: State, r: Reservation): GiftSourceState {
@@ -147,6 +149,41 @@ export function buyingDestination(
   return contributionId
     ? `/buying?contribution=${contributionId}`
     : `/buying?reservation=${id ?? ""}`;
+}
+
+/** A financial record does not grant access to the current gift plan. */
+export function canReadContributionPlan(s: State, a: Actor, r: Reservation) {
+  const item = s.items.find((i) => i.id === r.itemId);
+  return (
+    !!item &&
+    canShop(s, a, item) &&
+    !selfRecipient(s, a, r.sourceRecipientIds ?? []) &&
+    (r.buyerId === a.id ||
+      (!recipient(s, a, item) &&
+        !protectedReservation(r) &&
+        !reservationNeedsReview(s, r)))
+  );
+}
+
+export function contributionReservationView(
+  s: State,
+  a: Actor,
+  r: Reservation,
+) {
+  if (r.buyerId === a.id) return sourceView(s, r, a);
+  const retained = { id: r.id, titleSnapshot: r.titleSnapshot };
+  if (!canReadContributionPlan(s, a, r)) return retained;
+  const view = sourceView(s, r, a);
+  return {
+    ...retained,
+    sourceState: view.sourceState,
+    sourceVersion: view.sourceVersion,
+    sourceReviewedBy: view.sourceReviewedBy,
+    coverageConflict: view.coverageConflict,
+    ...(r.quantity > 0
+      ? { purchased: r.purchased, purchasedAt: r.purchasedAt }
+      : {}),
+  };
 }
 
 /** Reads must expose the same version a scheduled transition will persist. */

@@ -1054,15 +1054,17 @@ export function Buying() {
                         : "Allow my name in off-list gift history"}
                     </Action>
                   )}
-                  {c.userId === world.me.id && c.status !== "cancelled" && (
-                    <ContributionSpendingGuidance
-                      reservationId={c.reservationId}
-                    />
-                  )}
+                  {sourceState &&
+                    c.userId === world.me.id &&
+                    c.status !== "cancelled" && (
+                      <ContributionSpendingGuidance
+                        reservationId={c.reservationId}
+                      />
+                    )}
                 </div>
                 {c.status === "pledged" &&
                   c.userId === world.me.id &&
-                  (!sourceState || sourceState === "active") && (
+                  sourceState === "active" && (
                     <>
                       <Action
                         onClick={() =>

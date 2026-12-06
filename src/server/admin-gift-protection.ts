@@ -3,9 +3,15 @@ import { sql } from "drizzle-orm";
 import { z } from "zod";
 import type { FastifyInstance } from "fastify";
 import type { Actor, State } from "../shared/model";
-import { affectedItems, withRemovalOverride } from "./purchase-protection";
+import {
+  affectedItems,
+  canSeePurchaseProgress,
+  isOverrideRecipient,
+  removalItemVisible,
+  withRemovalOverride,
+} from "./purchase-protection";
 import { manages, canPurge } from "./management";
-import { isAdmin, selfRecipient } from "./domain-access";
+import { isAdmin } from "./domain-access";
 import { fail } from "./domain-common";
 import { idempotent } from "./domain";
 import { readState, transact } from "./db";
@@ -23,13 +29,8 @@ function review(s: State, a: Actor, p: z.infer<typeof target>, latest = false) {
   const row = (p.kind === "group-events" ? s.groupEvents : s[p.kind]).find(
     (r) => r.id === p.id,
   )!;
-  const recipients =
-    "recipientIds" in row
-      ? row.recipientIds
-      : "ownerIds" in row
-        ? row.ownerIds
-        : row.participantIds;
-  if (selfRecipient(s, a, recipients))
+  const items = affectedItems(s, p.kind, p.id);
+  if (isOverrideRecipient(s, a, p.kind, p.id, items))
     fail(403, "Use the ordinary removal actions for your own wishes.");
   if (latest) p = { ...p, revision: row.revision };
   if (row.revision !== p.revision)
@@ -43,17 +44,38 @@ function review(s: State, a: Actor, p: z.infer<typeof target>, latest = false) {
     fail(403, "Move this entry to Trash before deleting it permanently.");
   if (p.operation === "trash" && row.deletedAt)
     fail(409, "This entry is already in Trash.");
-  const items = affectedItems(s, p.kind, p.id);
+  const visibleItems = new Map(
+    items
+      .filter((i) => removalItemVisible(s, a, i))
+      .sort((a, b) => a.id.localeCompare(b.id))
+      .map((i) => [i.id, i]),
+  );
+  // A review and its stale check must depend only on visible purchase progress.
+  const reservations = s.reservations
+    .flatMap((r) => {
+      const item = visibleItems.get(r.itemId);
+      return item && r.quantity > 0 && canSeePurchaseProgress(s, a, item, r)
+        ? [
+            {
+              id: r.id,
+              itemId: r.itemId,
+              quantity: r.quantity,
+              purchased: r.purchased,
+            },
+          ]
+        : [];
+    })
+    .sort((a, b) => a.id.localeCompare(b.id));
   const token = createHmac("sha256", process.env.BETTER_AUTH_SECRET!)
     .update(
       JSON.stringify({
         actor: a.id,
         target: p,
-        row,
-        items,
-        reservations: s.reservations.filter((r) =>
-          items.some((i) => i.id === r.itemId),
-        ),
+        items: [...visibleItems.values()].map(({ id, revision }) => ({
+          id,
+          revision,
+        })),
+        reservations,
       }),
     )
     .digest("hex");

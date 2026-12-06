@@ -122,12 +122,18 @@ describe.skipIf(!url)("persisted drafts", () => {
         ],
       }),
     )) as import("../src/shared/model").GiftView;
-    const state = await db.readCollectionState();
-    expect(state.items.find((i) => i.id === group.id)?.kind).toBe("group");
-    const page = await itemPage(state, f.reader, {
-      scope: "list",
-      id: f.list.id,
-      search: "Dinner forks",
+    const page = await db.withCollectionSnapshot((state, hydrate) => {
+      expect(state.items.find((i) => i.id === group.id)?.kind).toBe("group");
+      return itemPage(
+        state,
+        f.reader,
+        {
+          scope: "list",
+          id: f.list.id,
+          search: "Dinner forks",
+        },
+        hydrate,
+      );
     });
     expect(page.rows.map((i) => i.id)).toEqual([group.id]);
     expect(page.rows[0].priceCents).toBe(5600);
@@ -141,10 +147,8 @@ describe.skipIf(!url)("persisted drafts", () => {
         ordinary: true,
       }),
     );
-    const buying = await buyingPage(
-      await db.readBuyingState(f.reader.id),
-      f.reader,
-      {},
+    const buying = await db.withCollectionSnapshot((state, hydrate) =>
+      buyingPage(state, f.reader, {}, hydrate),
     );
     expect(
       buying.rows.find((r) => r.itemId === group.products![0].id)?.item

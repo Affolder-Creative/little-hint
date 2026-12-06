@@ -1,9 +1,4 @@
 import { expect, it, vi } from "vitest";
-vi.mock("../src/server/db", () => ({
-  hydrateCollectionItems: vi.fn(async () => {}),
-  readCollectionState: vi.fn(),
-}));
-import { hydrateCollectionItems } from "../src/server/db";
 import { itemPage, buyingPage } from "../src/server/collections";
 import { stagingFixtures } from "../src/server/staging-fixtures";
 import { stamp, world } from "../src/server/domain";
@@ -45,12 +40,18 @@ it("filters before paging and hydrates only the chosen page", async () => {
     id: listId,
     sort: "name-asc",
   });
-  const two = await itemPage(state, actor, {
-    scope: "list",
-    id: listId,
-    sort: "name-asc",
-    page: 2,
-  });
+  const hydrate = vi.fn(async () => {});
+  const two = await itemPage(
+    state,
+    actor,
+    {
+      scope: "list",
+      id: listId,
+      sort: "name-asc",
+      page: 2,
+    },
+    hydrate,
+  );
   expect(one.rows).toHaveLength(24);
   expect(two.rows).toHaveLength(24);
   expect(new Set([...one.rows, ...two.rows].map((i) => i.id)).size).toBe(48);
@@ -58,10 +59,7 @@ it("filters before paging and hydrates only the chosen page", async () => {
   expect(one.tags).toContain("Last");
   expect(one.rows[0].description).toBe("");
   expect(one.rows[0].comments).toBeUndefined();
-  expect(hydrateCollectionItems).toHaveBeenLastCalledWith(
-    state,
-    two.rows.map((i) => i.id),
-  );
+  expect(hydrate).toHaveBeenLastCalledWith(two.rows.map((i) => i.id));
   const filtered = await itemPage(state, actor, {
     scope: "list",
     id: listId,
