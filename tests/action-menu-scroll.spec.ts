@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { fixture } from "./privacy-fixture";
-import { stamp, world } from "../src/server/domain";
+import { command, stamp, world } from "../src/server/domain";
 import { itemPage } from "../src/server/collections";
 
 for (const width of [393, 1440]) {
@@ -11,7 +11,16 @@ for (const width of [393, 1440]) {
       const f = fixture();
       const actor = f.actors[2];
       f.state.people[2].admin = true;
-      f.state.people[0].guardians.push(actor.id);
+      // Co-management grants list settings access while leaving gift plans
+      // visible to this admin under the ordinary shopper rules.
+      const grant = command(f.state, f.actors[0], "co-management.request", {
+        personId: f.state.people[0].id,
+        helperId: actor.id,
+      }) as { id: string };
+      command(f.state, actor, "co-management.respond", {
+        id: grant.id,
+        accept: true,
+      });
       f.state.reservations.push({
         ...stamp(),
         itemId: f.item.id,
