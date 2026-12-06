@@ -60,20 +60,40 @@ for (const [name, engine] of Object.entries({ chromium, webkit })) {
       owner = "alice",
       enabled = true,
       paged = false,
+      sessionId,
+      delayDatabase = false,
     ) {
       await target.goto("http://localhost:8923/");
       await target.evaluate(
-        async ({ owner, enabled, paged }) => {
+        async ({ owner, enabled, paged, sessionId, delayDatabase }) => {
+          if (delayDatabase) {
+            const open = indexedDB.open.bind(indexedDB);
+            indexedDB.open = (...args) => {
+              const request = open(...args);
+              return new Proxy(request, {
+                get: (target, key) => Reflect.get(target, key, target),
+                set(target, key, value) {
+                  if (key === "onsuccess") {
+                    target.onsuccess = (event) => {
+                      window.releaseImageDatabase = () => value.call(target, event);
+                    };
+                  } else Reflect.set(target, key, value, target);
+                  return true;
+                },
+              });
+            };
+          }
           window.store = await import("/store.js");
           window.fixture = {
             me: { id: owner },
+            browserSessionId: sessionId,
             paged,
             items: paged ? [] : [{ image: "/api/v1/media/photo" }],
             imageDelivery: { cacheEnabled: enabled, prefetchEnabled: enabled },
           };
           window.store.configureProductImages(window.fixture);
         },
-        { owner, enabled, paged },
+        { owner, enabled, paged, sessionId, delayDatabase },
       );
     }
     await boot();
@@ -363,6 +383,30 @@ for (const [name, engine] of Object.entries({ chromium, webkit })) {
       if ((await store.captureProductImages()).length)
         throw new Error("sign-out kept an unchanged photo from an earlier session");
     });
+    // Delay the snapshot's database open until another tab writes a new session's photo.
+    const replacementTab = await context.newPage();
+    await boot(replacementTab, "snapshot-owner", true, false, "replacement-session");
+    await boot(page, "snapshot-owner", true, false, "old-session", true);
+    await page.evaluate(() => {
+      window.pendingSnapshot = store.captureProductImages();
+    });
+    await page.waitForFunction(() => typeof window.releaseImageDatabase === "function");
+    await replacementTab.evaluate(async () => {
+      await store.loadProductImage("/api/v1/media/photo");
+      await store.flushImageWrites();
+    });
+    await page.evaluate(async () => {
+      window.releaseImageDatabase();
+      const captured = await window.pendingSnapshot;
+      if (captured.some((row) => row.sessionId === "replacement-session"))
+        throw new Error("delayed snapshot included a later-session write");
+      await store.clearProductImages(false, "old-session", captured);
+    });
+    await replacementTab.evaluate(async () => {
+      if (!(await store.captureProductImages()).some((row) => row.sessionId === "replacement-session"))
+        throw new Error("delayed snapshot cleanup deleted the replacement photo");
+    });
+    await replacementTab.close();
     // Old-session cleanup must preserve a replacement session's persisted photo.
     await boot(page, "replacement-owner");
     await page.evaluate(async () => {

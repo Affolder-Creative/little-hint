@@ -179,7 +179,11 @@ function cancel(speculativeOnly = false) {
   }
 }
 export function captureProductImages() {
-  return writes.then(entries).catch(() => [] as Usage[]);
+  // A delayed IndexedDB read must not capture writes from a later session.
+  const before = Date.now();
+  return writes.then(entries)
+    .then((rows) => rows.filter((row) => row.used < before))
+    .catch(() => [] as Usage[]);
 }
 export async function clearProductImages(
   broadcast = true,

@@ -380,3 +380,35 @@ test("failed clear storage can be retried after restart without accepting old pu
   assert.equal(h.notifications.length, 0);
   assert.deepEqual(h.badges, [0, 0]);
 });
+
+test("an uncertain bind clears either durable candidate but rejects a newer replacement", async () => {
+  for (const persisted of [false, true]) {
+    const h = harness(persisted ? undefined : "pending");
+    await h.message({ type: "BIND_PUSH", deviceId: "old-device", bindingId: "old" });
+    const acknowledgements = [];
+    await h.run("message", {
+      source: { url: "https://hint.example/" },
+      data: { type: "GET_PUSH_BINDING" },
+      ports: [{ postMessage: (reply) => acknowledgements.push(reply) }],
+    });
+    assert.equal(acknowledgements[0].bindingId, "old");
+    // No port models a lost acknowledgement after the write commits.
+    const bind = h.run("message", {
+      source: { url: "https://hint.example/" },
+      data: { type: "BIND_PUSH", deviceId: "new-device", bindingId: "pending" },
+    });
+    if (persisted) await bind;
+    else await assert.rejects(bind, /simulated storage failure/);
+    h.restart();
+    await h.message({ type: "CLEAR_PUSH", bindingId: "pending", previousBindingId: "old" });
+    assert.equal(h.acknowledgements.at(-1), true);
+    await h.push({ deviceId: "old-device", unreadCount: 3, timestamp: 30 });
+    await h.push({ deviceId: "new-device", unreadCount: 3, timestamp: 30 });
+    assert.equal(h.notifications.length, 0);
+    await h.message({ type: "BIND_PUSH", deviceId: "replacement", bindingId: "replacement" });
+    await h.message({ type: "CLEAR_PUSH", bindingId: "pending", previousBindingId: "old" });
+    assert.equal(h.acknowledgements.at(-1), false);
+    await h.push({ deviceId: "replacement", unreadCount: 1, timestamp: 40 });
+    assert.equal(h.notifications.length, 1);
+  }
+});

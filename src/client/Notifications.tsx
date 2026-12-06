@@ -41,24 +41,26 @@ const deviceKey = "little-hint:push-device";
 const accountKey = "little-hint:push-account";
 const bindingKey = "little-hint:push-binding";
 const sessionKey = "little-hint:push-session";
+const previousBindingKey = "little-hint:push-previous-binding";
 export const capturePushBinding = (expectedSessionId?: string | null) => ({
   expectedSessionId,
   deviceId: localStorage.getItem(deviceKey),
   accountId: localStorage.getItem(accountKey),
   bindingId: localStorage.getItem(bindingKey),
+  previousBindingId: localStorage.getItem(previousBindingKey),
 });
 const pushLock = <T,>(task: () => Promise<T>): Promise<T> =>
   navigator.locks
     ? navigator.locks.request("little-hint:push-binding", task)
     : task();
 function pushMessage(worker: ServiceWorker, data: Record<string, unknown>) {
-  return new Promise<void>((resolve, reject) => {
+  return new Promise<{ bindingId: string | null }>((resolve, reject) => {
     const channel = new MessageChannel();
-    const finish = (error?: Error) => {
+    const finish = (error?: Error, bindingId: string | null = null) => {
       clearTimeout(timeout);
       channel.port1.close();
       if (error) reject(error);
-      else resolve();
+      else resolve({ bindingId });
     };
     const timeout = setTimeout(
       () => finish(new Error("Notification setup did not finish. Reload and try again.")),
@@ -67,6 +69,7 @@ function pushMessage(worker: ServiceWorker, data: Record<string, unknown>) {
     channel.port1.onmessage = (event) => finish(
       event.data?.ok ? undefined :
         new Error("Notification storage is unavailable. Try again."),
+      event.data?.bindingId ?? null,
     );
     try {
       worker.postMessage(data, [channel.port2]);
@@ -83,14 +86,17 @@ async function bindPush(
 ) {
   const bindingId = crypto.randomUUID();
   if (!registration.active) throw new Error("Reload and try again.");
-  await pushMessage(registration.active, {
-    type: "BIND_PUSH", deviceId, bindingId,
-  });
+  const previous = await pushMessage(registration.active, { type: "GET_PUSH_BINDING" });
+  if (previous.bindingId) localStorage.setItem(previousBindingKey, previous.bindingId);
+  else localStorage.removeItem(previousBindingKey);
   localStorage.setItem(deviceKey, deviceId);
   localStorage.setItem(accountKey, accountId);
   localStorage.setItem(bindingKey, bindingId);
   if (sessionId) localStorage.setItem(sessionKey, sessionId);
   else localStorage.removeItem(sessionKey);
+  // Keep both candidates until acknowledgement: storage may commit before timeout.
+  await pushMessage(registration.active, { type: "BIND_PUSH", deviceId, bindingId });
+  localStorage.removeItem(previousBindingKey);
 }
 export async function clearPushBinding(expected = capturePushBinding()) {
   await pushLock(async () => {
@@ -112,10 +118,12 @@ export async function clearPushBinding(expected = capturePushBinding()) {
       await pushMessage(registration.active, {
         type: "CLEAR_PUSH",
         bindingId: expected.bindingId,
+        previousBindingId: expected.previousBindingId,
       });
     localStorage.removeItem(deviceKey);
     localStorage.removeItem(accountKey);
     localStorage.removeItem(bindingKey);
+    localStorage.removeItem(previousBindingKey);
     localStorage.removeItem(sessionKey);
     await subscription?.unsubscribe();
   });
