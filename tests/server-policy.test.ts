@@ -19,6 +19,7 @@ vi.mock("../src/server/db", () => ({
   transact: vi.fn(),
 }));
 vi.mock("../src/server/auth", () => ({
+  authClientIpHeader: "x-little-hint-client-ip",
   appUrl: "https://littlehint.example.test",
   makeAuth: () => ({
     handler: mocks.authHandler,
