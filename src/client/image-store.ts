@@ -85,8 +85,8 @@ function revokeProductImages(urls: Set<string>) {
   return denied;
 }
 
-function grantPhoto(url: string) {
-  accessRequests.set(url, ++accessVersion);
+function grantPhoto(url: string, version = ++accessVersion) {
+  accessRequests.set(url, version);
   const restore = !allowed.has(url);
   allowed.delete(url);
   allowed.add(url);
@@ -245,7 +245,7 @@ export function configureProductImages(world: World | null | undefined) {
   const revalidate: string[] = [];
   for (const url of next) {
     if (revocations.has(url) && !allowed.has(url)) revalidate.push(url);
-    else grantPhoto(url);
+    else if (!allowed.has(url)) grantPhoto(url);
   }
   for (let i = 0; i < revalidate.length; i += 200)
     void validateBatch(
@@ -446,7 +446,7 @@ export function flushImageWrites() {
 
 /** Capture before requesting the collection, not when its response arrives. */
 export function captureImageGrant() {
-  return { generation, revocationVersion };
+  return { generation, revocationVersion, accessVersion: ++accessVersion };
 }
 
 /** Grants are ephemeral and come only from a fresh authorized API response. */
@@ -465,9 +465,12 @@ export function grantProductImages(
     const row = value as Record<string, unknown>;
     for (const photo of itemPhotos(row)) {
       if (!mediaUrl.test(photo)) continue;
-      if ((revocations.get(photo)?.version ?? 0) > request.revocationVersion)
+      if (
+        (revocations.get(photo)?.version ?? 0) > request.revocationVersion ||
+        (accessRequests.get(photo) ?? 0) > request.accessVersion
+      )
         continue;
-      grantPhoto(photo);
+      grantPhoto(photo, request.accessVersion);
     }
     for (const key of ["rows", "item", "gift"]) visit(row[key], depth + 1);
   };
@@ -525,7 +528,7 @@ async function validateBatch(
       permittedUrls.has(url) &&
       (revocations.get(url)?.version ?? 0) <= requestedVersion
     )
-      grantPhoto(url);
+      grantPhoto(url, requestId);
   await write(() =>
     updateStores((images, usage) => {
       const remove = (key: string) => {

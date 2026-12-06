@@ -304,6 +304,48 @@ for (const [name, engine] of Object.entries({ chromium, webkit })) {
         throw new Error("stale denial replaced a fresh grant");
       window.fetch = originalFetch;
     });
+    // An older collection response cannot supersede a newer pending denial.
+    await page.evaluate(async () => {
+      const originalFetch = window.fetch;
+      const stale = store.captureImageGrant();
+      let release;
+      let started;
+      const ready = new Promise((resolve) => {
+        started = resolve;
+      });
+      window.fetch = async (input, init) => {
+        if (String(input).includes("/api/v1/media/access")) {
+          started();
+          return new Promise((resolve) => {
+            release = () =>
+              resolve(
+                new Response("[]", {
+                  headers: { "content-type": "application/json" },
+                }),
+              );
+          });
+        }
+        return originalFetch(input, init);
+      };
+      store.configureProductImages(fixture);
+      await ready;
+      store.grantProductImages(
+        "carol",
+        { image: "/api/v1/media/photo" },
+        stale,
+      );
+      store.configureProductImages({
+        ...fixture,
+        paged: false,
+        items: [{ image: "/api/v1/media/photo" }],
+      });
+      release();
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      await store.flushImageWrites();
+      if (store.cachedProductImage("/api/v1/media/photo"))
+        throw new Error("older collection cancelled a newer denial");
+      window.fetch = originalFetch;
+    });
     console.log(
       `${name}: persistence, deduplication, revocation, account isolation, cross-tab cleanup, disabled policy passed`,
     );
