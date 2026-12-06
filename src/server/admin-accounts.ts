@@ -8,7 +8,6 @@ import {
   closurePlan,
   closeAccountData,
   handoffCandidates,
-  requestHandoff,
 } from "./account-closure-domain";
 import { isAdmin } from "./domain-access";
 import { fail, touch } from "./domain-common";
@@ -61,11 +60,20 @@ export function deletionReview(s: State, target: Actor) {
   return {
     blockers: plan.blockers.map((b) => ({
       ...b,
-      candidates: handoffCandidates(s, target).filter(
-        (p) =>
-          b.kind !== "group" ||
-          s.groups.some((g) => g.id === b.id && g.memberIds.includes(p.id)),
-      ),
+      detail:
+        b.kind === "guardian"
+          ? "Ask the current profile owner to request a handoff in Sign-in & security. The recipient must accept before deletion."
+          : b.detail,
+      candidates:
+        b.kind === "guardian"
+          ? []
+          : handoffCandidates(s, target).filter(
+              (p) =>
+                b.kind !== "group" ||
+                s.groups.some(
+                  (g) => g.id === b.id && g.memberIds.includes(p.id),
+                ),
+            ),
     })),
     counts,
     token,
@@ -112,8 +120,8 @@ export function registerAdminAccounts(
       await transact(async (s, tx) => {
         authorize(s, a, user);
         if (b.kind === "guardian")
-          requestHandoff(s, user, "guardian", b.targetId ?? "", b.userId ?? "");
-        else if (b.kind === "group") {
+          fail(403, "Only the current profile owner can request this handoff.");
+        if (b.kind === "group") {
           const next = await target(b.userId ?? "");
           command(s, user, "groups.transfer", {
             groupId: b.targetId,

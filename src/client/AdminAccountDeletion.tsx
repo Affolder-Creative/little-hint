@@ -64,14 +64,14 @@ export function AdminAccountDeletion({
             <div className="closure-blocker" key={b.id}>
               <h4>{b.title}</h4>
               <p>{b.detail}</p>
-              {["guardian", "group"].includes(b.kind) &&
+              {b.kind === "group" &&
                 !(b.candidates ?? review.candidates).length && (
                   <p>
                     No eligible person is available yet. Add a trusted member to
                     the family group before requesting this handoff.
                   </p>
                 )}
-              {["guardian", "group"].includes(b.kind) &&
+              {b.kind === "group" &&
                 !!(b.candidates ?? review.candidates).length && (
                   <Form
                     submit="Request handoff"
@@ -103,12 +103,10 @@ export function AdminAccountDeletion({
                         ))}
                       </select>
                     </Field>
-                    {b.kind === "group" && (
-                      <p>
-                        Group ownership can only transfer to a current group
-                        member.
-                      </p>
-                    )}
+                    <p>
+                      Group ownership can only transfer to a current group
+                      member.
+                    </p>
                   </Form>
                 )}
               {b.kind === "commitments" && (
