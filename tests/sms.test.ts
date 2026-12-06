@@ -45,6 +45,8 @@ vi.mock("../src/server/db", () => ({
   },
   pool: {
     query: async () => ({ rows: [{ email: "member@example.test" }] }),
+  },
+  smsAndImportLockPool: {
     connect: async () => {
       let unlock: () => void = () => {};
       return {
@@ -55,7 +57,10 @@ vi.mock("../src/server/db", () => ({
               unlock = r;
             });
             await prior;
-          } else if (sql.includes("pg_advisory_unlock")) unlock();
+          } else if (sql.includes("pg_advisory_unlock")) {
+            unlock();
+            return { rows: [{ unlocked: true }] };
+          }
         },
         release: () => {},
       };

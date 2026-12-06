@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import type { ZodType } from "zod";
-import { pool } from "./db";
+import { pool, smsAndImportLockPool } from "./db";
 import { productImportCacheEnabled } from "./deployment";
 
 export const importCacheTtl = 6 * 60 * 60 * 1000;
@@ -20,7 +20,7 @@ const pending = new Map<string, Promise<Computed<unknown>>>();
 export async function pruneImportCache() {
   if (!productImportCacheEnabled()) return;
   try {
-    const client = await pool.connect();
+    const client = await smsAndImportLockPool.connect();
     try {
       await client.query("BEGIN");
       await client.query("SELECT pg_advisory_xact_lock(742903120)");
@@ -48,7 +48,7 @@ async function store(key: string, value: unknown, checkedAt: Date) {
   // Leave room for JSONB's whitespace representation in the database constraint.
   if (Buffer.byteLength(json) > maxBytes - 1024) return;
   try {
-    const client = await pool.connect();
+    const client = await smsAndImportLockPool.connect();
     try {
       await client.query("BEGIN");
       await client.query("SELECT pg_advisory_xact_lock(742903120)");

@@ -1,7 +1,10 @@
 import { expect, it, vi, afterEach } from "vitest";
 import { z } from "zod";
 const mocks = vi.hoisted(() => ({ query: vi.fn(), connect: vi.fn() }));
-vi.mock("../src/server/db", () => ({ pool: mocks }));
+vi.mock("../src/server/db", () => ({
+  pool: mocks,
+  smsAndImportLockPool: mocks,
+}));
 import {
   cachedImport,
   importCacheKey,
