@@ -491,7 +491,11 @@ export async function importProduct(
           (s) => s.imports.find((j) => j.id === jobId)?.recoveryCheckpoint,
         )
       : undefined;
-  const recover = async (current: ProductPreview, target = url) => {
+  const recover = async (
+    current: ProductPreview,
+    target: string,
+    shareable: boolean,
+  ) => {
     if (!recoveryEnabled(cfg) || current.warnings?.length) return current;
     recoveryDeadline ??= checkpoint?.deadline ?? Date.now() + 60000;
     return recoverProduct({
@@ -503,6 +507,7 @@ export async function importProduct(
       deadline: recoveryDeadline,
       forceRefresh,
       checkpoint,
+      shareable,
     });
   };
   const normalized = productCacheUrl(url);
@@ -560,28 +565,34 @@ export async function importProduct(
   const providerKey = provider
     ? cfg[scrapingProviders.find((p) => p.id === provider)!.key]
     : "";
-  const key = normalized
-    ? importCacheKey(
-        provider === "brightdata" && etsyListingId(lookupUrl)
-          ? "metadata-etsy-v1"
-          : "metadata-v8",
-        [
-          recoveryEnabled(cfg),
-          cfg.AI_PRODUCT_RECOVERY_MODEL,
-          normalized,
-          provider,
-          providerKey,
-          cfg.BRIGHTDATA_UNLOCKER_ZONE,
-          importPhotos,
-        ],
-      )
-    : undefined;
+  // A recovery checkpoint is account-owned and may contain metadata from
+  // a prior attempt whose full URL history is no longer available.
+  const key =
+    normalized && !checkpoint
+      ? importCacheKey(
+          provider === "brightdata" && etsyListingId(lookupUrl)
+            ? "metadata-etsy-v2"
+            : "metadata-v9",
+          [
+            recoveryEnabled(cfg),
+            cfg.AI_PRODUCT_RECOVERY_MODEL,
+            normalized,
+            provider,
+            providerKey,
+            cfg.BRIGHTDATA_UNLOCKER_ZONE,
+            importPhotos,
+          ],
+        )
+      : undefined;
   const metadata = await cachedImport(
     key,
     productMetadata,
     async () => {
       let result: ProductPreview = {};
-      let shareable = !!normalized;
+      let shareable = !!normalized && !checkpoint;
+      const checkSharing = (target: string) => {
+        shareable &&= !!productCacheUrl(target);
+      };
       let targetUrl = lookupUrl;
       try {
         if (checkpoint) {
@@ -603,7 +614,7 @@ export async function importProduct(
             productPageMaxBytes,
             (target) => {
               targetUrl = target;
-              shareable &&= !!productCacheUrl(target);
+              checkSharing(target);
             },
           );
           shareable &&= page.cacheable;
@@ -618,6 +629,8 @@ export async function importProduct(
               try {
                 const productPage = await safeFetch(
                   new URL(`${productPath}.js`, page.url).href,
+                  productPageMaxBytes,
+                  checkSharing,
                 );
                 const product = JSON.parse(productPage.buffer.toString("utf8"));
                 result = applyShopifyVariant(result, product, page.url, html);
@@ -701,9 +714,10 @@ export async function importProduct(
             evidenceHtml = html;
           },
           jobId,
+          checkSharing,
         );
       if (!result.title || (importPhotos && !result.remoteImage))
-        result = await recover(result, targetUrl);
+        result = await recover(result, targetUrl, shareable);
       if (!result.title)
         throw new Error(
           "This shop blocked the preview. You can still add the gift manually.",
@@ -737,7 +751,11 @@ export async function importProduct(
         throw new Error("Unsupported image");
       result.image = await saveImage(image.buffer, userId);
     } catch {
-      const recovered = await recover({ ...details, sourceTitle });
+      const recovered = await recover(
+        { ...details, sourceTitle },
+        url,
+        shareable,
+      );
       if (recovered.remoteImage) {
         try {
           const photo = await safeFetch(
@@ -759,7 +777,7 @@ export async function importProduct(
   if (cfg.AI_ENABLED === "true" && cfg.OPENAI_API_KEY) {
     try {
       const enrichmentKey = shareable
-        ? importCacheKey("enrichment-v2", [
+        ? importCacheKey("enrichment-v3", [
             normalized,
             sourceTitle,
             details.description,
@@ -805,6 +823,7 @@ export async function paidProductPreview(
   report?: (reason: string, diagnostic?: LookupDiagnostic) => Promise<void>,
   evidence?: (html: string) => void,
   jobId?: string,
+  onResolvedUrl?: (url: string) => void,
 ): Promise<ProductPreview> {
   const provider = selectedScrapingProvider(cfg);
   if ((result.title && (!importPhotos || result.remoteImage)) || !provider) {
@@ -842,6 +861,7 @@ export async function paidProductPreview(
     const body = await boundedBody(response);
     const resolved = response.headers.get("resolved-url") ?? url;
     await validateUrl(resolved);
+    onResolvedUrl?.(resolved);
     if (!request.amazon) evidence?.(body.toString("utf8"));
     const imported = request.amazon
       ? parseAmazonResponse(JSON.parse(body.toString("utf8")), url)

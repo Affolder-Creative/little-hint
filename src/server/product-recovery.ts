@@ -492,11 +492,15 @@ const recoveredSchema = z.object({
     .optional(),
 });
 export async function recoverProduct(
-  args: Parameters<typeof recoverUncached>[0] & { forceRefresh?: boolean },
+  args: Parameters<typeof recoverUncached>[0] & {
+    forceRefresh?: boolean;
+    shareable?: boolean;
+  },
 ): Promise<RecoveryProduct> {
   const cfg = await config();
   if (!recoveryEnabled(cfg) || !productCacheUrl(args.url)) return args.current;
-  const key = importCacheKey("ai-recovery-v1", [
+  if (args.shareable === false) return recoverUncached(args);
+  const key = importCacheKey("ai-recovery-v2", [
     productCacheUrl(args.url),
     args.current,
     args.html || "",
