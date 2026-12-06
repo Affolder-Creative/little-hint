@@ -2969,18 +2969,22 @@ function commandCore(
         JSON.stringify(c.mentions ?? []) === JSON.stringify(p.mentions)
       )
         return { ok: true };
+      const protection = discussionProtection(s, i, c.giverId);
       c.excludedUserIds = [
         ...new Set([
           ...(c.excludedUserIds ?? []),
-          ...(i.excludedUserIds ?? []),
+          ...protection.excludedUserIds,
         ]),
       ];
       c.protectedRecipientIds = [
         ...new Set([
           ...(c.protectedRecipientIds ?? []),
-          ...discussionProtection(s, i, c.giverId).protectedRecipientIds,
+          ...protection.protectedRecipientIds,
         ]),
       ];
+      c.authorOnly = (c.authorOnly ?? false) || protection.authorOnly;
+      c.excludeRecipients =
+        (c.excludeRecipients ?? true) || protection.excludeRecipients;
       c.body = p.body;
       c.mentions = p.mentions;
       c.editedAt = new Date().toISOString();
