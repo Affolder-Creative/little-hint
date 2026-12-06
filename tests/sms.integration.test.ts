@@ -8,6 +8,8 @@ import {
   vi,
 } from "vitest";
 import { createHmac } from "node:crypto";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
 const mail = vi.hoisted(() => vi.fn());
 vi.mock("../src/server/notifications", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../src/server/notifications")>()),
@@ -331,5 +333,52 @@ describe.skipIf(!url)("SMS HTTP and PostgreSQL integration", () => {
       fetchMock.mock.calls.filter(([u]) => String(u).endsWith("/text")),
     ).toHaveLength(1);
     expect((await storage.readState()).smsAttempts).toHaveLength(1);
+  });
+  it("rejects outstanding SMS login challenges after restore invalidation", async () => {
+    const sent = await post("/api/auth/sms/send-code", { phone }, false);
+    expect(sent.statusCode).toBe(200);
+    const { challenge } = sent.json();
+    const { stamp } = await import("../src/server/domain");
+    const checking = await storage.transact((s) => {
+      const pending = s.smsChallenges.find((ch) => ch.id === challenge)!;
+      expect(pending.state).toBe("pending");
+      const interrupted = {
+        ...pending,
+        ...stamp(),
+        attempts: 1,
+        state: "checking" as const,
+      };
+      s.smsChallenges.push(interrupted);
+      return interrupted.id;
+    });
+
+    // Follow the recovery procedure: close the app before running the CLI.
+    await app.close();
+    await promisify(execFile)(
+      process.execPath,
+      ["--import", "tsx", "src/server/cli.ts", "invalidate-sessions"],
+      { timeout: 15000 },
+    );
+    expect((await storage.readState()).smsChallenges).toEqual(
+      expect.arrayContaining(
+        [challenge, checking].map((id) =>
+          expect.objectContaining({ id, state: "cancelled" }),
+        ),
+      ),
+    );
+
+    app = await (await import("../src/server/app")).makeApp();
+    fetchMock.mockClear();
+    const rejected = await post(
+      "/api/auth/sms/sign-in",
+      { challenge, code: "123456" },
+      false,
+    );
+    expect(rejected.statusCode).toBe(400);
+    expect(rejected.headers["set-cookie"]).toBeUndefined();
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect((await storage.pool.query("SELECT id FROM session")).rows).toEqual(
+      [],
+    );
   });
 });
