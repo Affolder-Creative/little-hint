@@ -215,6 +215,7 @@ export function challengeRateLimited(
 ) {
   const history = s.smsChallenges.filter(
     (ch) =>
+      !!ch.userId &&
       ch.purpose !== "reauth" &&
       (ch.phone === phone || (userId && ch.userId === userId)),
   );

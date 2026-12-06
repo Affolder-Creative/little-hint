@@ -1,4 +1,10 @@
-import { randomInt, randomUUID, createHmac, createHash } from "node:crypto";
+import {
+  randomInt,
+  randomUUID,
+  createHmac,
+  createHash,
+  timingSafeEqual,
+} from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
 import { pool, readState, smsAndImportLockPool, transact } from "./db";
 import { config } from "./settings";
@@ -56,7 +62,8 @@ async function syncProviderLocked(c: SmsConfig) {
     } else if (marker.activeAccount !== account) {
       marker.activeAccount = account;
       for (const ch of s.smsChallenges)
-        if (ch.purpose !== "reauth") ch.state = "cancelled";
+        if (ch.purpose !== "reauth" && ch.state !== "queued")
+          ch.state = "cancelled";
     }
   });
 }
@@ -105,13 +112,14 @@ async function pace(c: SmsConfig) {
   if (last)
     await delay(Math.max(0, 1100 - (Date.now() - Date.parse(last.createdAt))));
 }
-async function submit(c: SmsConfig, attempt: SmsAttempt) {
+async function submit(c: SmsConfig, attempt: SmsAttempt, loginCode?: string) {
   try {
     const result = await providerSend(
       c,
       attempt.phone,
       attempt.reference,
       attempt.purpose,
+      loginCode,
     );
     await transact((s) => {
       const a = s.smsAttempts.find((a) => a.id === attempt.id)!;
@@ -229,10 +237,107 @@ const invalid = () =>
     400,
     "The code was not accepted or has expired. Request a new code, or use email or a passkey.",
   );
+// Every public request follows the same durable enqueue path. Enrollment,
+// consent, quota and provider calls are evaluated later by the worker.
+export async function requestSmsLogin(rawPhone: string) {
+  const id = randomUUID();
+  const phone = normalizePhone(rawPhone);
+  if (!phone) return id;
+  await transact((s) => {
+    const now = Date.now();
+    s.smsChallenges = s.smsChallenges.filter(
+      (ch) => ch.userId || now - Date.parse(ch.createdAt) < 86400000,
+    );
+    const recent = s.smsChallenges.filter(
+      (ch) => ch.phone === phone && now - Date.parse(ch.createdAt) < 86400000,
+    );
+    if (
+      recent.length >= 5 ||
+      recent.filter((ch) => now - Date.parse(ch.createdAt) < 3600000).length >=
+        3 ||
+      recent.some((ch) => now - Date.parse(ch.createdAt) < 60000)
+    )
+      return;
+    s.smsChallenges.push({
+      ...stamp(),
+      id,
+      userId: "",
+      phone,
+      purpose: "login",
+      account: "",
+      expiresAt: new Date(now + 300000).toISOString(),
+      attempts: 0,
+      state: "queued",
+    });
+  });
+  return id;
+}
+export async function processSmsLogin(id: string) {
+  const phone = await transact((s) => {
+    const ch = s.smsChallenges.find(
+      (ch) => ch.id === id && ch.state === "queued" && ch.purpose === "login",
+    );
+    if (!ch) return;
+    // Claim once before paid work; never replay an uncertain submission.
+    ch.state = "cancelled";
+    if (Date.parse(ch.expiresAt) <= Date.now()) return;
+    return ch.phone;
+  });
+  if (phone) await startSms(undefined, phone, "login", id);
+}
+async function verifyLocalSmsLogin(id: string, code: string) {
+  const started = performance.now();
+  try {
+    const c = await config();
+    const userId = await transact((s) => {
+      const ch = s.smsChallenges.find(
+        (ch) => ch.id === id && ch.purpose === "login",
+      );
+      const actual = Buffer.from(codeHash(id, code), "hex");
+      const expected = Buffer.from(
+        ch?.codeHash ?? codeHash(id, "unissued"),
+        "hex",
+      );
+      const matchesCode =
+        timingSafeEqual(actual, expected) && /^\d{6}$/.test(code);
+      if (
+        !ch ||
+        ch.state !== "pending" ||
+        ch.attempts >= 5 ||
+        Date.parse(ch.expiresAt) <= Date.now() ||
+        ch.account !== smsAccount(c) ||
+        !smsInfo(c).available
+      )
+        return;
+      ch.attempts++;
+      if (ch.attempts >= 5) ch.state = "cancelled";
+      if (!matchesCode || transportBlocked(s, ch.phone)) return;
+      const enrolled = s.preferences.filter(
+        (p) => p.phone === ch.phone && p.phoneVerified,
+      );
+      if (
+        enrolled.length !== 1 ||
+        enrolled[0].userId !== ch.userId ||
+        !enrolled[0].smsLogin ||
+        enrolled[0].smsOptOut
+      )
+        return;
+      ch.state = "used";
+      delete ch.codeHash;
+      return ch.userId;
+    });
+    return userId ?? invalid();
+  } finally {
+    // Cover ordinary local lookup differences; no anonymous verification path
+    // waits on a provider or on its global submission lock.
+    await delay(Math.max(0, 250 - (performance.now() - started)));
+  }
+}
 export async function startSms(
   a: Actor | undefined,
   rawPhone: string,
   purpose: "login" | "verification",
+  challengeId?: string,
 ) {
   const phone = normalizePhone(rawPhone);
   if (!phone) {
@@ -271,6 +376,10 @@ export async function startSms(
       fail(409, "This number is already linked to an account.");
     await quotaLocked(c);
     await pace(c);
+    const loginCode =
+      purpose === "login"
+        ? String(randomInt(1000000)).padStart(6, "0")
+        : undefined;
     const result = await transact((s) => {
       if (challengeRateLimited(s, phone, userId)) {
         if (purpose === "login") return;
@@ -306,6 +415,7 @@ export async function startSms(
         ch.state = "cancelled";
       const ch: SmsChallenge = {
         ...stamp(),
+        ...(challengeId ? { id: challengeId } : {}),
         userId,
         phone,
         purpose,
@@ -314,6 +424,8 @@ export async function startSms(
         attempts: 0,
         state: "pending",
       };
+      if (loginCode) ch.codeHash = codeHash(ch.id, loginCode);
+      s.smsChallenges = s.smsChallenges.filter((entry) => entry.id !== ch.id);
       s.smsChallenges.push(ch);
       if (purpose === "verification")
         consent(
@@ -327,7 +439,7 @@ export async function startSms(
       return { ch, a: attempt(s, c, userId, phone, purpose, ch.id) };
     });
     if (!result) return randomUUID();
-    const accepted = await submit(c, result.a);
+    const accepted = await submit(c, result.a, loginCode);
     if (!accepted) {
       await transact((s) => {
         const ch = s.smsChallenges.find((ch) => ch.id === result.ch.id)!;
@@ -348,6 +460,7 @@ export async function verifySms(
   purpose: "login" | "verification",
   a?: Actor,
 ) {
+  if (purpose === "login") return verifyLocalSmsLogin(id, code);
   if (!/^\d{6}$/.test(code)) return invalid();
   return withSmsLock(async () => {
     const c = await config();
@@ -392,18 +505,7 @@ export async function verifySms(
         transportBlocked(s, ch.phone)
       )
         return;
-      if (purpose === "login") {
-        const matches = s.preferences.filter(
-          (p) => p.phone === ch.phone && p.phoneVerified,
-        );
-        if (
-          matches.length !== 1 ||
-          matches[0].userId !== ch.userId ||
-          !matches[0].smsLogin ||
-          matches[0].smsOptOut
-        )
-          return;
-      } else {
+      {
         if (
           s.preferences.some(
             (p) =>

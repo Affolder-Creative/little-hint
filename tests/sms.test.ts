@@ -20,12 +20,17 @@ import {
 } from "../src/server/sms-policy";
 import { smsUsage } from "../src/server/sms-usage";
 import { effectiveConfig } from "../src/server/settings";
+vi.mock("node:crypto", async (original) => ({
+  ...(await original<typeof import("node:crypto")>()),
+  randomInt: () => 123456,
+}));
 const m = vi.hoisted(() => ({
   s: null as State | null,
   c: {} as Record<string, string>,
   fetch: vi.fn(),
   mail: vi.fn(),
   tail: Promise.resolve(),
+  transactionTail: Promise.resolve(),
 }));
 vi.mock("../src/server/notifications", () => ({
   sendEmail: (...a: unknown[]) => m.mail(...a),
@@ -38,10 +43,17 @@ vi.mock("../src/server/settings", async (importOriginal) => ({
 vi.mock("../src/server/db", () => ({
   readState: async () => structuredClone(m.s),
   transact: async (fn: (s: State) => unknown) => {
-    const next = structuredClone(m.s!);
-    const result = await fn(next);
-    m.s = next;
-    return result;
+    const transaction = m.transactionTail.then(async () => {
+      const next = structuredClone(m.s!);
+      const result = await fn(next);
+      m.s = next;
+      return result;
+    });
+    m.transactionTail = transaction.then(
+      () => {},
+      () => {},
+    );
+    return transaction;
   },
   pool: {
     query: async () => ({ rows: [{ email: "member@example.test" }] }),
@@ -70,6 +82,8 @@ vi.mock("../src/server/db", () => ({
 import {
   sendActivitySms,
   startSms,
+  requestSmsLogin,
+  processSmsLogin,
   verifySms,
   startSmsReauth,
   verifySmsReauth,
@@ -142,6 +156,7 @@ beforeEach(() => {
     PAID_DAILY_LIMIT: "50",
   };
   m.tail = Promise.resolve();
+  m.transactionTail = Promise.resolve();
   m.mail.mockReset().mockResolvedValue(undefined);
   m.fetch.mockReset().mockImplementation(async (url: string) =>
     response(
@@ -425,7 +440,7 @@ it("redeems sign-in codes once across concurrent checks, with purpose/account/pr
   expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
   expect(
     m.fetch.mock.calls.filter(([u]) => u.includes("/otp/verify")),
-  ).toHaveLength(1);
+  ).toHaveLength(0);
   vi.setSystemTime(new Date(Date.now() + 61000));
   const next = await startSms(undefined, phone, "login");
   m.c.TEXTBELT_API_KEY = "replacement-key";
@@ -734,4 +749,89 @@ it("suppresses disabled activity permanently and makes no provider calls", async
   m.c.SMS_ENABLED = "true";
   await sendActivitySms(m.s!.notices[0].id);
   expect(m.fetch).not.toHaveBeenCalled();
+});
+
+it("queues known and unknown phones without inspecting enrollment or calling a provider", async () => {
+  const known = await requestSmsLogin(phone);
+  const unknown = await requestSmsLogin("+12025550199");
+  expect(m.fetch).not.toHaveBeenCalled();
+  expect(
+    m.s!.smsChallenges.map(({ id, userId, state }) => ({ id, userId, state })),
+  ).toEqual([
+    { id: known, userId: "", state: "queued" },
+    { id: unknown, userId: "", state: "queued" },
+  ]);
+  await processSmsLogin(unknown);
+  expect(m.fetch).not.toHaveBeenCalled();
+  await processSmsLogin(known);
+  const challenge = m.s!.smsChallenges.find((ch) => ch.id === known)!;
+  expect(challenge.state).toBe("pending");
+  expect(challenge.codeHash).toMatch(/^[a-f0-9]{64}$/);
+  expect(JSON.stringify(challenge)).not.toContain("123456");
+  const count = m.fetch.mock.calls.length;
+  await processSmsLogin(known);
+  expect(m.fetch).toHaveBeenCalledTimes(count);
+});
+it("checks both real and unknown login challenges without any provider request", async () => {
+  const known = await startSms(undefined, phone, "login");
+  m.fetch.mockClear();
+  await expect(verifySms(known, "111111", "login")).rejects.toThrow();
+  await expect(
+    verifySms(crypto.randomUUID(), "111111", "login"),
+  ).rejects.toThrow();
+  expect(m.fetch).not.toHaveBeenCalled();
+});
+it("does not send expired queued requests or send twice after an uncertain submission", async () => {
+  const expired = await requestSmsLogin(phone);
+  vi.setSystemTime(new Date(Date.now() + 300001));
+  await processSmsLogin(expired);
+  expect(m.fetch).not.toHaveBeenCalled();
+  const next = await requestSmsLogin(phone);
+  m.fetch.mockImplementation(async (url: string) => {
+    if (url.includes("/quota/"))
+      return response({ success: true, quotaRemaining: 100 });
+    throw new Error("network unavailable");
+  });
+  await processSmsLogin(next);
+  await processSmsLogin(next);
+  expect(
+    m.fetch.mock.calls.filter(([url]) => String(url).endsWith("/text")),
+  ).toHaveLength(1);
+});
+it("rechecks login consent when queued delivery starts", async () => {
+  const id = await requestSmsLogin(phone);
+  m.s!.preferences[0].smsLogin = false;
+  await processSmsLogin(id);
+  expect(m.fetch).not.toHaveBeenCalled();
+  await expect(verifySms(id, "123456", "login")).rejects.toThrow();
+});
+
+it("sends locally generated login codes with each provider and redacts them from diagnostics", async () => {
+  m.fetch.mockResolvedValue(
+    response({ success: false, error: "Rejected 123456", quotaRemaining: 50 }),
+  );
+  const result = await providerSend(m.c, phone, "login-id", "login", "123456");
+  expect(m.fetch.mock.calls[0][0]).toBe("https://textbelt.com/text");
+  const text = JSON.parse(m.fetch.mock.calls[0][1].body).message;
+  expect(text).toContain("123456");
+  expect(text.length).toBeLessThanOrEqual(160);
+  expect(result.providerError).not.toContain("123456");
+  m.fetch.mockClear().mockResolvedValue(response({ sid: "provider-id" }));
+  await providerSend(
+    {
+      ...m.c,
+      SMS_PROVIDER: "twilio",
+      TWILIO_ACCOUNT_SID: "sid",
+      TWILIO_AUTH_TOKEN: "secret",
+      TWILIO_FROM: phone,
+    },
+    phone,
+    "login-id",
+    "login",
+    "123456",
+  );
+  expect(m.fetch.mock.calls[0][0]).toContain("/Messages.json");
+  expect((m.fetch.mock.calls[0][1].body as URLSearchParams).get("Body")).toBe(
+    text,
+  );
 });

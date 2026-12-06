@@ -6,7 +6,7 @@ import { priceConfig } from "./price-config";
 import { recordWorkerMetrics } from "./metrics";
 import { ImportPending } from "./brightdata";
 import { recordLookupFailure } from "./lookup-diagnostics";
-import { pollSmsStatus, alertLowSmsCredit } from "./sms";
+import { pollSmsStatus, alertLowSmsCredit, processSmsLogin } from "./sms";
 import {
   deliverWishlistBatch,
   pendingWishlistBatches,
@@ -42,6 +42,14 @@ await assertDatabaseCompatibility();
 const boss = new PgBoss(process.env.DATABASE_URL!);
 boss.on("error", () => console.error("Background queue error."));
 await boss.start();
+await boss.createQueue("sms-login", {
+  policy: "exclusive",
+  retryLimit: 0,
+  expireInSeconds: 120,
+});
+await boss.work<{ id: string }>("sms-login", { batchSize: 1 }, async (jobs) => {
+  for (const job of jobs) await processSmsLogin(job.data.id);
+});
 await boss.createQueue("gift-discovery", {
   policy: "exclusive",
   retryLimit: 0,
@@ -193,6 +201,9 @@ async function dispatch() {
     }
     await writeFile("/tmp/little-hint-worker-heartbeat", String(Date.now()));
     await transact((s) => {
+      s.smsChallenges = s.smsChallenges.filter(
+        (ch) => ch.userId || Date.now() - Date.parse(ch.createdAt) < 86400000,
+      );
       pruneDiscovery(s, discoveryConfigForState(s));
       archiveDueLists(s);
       reconcileGiftLifecycle(s);
@@ -213,6 +224,10 @@ async function dispatch() {
         recordWorkerMetrics(s);
     });
     const s = await readState();
+    for (const ch of s.smsChallenges.filter(
+      (ch) => ch.state === "queued" && ch.purpose === "login",
+    ))
+      await boss.send("sms-login", { id: ch.id }, { singletonKey: ch.id });
     if (priceConfig().enabled)
       for (const j of s.priceChecks.filter(
         (j) =>

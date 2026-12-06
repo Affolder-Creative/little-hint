@@ -140,10 +140,23 @@ describe.skipIf(!url)("SMS HTTP and PostgreSQL integration", () => {
   it("issues a real Better Auth session for an existing enabled phone and rejects replay", async () => {
     const sent = await post("/api/auth/sms/send-code", { phone }, false);
     expect(sent.statusCode).toBe(200);
+    expect(fetchMock).not.toHaveBeenCalled();
     const { challenge } = sent.json();
+    expect(
+      (await storage.readState()).smsChallenges.find(
+        (ch) => ch.id === challenge,
+      )?.state,
+    ).toBe("queued");
+    const { processSmsLogin } = await import("../src/server/sms");
+    await processSmsLogin(challenge);
+    const loginCode = JSON.parse(
+      fetchMock.mock.calls.findLast(([url]) =>
+        String(url).endsWith("/text"),
+      )![1].body,
+    ).message.match(/code is (\d{6})/)[1];
     const results = await Promise.all([
-      post("/api/auth/sms/sign-in", { challenge, code: "123456" }, false),
-      post("/api/auth/sms/sign-in", { challenge, code: "123456" }, false),
+      post("/api/auth/sms/sign-in", { challenge, code: loginCode }, false),
+      post("/api/auth/sms/sign-in", { challenge, code: loginCode }, false),
     ]);
     expect(results.map((r) => r.statusCode).sort()).toEqual([200, 400]);
     const cookies = results.find((r) => r.statusCode === 200)!.headers[
@@ -354,6 +367,13 @@ describe.skipIf(!url)("SMS HTTP and PostgreSQL integration", () => {
     const sent = await post("/api/auth/sms/send-code", { phone }, false);
     expect(sent.statusCode).toBe(200);
     const { challenge } = sent.json();
+    const { processSmsLogin } = await import("../src/server/sms");
+    await processSmsLogin(challenge);
+    const loginCode = JSON.parse(
+      fetchMock.mock.calls.findLast(([url]) =>
+        String(url).endsWith("/text"),
+      )![1].body,
+    ).message.match(/code is (\d{6})/)[1];
     const { stamp } = await import("../src/server/domain");
     const checking = await storage.transact((s) => {
       const pending = s.smsChallenges.find((ch) => ch.id === challenge)!;
@@ -387,7 +407,7 @@ describe.skipIf(!url)("SMS HTTP and PostgreSQL integration", () => {
     fetchMock.mockClear();
     const rejected = await post(
       "/api/auth/sms/sign-in",
-      { challenge, code: "123456" },
+      { challenge, code: loginCode },
       false,
     );
     expect(rejected.statusCode).toBe(400);

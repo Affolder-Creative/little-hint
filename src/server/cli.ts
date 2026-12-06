@@ -169,7 +169,7 @@ try {
       await tx.delete(session);
       await tx.delete(verification);
       for (const challenge of s.smsChallenges)
-        if (challenge.state === "pending" || challenge.state === "checking")
+        if (["queued", "pending", "checking"].includes(challenge.state))
           challenge.state = "cancelled";
       s.invitations.forEach((i) => {
         i.revoked = true;
