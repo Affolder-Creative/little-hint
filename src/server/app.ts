@@ -83,7 +83,7 @@ import { z, ZodError } from "zod";
 import { validationMessage } from "./validation-message";
 import { createReadStream, existsSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { makeAuth, appUrl } from "./auth";
+import { makeAuth, appUrl, authClientIpHeader } from "./auth";
 import { registerAccountClosure } from "./account-closure";
 import { readState, readImport, transact, pool } from "./db";
 import {
@@ -275,9 +275,12 @@ export async function makeApp(options: { browserTest?: boolean } = {}) {
         if (body?.name !== undefined)
           body.name = z.string().trim().min(1).max(80).parse(body.name);
       }
+      const headers = fromNodeHeaders(req.headers);
+      // Overwrite any incoming value with the address selected by Fastify.
+      headers.set(authClientIpHeader, req.ip);
       const request = new Request(new URL(req.url, appUrl), {
         method: req.method,
-        headers: fromNodeHeaders(req.headers),
+        headers,
         ...(req.body ? { body: JSON.stringify(req.body) } : {}),
       });
       const response = await auth.handler(request);

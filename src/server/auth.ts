@@ -9,6 +9,7 @@ import * as schema from "./schema";
 import { activateAccount, signupAllowed, normalizedEmail } from "./domain";
 import { sendEmail } from "./notifications";
 export const appUrl = process.env.APP_URL ?? "http://localhost:5173";
+export const authClientIpHeader = "x-little-hint-client-ip";
 export function makeAuth() {
   if (
     !process.env.BETTER_AUTH_SECRET ||
@@ -26,7 +27,10 @@ export function makeAuth() {
     emailAndPassword: { enabled: false },
     user: { changeEmail: { enabled: false } },
     session: { expiresIn: 60 * 60 * 24 * 30, updateAge: 60 * 60 * 24 },
-    advanced: { useSecureCookies: appUrl.startsWith("https:") },
+    advanced: {
+      useSecureCookies: appUrl.startsWith("https:"),
+      ipAddress: { ipAddressHeaders: [authClientIpHeader] },
+    },
     rateLimit: { enabled: true, window: 60, max: 30 },
     databaseHooks: {
       user: {
