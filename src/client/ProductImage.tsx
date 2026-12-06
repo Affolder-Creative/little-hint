@@ -4,6 +4,7 @@ import {
   cachedProductImage,
   forgetProductImage,
   loadProductImage,
+  onProductImageRevoked,
 } from "./image-store";
 
 export function ProductImage({
@@ -23,6 +24,7 @@ export function ProductImage({
   const [near, setNear] = useState(full);
   const key = `${world.me.id}|${url}|${full}|${world.imageDelivery?.cacheEnabled}`;
   const [failed, setFailed] = useState<string>();
+  const [revoked, setRevoked] = useState<string>();
   const webpUrl = `${full ? url : `${url}?size=card`}${full ? "?" : "&"}format=webp`;
   const cache = world.imageDelivery?.cacheEnabled === true;
   useEffect(() => {
@@ -52,8 +54,22 @@ export function ProductImage({
       image.src = src;
       await image.decode();
       if (live) setReady({ key, src });
-      else URL.revokeObjectURL(src);
     };
+    const dispose = () => {
+      live = false;
+      for (const src of urls) URL.revokeObjectURL(src);
+      urls.length = 0;
+    };
+    const clear = () => {
+      dispose();
+      setReady(undefined);
+      setFailed(undefined);
+    };
+    const unsubscribe = onProductImageRevoked(url, () => {
+      clear();
+      setRevoked(key);
+    });
+    window.addEventListener("product-images-cleared", clear);
     const thumbnail = cachedProductImage(`${url}?size=card`);
     const task = async () => {
       let showingThumbnail = false;
@@ -62,7 +78,10 @@ export function ProductImage({
           .then(() => {
             showingThumbnail = true;
           })
-          .catch(() => forgetProductImage(`${url}?size=card`));
+          .catch(() => {
+            if (live) return forgetProductImage(`${url}?size=card`);
+          });
+      if (!live) return;
       let downloaded: Blob | undefined;
       try {
         downloaded = await loadProductImage(full ? url : `${url}?size=card`);
@@ -78,36 +97,33 @@ export function ProductImage({
     void task().catch(() => {
       if (live) onError();
     });
-    const clear = () => {
-      live = false;
-      setReady(undefined);
-      setFailed(undefined);
-    };
-    window.addEventListener("product-images-cleared", clear);
     return () => {
-      live = false;
+      dispose();
+      unsubscribe();
       window.removeEventListener("product-images-cleared", clear);
-      for (const src of urls) URL.revokeObjectURL(src);
     };
   }, [key, near, cache, url, full]);
   return (
     <img
       ref={ref}
       src={
-        failed === key
-          ? webpUrl
-          : cache
-            ? ready?.key === key
-              ? ready.src
-              : undefined
-            : full
-              ? url
-              : `${url}?size=card`
+        revoked === key
+          ? undefined
+          : failed === key
+            ? webpUrl
+            : cache
+              ? ready?.key === key
+                ? ready.src
+                : undefined
+              : full
+                ? url
+                : `${url}?size=card`
       }
       alt={title}
       loading={full || near ? "eager" : "lazy"}
       fetchPriority={full ? "high" : "auto"}
       onError={() => {
+        if (revoked === key || !ref.current?.getAttribute("src")) return;
         if (failed !== key && ref.current?.getAttribute("src") !== webpUrl) {
           void forgetProductImage(full ? url : `${url}?size=card`);
           setFailed(key);

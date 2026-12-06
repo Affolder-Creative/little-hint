@@ -36,6 +36,31 @@ const pending = new Map<
   { promise: Promise<Blob>; controller: AbortController; speculative: boolean }
 >();
 let writes: Promise<unknown> = Promise.resolve();
+const mediaUrl = /^\/api\/v1\/media\/[^/?]+$/;
+const imageViewers = new Map<string, Set<() => void>>();
+
+export function onProductImageRevoked(url: string, revoke: () => void) {
+  if (!mediaUrl.test(url)) return () => {};
+  const viewers = imageViewers.get(url) ?? new Set();
+  imageViewers.set(url, viewers);
+  viewers.add(revoke);
+  return () => {
+    viewers.delete(revoke);
+    if (!viewers.size) imageViewers.delete(url);
+  };
+}
+
+function revokeProductImages(urls: Set<string>) {
+  for (const url of urls) allowed.delete(url);
+  for (const key of memory.keys())
+    if (urls.has(key.split("?")[0])) memory.delete(key);
+  for (const [key, task] of pending)
+    if (urls.has(key.split("?")[0])) {
+      task.controller.abort();
+      pending.delete(key);
+    }
+  for (const url of urls) imageViewers.get(url)?.forEach((revoke) => revoke());
+}
 
 function db() {
   return (database ??= new Promise((resolve, reject) => {
@@ -179,6 +204,7 @@ export function configureProductImages(world: World | null | undefined) {
       .flatMap(itemPhotos)
       .filter(Boolean),
   );
+  revokeProductImages(new Set([...allowed].filter((url) => !next.has(url))));
   allowed = next;
   if (!prefetchEnabled) cancelImagePrefetch();
   for (const url of memory.keys()) if (!permitted(url)) memory.delete(url);
@@ -373,7 +399,7 @@ export function grantProductImages(owner: string, value: unknown) {
     }
     const row = value as Record<string, unknown>;
     for (const photo of itemPhotos(row)) {
-      if (!/^\/api\/v1\/media\/[^/?]+$/.test(photo)) continue;
+      if (!mediaUrl.test(photo)) continue;
       allowed.delete(photo);
       allowed.add(photo);
     }
@@ -385,41 +411,56 @@ export function grantProductImages(owner: string, value: unknown) {
 async function validateProductImages(owner: string) {
   const epoch = generation;
   try {
-    const records = await entries();
+    const records = await entries().catch(() => []);
+    if (owner !== account || epoch !== generation || !enabled) return;
     const urls = [
       ...new Set([
+        ...imageViewers.keys(),
         ...allowed,
         ...records
           .filter((e) => e.account === owner)
           .map((e) => e.url.split("?")[0]),
       ]),
-    ].slice(0, 200);
-    if (!urls.length) return;
-    const response = await fetch(
-      `/api/v1/media/access?ids=${encodeURIComponent(urls.map((u) => u.split("/").pop()).join(","))}`,
-      { credentials: "same-origin" },
-    );
-    if (!response.ok || owner !== account || epoch !== generation) return;
-    const ids = (await response.json()) as string[];
-    if (owner !== account || epoch !== generation) return;
-    const permittedUrls = new Set(ids.map((id) => `/api/v1/media/${id}`));
-    for (const url of urls)
-      if (!permittedUrls.has(url)) {
-        allowed.delete(url);
-        for (const key of memory.keys())
-          if (key.split("?")[0] === url) memory.delete(key);
-      }
-    for (const [url, task] of pending)
-      if (!permitted(url)) {
-        task.controller.abort();
-        pending.delete(url);
-      }
-    await write(async () => {
-      for (const row of records)
-        if (row.account !== owner || !permittedUrls.has(row.url.split("?")[0]))
-          await removeEntry(row.key);
-    });
+    ];
+    const batches = [];
+    for (let i = 0; i < urls.length; i += 200)
+      batches.push(
+        validateBatch(urls.slice(i, i + 200), records, owner, epoch),
+      );
+    await Promise.all(batches);
   } catch {
     /* A failed refresh does not grant access to previously unseen images. */
   }
+}
+
+async function validateBatch(
+  urls: string[],
+  records: Usage[],
+  owner: string,
+  epoch: number,
+) {
+  const response = await fetch(
+    `/api/v1/media/access?ids=${encodeURIComponent(urls.map((u) => u.split("/").pop()).join(","))}`,
+    { credentials: "same-origin" },
+  );
+  if (!response.ok || owner !== account || epoch !== generation) return;
+  const ids = (await response.json()) as string[];
+  if (owner !== account || epoch !== generation) return;
+  const permittedUrls = new Set(ids.map((id) => `/api/v1/media/${id}`));
+  const denied = new Set(urls.filter((url) => !permittedUrls.has(url)));
+  revokeProductImages(denied);
+  await write(() =>
+    updateStores((images, usage) => {
+      const remove = (key: string) => {
+        images.delete(key);
+        usage.delete(key);
+      };
+      for (const row of records) if (row.account !== owner) remove(row.key);
+      // A rendition may have been persisted while the access request was pending.
+      for (const url of denied) {
+        remove(imageCacheKey(owner, url));
+        remove(imageCacheKey(owner, `${url}?size=card`));
+      }
+    }),
+  );
 }
