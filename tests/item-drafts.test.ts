@@ -12,6 +12,7 @@ import { accountCsv } from "../src/server/account-csv";
 import { itemPage } from "../src/server/collections";
 import { managementCommand, trash } from "../src/server/management";
 import { takeOverProfile } from "../src/server/profile-takeover";
+import { reconcileCoManagement } from "../src/server/co-management";
 import { priceEligible } from "../src/server/prices";
 import type { Item } from "../src/shared/model";
 const create = (f: ReturnType<typeof wishlistFixture>) =>
@@ -89,6 +90,32 @@ it("does not publish drafts in archived lists", () => {
   f.list.archived = true;
   expect(() => command(f.s, f.john, "items.publish", i)).toThrow();
   expect(f.s.items[0].publicationState).toBe("draft");
+});
+it("keeps another guardian's author-private draft private during a mixed-list takeover", () => {
+  const f = wishlistFixture();
+  const managed = {
+    ...stamp(),
+    name: "Child",
+    guardians: [f.john.id, f.sarah.id],
+  };
+  f.s.people.push(managed);
+  // One account recipient makes this draft private to its author, even though
+  // the author is a guardian of the other, managed recipient.
+  f.list.ownerIds = [
+    managed.id,
+    f.people.find((p) => p.userId === f.sarah.id)!.id,
+  ];
+  const created = create(f);
+  const draft = f.s.items.find((i) => i.id === created.id)!;
+  expect(itemVisible(f.s, f.sarah, draft)).toBe(false);
+  f.group.ownerId = f.sarah.id;
+  takeOverProfile(f.s, f.reader, managed, "account");
+  expect(draft.draftOwnerId).not.toBe(f.reader.id);
+  reconcileCoManagement(f.s);
+  expect(world(f.s, f.reader).items.some((i) => i.id === draft.id)).toBe(false);
+  expect(
+    f.s.recoveredDrafts.find((d) => d.sourceId === draft.id),
+  ).toMatchObject({ userId: f.john.id, title: draft.title });
 });
 it("retires an import draft when saved privately without notifying followers", () => {
   const f = wishlistFixture();

@@ -19,10 +19,14 @@ export function takeOverProfile(
     (i) =>
       i.publicationState === "draft" &&
       i.recipientIds.includes(old) &&
-      !s.people.some(
-        (p) =>
-          p.userId === (i.draftOwnerId ?? i.creatorId) &&
-          s.lists.some((l) => l.id === i.listId && l.ownerIds.includes(p.id)),
+      s.lists.some(
+        (l) =>
+          l.id === i.listId &&
+          l.ownerIds.includes(old) &&
+          // A list with any account recipient keeps drafts author-private.
+          l.ownerIds.every((id) =>
+            s.people.some((p) => p.id === id && !p.userId),
+          ),
       ),
   );
 
