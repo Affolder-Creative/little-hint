@@ -276,3 +276,52 @@ it("lets an audience admin maintain products without acquiring their private con
   f.group.memberIds = f.group.memberIds.filter((id) => id !== f.reader.id);
   expect(itemVisible(f.s, f.reader, f.products[0])).toBe(false);
 });
+
+it("preserves private archived products when an admin saves the visible products", () => {
+  const f = fixture();
+  f.s.people[1].admin = true;
+  const [privateProduct, visibleProduct] = f.products;
+  const staleProducts = giftView(f.s, f.reader, f.parent).products!;
+  command(f.s, f.john, "items.archive", {
+    id: privateProduct.id,
+    revision: privateProduct.revision,
+    archived: true,
+  });
+  command(f.s, f.john, "preferences.archive-privacy", {
+    hideArchivedItems: true,
+  });
+  const before = structuredClone(privateProduct);
+  expect(itemVisible(f.s, f.reader, f.parent)).toBe(true);
+  expect(itemVisible(f.s, f.reader, privateProduct)).toBe(false);
+  expect(() =>
+    command(f.s, f.reader, "items.update", {
+      id: f.parent.id,
+      revision: f.parent.revision,
+      products: staleProducts,
+    }),
+  ).toThrow("Product not found in this group.");
+  expect(privateProduct).toEqual(before);
+
+  const saved = command(f.s, f.reader, "items.update", {
+    id: f.parent.id,
+    revision: f.parent.revision,
+    products: [{ ...visibleProduct, title: "Updated spoons" }],
+  }) as GiftView;
+  expect(saved.products?.map((product) => product.title)).toEqual([
+    "Updated spoons",
+  ]);
+  expect(privateProduct).toEqual(before);
+
+  const owned = giftView(f.s, f.john, f.parent);
+  const updated = command(f.s, f.john, "items.update", {
+    ...owned,
+    products: owned.products!.map((product) =>
+      product.id === privateProduct.id
+        ? { ...product, title: "Updated forks" }
+        : product,
+    ),
+  }) as GiftView;
+  expect(updated.products).toContainEqual(
+    expect.objectContaining({ id: privateProduct.id, title: "Updated forks" }),
+  );
+});
