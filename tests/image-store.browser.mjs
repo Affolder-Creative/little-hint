@@ -174,9 +174,11 @@ for (const [name, engine] of Object.entries({ chromium, webkit })) {
       "paged shell alone grants no images",
     );
     await page.evaluate(() => {
-      store.grantProductImages("carol", {
-        rows: [{ image: "/api/v1/media/photo" }],
-      });
+      store.grantProductImages(
+        "carol",
+        { rows: [{ image: "/api/v1/media/photo" }] },
+        store.captureImageGrant(),
+      );
       return store.loadProductImage("/api/v1/media/photo");
     });
     await page.evaluate(() => store.flushImageWrites());
@@ -193,10 +195,19 @@ for (const [name, engine] of Object.entries({ chromium, webkit })) {
       "persisted bytes need a fresh response grant",
     );
     await page.evaluate(() => {
-      store.grantProductImages("carol", { image: "/api/v1/media/photo" });
+      store.grantProductImages(
+        "carol",
+        { image: "/api/v1/media/photo" },
+        store.captureImageGrant(),
+      );
       return store.loadProductImage("/api/v1/media/photo");
     });
     assert.equal(requests, beforeReload, "fresh grant reuses persisted bytes");
+    await page.evaluate(async () => {
+      await store.loadProductImage("/api/v1/media/photo?size=card");
+      await store.flushImageWrites();
+      window.olderGrant = store.captureImageGrant();
+    });
     access = false;
     await page.evaluate(() => store.configureProductImages(fixture));
     await page.waitForFunction(
@@ -211,6 +222,41 @@ for (const [name, engine] of Object.entries({ chromium, webkit })) {
       ),
       true,
       "access validation revokes old page grants",
+    );
+    await page.evaluate(async () => {
+      store.grantProductImages(
+        "carol",
+        { image: "/api/v1/media/photo" },
+        olderGrant,
+      );
+      await store.flushImageWrites();
+    });
+    assert.equal(
+      await page.evaluate(() =>
+        store.loadProductImage("/api/v1/media/photo?size=card").then(
+          () => false,
+          () => true,
+        ),
+      ),
+      true,
+      "a grant captured before denial cannot restore either rendition",
+    );
+    const beforeRestore = requests;
+    access = true;
+    await page.evaluate(async () => {
+      store.grantProductImages(
+        "carol",
+        { image: "/api/v1/media/photo" },
+        store.captureImageGrant(),
+      );
+      await store.loadProductImage("/api/v1/media/photo");
+      await store.loadProductImage("/api/v1/media/photo?size=card");
+      await store.flushImageWrites();
+    });
+    assert.equal(
+      requests,
+      beforeRestore + 2,
+      "a fresh grant restores access and downloads both purged variants",
     );
     console.log(
       `${name}: persistence, deduplication, revocation, account isolation, cross-tab cleanup, disabled policy passed`,

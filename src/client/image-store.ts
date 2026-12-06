@@ -28,6 +28,8 @@ let allowed = new Set<string>();
 let enabled = false;
 let prefetchEnabled = false;
 let generation = 0;
+let revocationVersion = 0;
+const revocations = new Map<string, { version: number; cleaned: boolean }>();
 let prefetchEpoch = 0;
 let database: Promise<IDBDatabase> | undefined;
 const memory = new Map<string, Blob>();
@@ -126,6 +128,7 @@ export async function clearProductImages(broadcast = true) {
   account = "";
   enabled = prefetchEnabled = false;
   allowed.clear();
+  revocations.clear();
   memory.clear();
   cancel();
   if (broadcast) {
@@ -248,22 +251,28 @@ export async function loadProductImage(
   if (prior) return prior.promise;
   const epoch = generation,
     owner = account;
+  const photo = url.split("?")[0];
+  const revocation = revocations.get(photo);
   const key = imageCacheKey(owner, url);
   const controller = new AbortController();
   const valid = () =>
     generation === epoch &&
     account === owner &&
+    revocations.get(photo) === revocation &&
     permitted(url) &&
     !controller.signal.aborted;
   const promise = (async () => {
     let blob: Blob | undefined;
     try {
-      const entry = await transaction<StoredEntry | undefined>(
-        "readonly",
-        (store) => store.get(key),
-      );
-      if (entry && Date.now() - entry.used < AGE)
-        blob = new Blob([entry.bytes], { type: entry.type });
+      // A fresh grant can arrive while deletion is still queued.
+      if (!revocation || revocation.cleaned) {
+        const entry = await transaction<StoredEntry | undefined>(
+          "readonly",
+          (store) => store.get(key),
+        );
+        if (entry && Date.now() - entry.used < AGE)
+          blob = new Blob([entry.bytes], { type: entry.type });
+      }
     } catch {
       /* Use the network when storage is unavailable. */
     }
@@ -300,6 +309,7 @@ export async function loadProductImage(
         used: Date.now(),
       };
       await updateStores((images, metadata) => {
+        if (!valid()) return;
         images.put({ ...usage, bytes, type: saved.type } satisfies StoredEntry);
         metadata.put(usage);
       });
@@ -362,9 +372,18 @@ export function flushImageWrites() {
   return writes;
 }
 
+/** Capture before requesting the collection, not when its response arrives. */
+export function captureImageGrant() {
+  return { generation, revocationVersion };
+}
+
 /** Grants are ephemeral and come only from a fresh authorized API response. */
-export function grantProductImages(owner: string, value: unknown) {
-  if (owner !== account || !enabled) return;
+export function grantProductImages(
+  owner: string,
+  value: unknown,
+  request: ReturnType<typeof captureImageGrant>,
+) {
+  if (owner !== account || !enabled || request.generation !== generation) return;
   const visit = (value: unknown, depth = 0) => {
     if (depth > 3 || !value || typeof value !== "object") return;
     if (Array.isArray(value)) {
@@ -374,6 +393,8 @@ export function grantProductImages(owner: string, value: unknown) {
     const row = value as Record<string, unknown>;
     for (const photo of itemPhotos(row)) {
       if (!/^\/api\/v1\/media\/[^/?]+$/.test(photo)) continue;
+      if ((revocations.get(photo)?.version ?? 0) > request.revocationVersion)
+        continue;
       allowed.delete(photo);
       allowed.add(photo);
     }
@@ -386,6 +407,7 @@ async function validateProductImages(owner: string) {
   const epoch = generation;
   try {
     const records = await entries();
+    if (owner !== account || epoch !== generation || !enabled) return;
     const urls = [
       ...new Set([
         ...allowed,
@@ -403,21 +425,40 @@ async function validateProductImages(owner: string) {
     const ids = (await response.json()) as string[];
     if (owner !== account || epoch !== generation) return;
     const permittedUrls = new Set(ids.map((id) => `/api/v1/media/${id}`));
-    for (const url of urls)
-      if (!permittedUrls.has(url)) {
-        allowed.delete(url);
-        for (const key of memory.keys())
-          if (key.split("?")[0] === url) memory.delete(key);
-      }
+    const denied = new Map<string, { version: number; cleaned: boolean }>();
+    const version = ++revocationVersion;
+    for (const url of urls) {
+      if (permittedUrls.has(url)) continue;
+      const revocation = { version, cleaned: false };
+      revocations.set(url, revocation);
+      denied.set(url, revocation);
+      allowed.delete(url);
+    }
+    for (const key of memory.keys())
+      if (denied.has(key.split("?")[0])) memory.delete(key);
     for (const [url, task] of pending)
       if (!permitted(url)) {
         task.controller.abort();
         pending.delete(url);
       }
+    const obsolete = new Set(
+      records
+        .filter(
+          (row) =>
+            row.account !== owner || !permittedUrls.has(row.url.split("?")[0]),
+        )
+        .map((row) => row.key),
+    );
     await write(async () => {
-      for (const row of records)
-        if (row.account !== owner || !permittedUrls.has(row.url.split("?")[0]))
+      // Earlier writes may have committed since the validation read its snapshot.
+      const current = denied.size ? await entries() : records;
+      for (const row of current)
+        if (
+          obsolete.has(row.key) ||
+          (row.account === owner && denied.has(row.url.split("?")[0]))
+        )
           await removeEntry(row.key);
+      for (const revocation of denied.values()) revocation.cleaned = true;
     });
   } catch {
     /* A failed refresh does not grant access to previously unseen images. */
