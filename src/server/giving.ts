@@ -5,7 +5,7 @@ import type {
   ReceivedGift,
   ReceivedGiftView,
 } from "../shared/model";
-import { controls, name } from "./domain-access";
+import { controls, name, personVisible } from "./domain-access";
 import {
   checkRevision,
   fail,
@@ -128,6 +128,15 @@ export function receivedGifts(s: State, a: Actor, raw: unknown = {}) {
     total: rows.length,
   };
 }
+function visibleRecipient(s: State, a: Actor, id: string) {
+  const person = s.people.find((p) => p.id === id);
+  return person && personVisible(s, a, person) ? person : undefined;
+}
+
+export function givingRecipientNames(s: State, a: Actor, ids: string[]) {
+  return ids.map((id) => visibleRecipient(s, a, id)?.name ?? "Recipient");
+}
+
 export function sharedGifts(s: State, a: Actor) {
   return (s.receivedGifts ?? [])
     .filter((g) => g.ownerId === a.id)
@@ -138,9 +147,7 @@ export function sharedGifts(s: State, a: Actor) {
       shared: g.shared,
       visible: receivedGiftVisible(s, g),
       automatic: g.automatic,
-      recipientNames: g.recipientIds.map(
-        (id) => s.people.find((p) => p.id === id)?.name ?? "Recipient",
-      ),
+      recipientNames: givingRecipientNames(s, a, g.recipientIds),
     }));
 }
 function context(
@@ -232,9 +239,7 @@ export function givingContext(s: State, a: Actor, raw: unknown) {
   ];
   const guardianIds = [
     ...new Set(
-      c.recipients.flatMap(
-        (id) => s.people.find((p) => p.id === id)?.guardians ?? [],
-      ),
+      c.recipients.flatMap((id) => visibleRecipient(s, a, id)?.guardians ?? []),
     ),
   ];
   return {
@@ -250,13 +255,14 @@ export function givingContext(s: State, a: Actor, raw: unknown) {
     shared: !!c.old?.shared,
     title:
       c.old?.title ?? ("titleSnapshot" in c.r ? c.r.titleSnapshot : c.r.title),
-    recipientNames: c.recipients.map(
-      (id) => s.people.find((p) => p.id === id)?.name ?? "Recipient",
-    ),
+    recipientNames: givingRecipientNames(s, a, c.recipients),
     giverNames: [...new Set(giverIds)].map(
       (id) => s.people.find((p) => p.id === id)?.name ?? name(s, id),
     ),
-    guardianNames: guardianIds.map((id) => name(s, id)),
+    guardianNames: guardianIds.flatMap((id) => {
+      const guardian = s.people.find((p) => p.userId === id && !p.mergedIntoId);
+      return guardian && personVisible(s, a, guardian) ? [guardian.name] : [];
+    }),
   };
 }
 export const givingActions = [

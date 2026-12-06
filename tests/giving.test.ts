@@ -8,6 +8,7 @@ import {
 } from "../src/server/giving";
 import { fixture, draw } from "./privacy-fixture";
 import { matchesArrival } from "../src/shared/arrival";
+import { buyingBatchReview } from "../src/server/buying-batch";
 import { accountExport } from "../src/server/account-export";
 import {
   lifecycleBaseline,
@@ -120,6 +121,91 @@ describe("given gift history", () => {
     expect(receivedGifts(f.s, f.recipient).total).toBe(0);
     expect(f.r.purchased).toBe(3);
   });
+  it("only names recipients and guardians the buyer can still see", () => {
+    const f = setup();
+    const person = f.s.people[0];
+    f.s.people.push({
+      ...stamp(),
+      userId: f.recipient.id,
+      name: f.recipient.name,
+      guardians: [],
+    });
+    delete person.userId;
+    person.name = "Managed recipient";
+    person.guardians = [f.recipient.id, f.other.id];
+    person.managedGroupIds = [f.group.id];
+    f.give();
+
+    const entry = { id: f.r.id, source: "reservation" as const };
+    const readContext = () => givingContext(f.s, f.buyer, entry);
+    expect(readContext()).toMatchObject({
+      recipientNames: [person.name],
+      guardianNames: [f.recipient.name, f.other.name],
+    });
+    expect(sharedGifts(f.s, f.buyer)[0].recipientNames).toEqual([person.name]);
+
+    // The buyer still sees the recipient through the list, but no longer sees
+    // one of the guardians.
+    f.group.memberIds = f.group.memberIds.filter((id) => id !== f.other.id);
+    f.s.lists.find((list) => list.id === f.lists[2].id)!.groupIds = [];
+    expect(readContext()).toMatchObject({
+      recipientNames: [person.name],
+      guardianNames: [f.recipient.name],
+    });
+
+    // The buyer loses access to the recipient, but can see their other guardian
+    // through a separate family group.
+    f.group.memberIds = f.group.memberIds.filter((id) => id !== f.buyer.id);
+    f.s.groups.push({
+      ...stamp(),
+      name: "Separate family",
+      ownerId: f.other.id,
+      memberIds: [f.other.id, f.buyer.id],
+    });
+    person.name = "Private updated recipient name";
+    reconcileGiftLifecycle(f.s);
+    expect(f.r.sourceState).toBe("unavailable");
+    expect(readContext()).toMatchObject({
+      title: f.r.titleSnapshot,
+      recipientNames: ["Recipient"],
+      guardianNames: [],
+    });
+    const review = buyingBatchReview(f.s, f.buyer, {
+      operation: "given",
+      entries: [{ ...entry, revision: f.r.revision, quantity: 1 }],
+    });
+    expect(review.rows[0]).toMatchObject({
+      recipients: ["Recipient"],
+      sharing: { recipientNames: ["Recipient"], guardianNames: [] },
+    });
+    expect(review.rows[0].blocker).toBeUndefined();
+    const shared = sharedGifts(f.s, f.buyer);
+    expect(shared).toEqual([
+      expect.objectContaining({
+        title: f.r.titleSnapshot,
+        recipientNames: ["Recipient"],
+      }),
+    ]);
+    expect(accountExport(f.s, f.buyer).sharedGiftHistory).toEqual(shared);
+    expect(receivedGifts(f.s, f.other).total).toBe(1);
+  });
+
+  it("redacts recipient names in a batch review before purchase", () => {
+    const f = setup();
+    command(f.s, f.buyer, "reservations.update", {
+      id: f.r.id,
+      revision: f.r.revision,
+      quantity: 3,
+      purchased: 0,
+    });
+    f.group.memberIds = f.group.memberIds.filter((id) => id !== f.buyer.id);
+    const review = buyingBatchReview(f.s, f.buyer, {
+      operation: "purchase",
+      entries: [{ id: f.r.id, revision: f.r.revision, source: "reservation" }],
+    });
+    expect(review.rows[0].recipients).toEqual(["Recipient"]);
+  });
+
   it("requires explicit off-list sharing and permits withdrawing and editing its snapshot", () => {
     const f = setup();
     f.item.listId = undefined;
