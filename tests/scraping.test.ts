@@ -1,6 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { emptyState, type State } from "../src/shared/model";
-const mocks = vi.hoisted(() => ({ direct: vi.fn(), state: {} as State }));
+const mocks = vi.hoisted(() => ({
+  direct: vi.fn(),
+  state: {} as State,
+  cacheQuery: vi.fn(),
+  cacheConnect: vi.fn(),
+}));
 vi.mock("undici", () => ({ Agent: class {}, fetch: mocks.direct }));
 vi.mock("../src/server/settings", () => ({
   config: vi.fn(),
@@ -9,6 +14,7 @@ vi.mock("../src/server/settings", () => ({
 }));
 vi.mock("../src/server/db", () => ({
   transact: vi.fn(async (run) => run(mocks.state)),
+  pool: { query: mocks.cacheQuery, connect: mocks.cacheConnect },
 }));
 vi.mock("node:dns/promises", () => ({
   lookup: vi.fn(async () => [{ address: "93.184.216.34", family: 4 }]),
@@ -38,7 +44,10 @@ beforeEach(() => {
   );
   vi.mocked(spend).mockResolvedValue(new Date().toISOString());
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+});
 
 describe("provider selection", () => {
   it("selects the first fully configured provider in priority order", () => {
@@ -249,6 +258,70 @@ describe("single paid preview attempt", () => {
 describe("full import fallback flow", () => {
   const productHtml =
     '<script type="application/ld+json">{"@type":"Product","name":"Coffee mug","description":"A ceramic mug","image":"/mug.png","offers":{"price":"25","priceCurrency":"USD"}}</script>';
+
+  it.each(["Shopify", "paid preview"])(
+    "keeps cache-excluded %s metadata and enrichment private to each import",
+    async (source) => {
+      vi.stubEnv("PRODUCT_IMPORT_CACHE_ENABLED", "true");
+      mocks.cacheQuery.mockResolvedValue({ rows: [] });
+      const url = "https://shop.test/products/mug";
+      const excluded = "https://shop.test/account/preview";
+      vi.mocked(config).mockResolvedValue({
+        ...keys,
+        AI_ENABLED: "true",
+        OPENAI_API_KEY: "test",
+      } as Awaited<ReturnType<typeof config>>);
+      mocks.direct.mockImplementation(async (target: string) => {
+        if (source === "paid preview") return new Response("", { status: 403 });
+        if (target === url)
+          return new Response('<script>Shopify.shop = "shop.test"</script>');
+        if (target === `${url}.js`) return Response.redirect(excluded);
+        if (target === excluded)
+          return Response.redirect("https://shop.test/preview");
+        return Response.json({
+          title: "Coffee mug",
+          variants: [{ id: 1, price: 2500 }],
+        });
+      });
+      const fetcher = vi.fn(async (target: URL | string) => {
+        if (String(target).startsWith("https://app.scrapingbee.com/"))
+          return new Response(productHtml, {
+            headers: { "resolved-url": excluded },
+          });
+        return Response.json({
+          output: [
+            {
+              content: [
+                {
+                  type: "output_text",
+                  text: JSON.stringify({
+                    title: "Enriched coffee mug",
+                    description: "",
+                    tags: ["Home", "Gift", "Kitchen"],
+                  }),
+                },
+              ],
+            },
+          ],
+        });
+      });
+      vi.stubGlobal("fetch", fetcher);
+      const results = await Promise.all([
+        importProduct(url, "first-owner"),
+        importProduct(url, "second-owner"),
+      ]);
+      expect(results.map((result) => result.title)).toEqual([
+        "Enriched coffee mug",
+        "Enriched coffee mug",
+      ]);
+      expect(
+        mocks.direct.mock.calls.filter(([target]) => target === url),
+      ).toHaveLength(2);
+      expect(spend).toHaveBeenCalledWith("openai");
+      expect(mocks.cacheQuery).toHaveBeenCalledTimes(2);
+      expect(mocks.cacheConnect).not.toHaveBeenCalled();
+    },
+  );
 
   it("lets Shopify supply a product name after shop-only HTML", async () => {
     const url = "https://shop.test/products/mug?variant=123";
