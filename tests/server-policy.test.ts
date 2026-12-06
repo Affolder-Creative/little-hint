@@ -423,9 +423,6 @@ it("limits contribution detail to payment history and authorized purchase progre
   const history = {
     id: reservation.id,
     titleSnapshot: item.title,
-    sourceState: "active",
-    sourceVersion: 1,
-    sourceReviewedBy: {},
   };
   reservation.privacyReview = true;
   expect((await detail()).json().reservation).toEqual(history);

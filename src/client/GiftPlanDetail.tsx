@@ -33,16 +33,8 @@ export function GiftPlanDetail() {
       if (contributionId)
         return api<{
           contribution: Contribution;
-          reservation: Pick<
-            Reservation,
-            | "id"
-            | "titleSnapshot"
-            | "sourceState"
-            | "sourceVersion"
-            | "sourceReviewedBy"
-            | "coverageConflict"
-          > &
-            Partial<Pick<Reservation, "purchased" | "purchasedAt">>;
+          reservation: Pick<Reservation, "id" | "titleSnapshot"> &
+            Partial<Reservation>;
           purchaser: boolean;
         }>(`buying/contribution/${contributionId}`);
       return {
@@ -64,14 +56,17 @@ export function GiftPlanDetail() {
     );
   if (!query.data) return <p role="status">Loading gift plan…</p>;
   const { reservation: r, contribution: c, purchaser } = query.data;
-  const state = r.sourceState ?? "active";
+  const state = r.sourceState;
   const reviewNeeded =
-    state !== "active" && r.sourceReviewedBy?.[world.me.id] !== r.sourceVersion;
-  const update = (status: string) =>
+    !!state &&
+    state !== "active" &&
+    r.sourceReviewedBy?.[world.me.id] !== r.sourceVersion;
+  const update = (status: string, acknowledgeHiddenSource = false) =>
     mutate("contributions/update", {
       id: c!.id,
       revision: c!.revision,
       status,
+      acknowledgeHiddenSource,
     });
   const dateDefault = new Date().toISOString().slice(0, 10);
   const moneyForm = (returnId?: string) =>
@@ -124,6 +119,7 @@ export function GiftPlanDetail() {
         </Field>
       </Form>,
     );
+  const { quantity, purchased } = r;
   return (
     <section
       className="detail-section gift-plan-detail"
@@ -131,8 +127,8 @@ export function GiftPlanDetail() {
     >
       <h2>{r.titleSnapshot}</h2>
       <CoverageWarning reservationId={r.id} conflict={r.coverageConflict} />
-      <p>{sourceLabels[state]}</p>
-      {state !== "active" && (
+      {state && <p>{sourceLabels[state]}</p>}
+      {state && state !== "active" && (
         <p>
           The original wish has changed. Your buying and payment records remain
           here. Check your plans before proceeding.
@@ -163,13 +159,13 @@ export function GiftPlanDetail() {
           Review change
         </Action>
       )}
-      {!c && (
+      {!c && quantity !== undefined && purchased !== undefined && (
         <>
           <p>
-            {r.purchased} of {r.quantity} purchased
+            {purchased} of {quantity} purchased
           </p>
           <div className="actions">
-            {r.quantity > r.purchased && (
+            {quantity > purchased && (
               <Action
                 secondary
                 onClick={async () =>
@@ -181,8 +177,8 @@ export function GiftPlanDetail() {
                         mutate("reservations/update", {
                           id: r.id,
                           revision: r.revision,
-                          quantity: r.purchased,
-                          purchased: r.purchased,
+                          quantity: purchased,
+                          purchased,
                         })
                       }
                     >
@@ -220,7 +216,25 @@ export function GiftPlanDetail() {
           <div className="actions">
             {!purchaser && c.status === "pledged" && (
               <>
-                <Action disabled={reviewNeeded} onClick={() => update("sent")}>
+                <Action
+                  disabled={reviewNeeded}
+                  onClick={async () => {
+                    if (state) {
+                      await update("sent");
+                      return;
+                    }
+                    open(
+                      "Review contribution",
+                      <Confirm
+                        label="Mark as sent"
+                        onConfirm={() => update("sent", true)}
+                      >
+                        Review your plans before recording payment. Current gift
+                        details are unavailable. This does not transfer money.
+                      </Confirm>,
+                    );
+                  }}
+                >
                   Mark as sent
                 </Action>
                 <Action secondary onClick={() => update("cancelled")}>

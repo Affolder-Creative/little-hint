@@ -10,7 +10,11 @@ import { groupProducts } from "./item-groups";
 import { visibilityScope } from "./visibility";
 import { listCanEdit } from "./co-management";
 import { itemPhotos } from "../shared/item-photos";
-import { sourceView } from "./gift-lifecycle";
+import {
+  canReadContributionPlan,
+  contributionReservationView,
+  sourceView,
+} from "./gift-lifecycle";
 import { canShop } from "./domain-access";
 import { z } from "zod";
 import type { Actor, State, Reservation, World } from "../shared/model";
@@ -410,8 +414,7 @@ export function registerCollections(
             (c) => c.reservationId === r.id && c.userId === a.id,
           )),
     );
-    if (!r || !s.items.some((i) => i.id === r.itemId && itemVisible(s, a, i)))
-      return null;
+    if (!r || !canReadContributionPlan(s, a, r)) return null;
     return giftView(s, a, getItem(s, a, r.itemId));
   });
   app.get("/api/v1/items", async (req: any) => {
@@ -497,32 +500,10 @@ export function registerCollections(
     const r = s.reservations.find((r) => r.id === c?.reservationId);
     if (!c || !r || (c.userId !== a.id && r.buyerId !== a.id))
       fail(404, "Contribution not found.");
-    const purchaser = r.buyerId === a.id;
-    const view = sourceView(s, r, a);
-    if (purchaser) return { contribution: c, reservation: view, purchaser };
-
-    const item = s.items.find((i) => i.id === r.itemId);
-    const showProgress =
-      item &&
-      itemVisible(s, a, item) &&
-      (!recipient(s, a, item) || mode(s, item) === "transparent") &&
-      r.quantity > 0 &&
-      !protectedReservation(r) &&
-      !reservationNeedsReview(s, r);
     return {
       contribution: c,
-      reservation: {
-        id: view.id,
-        titleSnapshot: view.titleSnapshot,
-        sourceState: view.sourceState,
-        sourceVersion: view.sourceVersion,
-        sourceReviewedBy: view.sourceReviewedBy,
-        coverageConflict: view.coverageConflict,
-        ...(showProgress
-          ? { purchased: r.purchased, purchasedAt: r.purchasedAt }
-          : {}),
-      },
-      purchaser,
+      reservation: contributionReservationView(s, a, r),
+      purchaser: r.buyerId === a.id,
     };
   });
   app.get("/api/v1/buying/reservations/:id", async (req: any) => {
