@@ -45,7 +45,12 @@ import {
 import { fail } from "./domain-common";
 import { standaloneBuying } from "./buying-purchases";
 import { matchesArrival } from "../shared/arrival";
-import { pool, hydrateCollectionItems, readCollectionState } from "./db";
+import {
+  pool,
+  readCollectionState,
+  withCollectionSnapshot,
+  type CollectionHydrator,
+} from "./db";
 import { spendingSummary } from "../shared/spending-guidance";
 export function collectionWorld(s: State, a: Actor): PagedWorld {
   return {
@@ -94,7 +99,7 @@ export async function itemPage(
   s: State,
   a: Actor,
   raw: unknown,
-  hydrate = hydrateCollectionItems,
+  hydrate?: CollectionHydrator,
 ): Promise<ItemPage> {
   const q = browseQuery.parse(raw);
   let items = s.items.filter(
@@ -235,10 +240,7 @@ export async function itemPage(
       ? orderedListGifts(filtered, q.sort, list.itemOrder)
       : ordered(filtered, q.sort, list?.itemOrder);
   const result = pageRows(sorted, q.page);
-  await hydrate(
-    s,
-    result.rows.map((i) => i.id),
-  );
+  await hydrate?.(result.rows.map((i) => i.id));
   return {
     ...result,
     rows: result.rows.map((i) => {
@@ -270,6 +272,7 @@ export async function buyingPage(
   s: State,
   a: Actor,
   raw: unknown,
+  hydrate?: CollectionHydrator,
 ): Promise<BuyingPage> {
   const q = z
     .object({
@@ -315,10 +318,7 @@ export async function buyingPage(
     ),
     q.page,
   );
-  await hydrateCollectionItems(
-    s,
-    result.rows.flatMap((r) => (r.itemId ? [r.itemId] : [])),
-  );
+  await hydrate?.(result.rows.flatMap((r) => (r.itemId ? [r.itemId] : [])));
   return {
     ...result,
     rows: result.rows.map((r) => ({
@@ -419,55 +419,56 @@ export function registerCollections(
   });
   app.get("/api/v1/items", async (req: any) => {
     const a = await actor(req);
-    return itemPage(await readCollectionState(), a, req.query);
+    return withCollectionSnapshot((s, hydrate) =>
+      itemPage(s, a, req.query, hydrate),
+    );
   });
   app.get("/api/v1/items/search", async (req: any) => {
-    const a = await actor(req),
-      s = await readCollectionState();
-    const { search } = z
-      .object({ search: z.string().max(500).default("") })
-      .parse(req.query);
-    const gifts = s.items.filter(
-      (i) =>
-        itemVisible(s, a, i) &&
-        canShop(s, a, i) &&
-        !archived(s, i) &&
-        `${i.title} ${s.items.find((parent) => parent.id === i.parentItemId)?.title ?? ""} ${i.recipientIds.map((id) => s.people.find((p) => p.id === id)?.name).join(" ")} ${s.lists.find((l) => l.id === i.listId)?.name ?? ""}`
-          .toLowerCase()
-          .includes(search.toLowerCase()),
-    );
-    const choices = gifts
-      .flatMap<{ id: string; reservation: Reservation | undefined }>((i) => {
-        const rs = s.reservations.filter(
-          (r) =>
-            r.buyerId === a.id &&
-            r.itemId === i.id &&
-            !r.former &&
-            r.purchased < r.quantity,
-        );
-        return rs.length
-          ? rs.map((r) => ({ id: i.id, reservation: r }))
-          : (giftView(s, a, i).available ?? 0) > 0
-            ? [{ id: i.id, reservation: undefined }]
-            : [];
-      })
-      .slice(0, 8);
-    await hydrateCollectionItems(
-      s,
-      choices.map((c) => c.id),
-    );
-    return choices.map((c) => ({
-      gift: giftView(s, a, getItem(s, a, c.id)),
-      reservation: c.reservation,
-    }));
+    const a = await actor(req);
+    return withCollectionSnapshot(async (s, hydrate) => {
+      const { search } = z
+        .object({ search: z.string().max(500).default("") })
+        .parse(req.query);
+      const gifts = s.items.filter(
+        (i) =>
+          itemVisible(s, a, i) &&
+          canShop(s, a, i) &&
+          !archived(s, i) &&
+          `${i.title} ${s.items.find((parent) => parent.id === i.parentItemId)?.title ?? ""} ${i.recipientIds.map((id) => s.people.find((p) => p.id === id)?.name).join(" ")} ${s.lists.find((l) => l.id === i.listId)?.name ?? ""}`
+            .toLowerCase()
+            .includes(search.toLowerCase()),
+      );
+      const choices = gifts
+        .flatMap<{ id: string; reservation: Reservation | undefined }>((i) => {
+          const rs = s.reservations.filter(
+            (r) =>
+              r.buyerId === a.id &&
+              r.itemId === i.id &&
+              !r.former &&
+              r.purchased < r.quantity,
+          );
+          return rs.length
+            ? rs.map((r) => ({ id: i.id, reservation: r }))
+            : (giftView(s, a, i).available ?? 0) > 0
+              ? [{ id: i.id, reservation: undefined }]
+              : [];
+        })
+        .slice(0, 8);
+      await hydrate(choices.map((c) => c.id));
+      return choices.map((c) => ({
+        gift: giftView(s, a, getItem(s, a, c.id)),
+        reservation: c.reservation,
+      }));
+    });
   });
   app.get("/api/v1/items/:id", async (req: any) => {
-    const a = await actor(req),
-      s = await readCollectionState();
-    const id = z.string().uuid().parse(req.params.id);
-    getItem(s, a, id);
-    await hydrateCollectionItems(s, [id], true);
-    return giftView(s, a, getItem(s, a, id));
+    const a = await actor(req);
+    return withCollectionSnapshot(async (s, hydrate) => {
+      const id = z.string().uuid().parse(req.params.id);
+      getItem(s, a, id);
+      await hydrate([id], true);
+      return giftView(s, a, getItem(s, a, id));
+    });
   });
   app.get("/api/v1/lists/:id/item-order", async (req: any) => {
     const a = await actor(req),
@@ -491,7 +492,9 @@ export function registerCollections(
   });
   app.get("/api/v1/buying/active", async (req: any) => {
     const a = await actor(req);
-    return buyingPage(await readCollectionState(), a, req.query);
+    return withCollectionSnapshot((s, hydrate) =>
+      buyingPage(s, a, req.query, hydrate),
+    );
   });
   app.get("/api/v1/buying/contribution/:id", async (req: any) => {
     const a = await actor(req),
@@ -507,19 +510,20 @@ export function registerCollections(
     };
   });
   app.get("/api/v1/buying/reservations/:id", async (req: any) => {
-    const a = await actor(req),
-      s = await readCollectionState();
-    const r = s.reservations.find(
-      (r) => r.id === req.params.id && r.buyerId === a.id,
-    );
-    if (!r) fail(404, "Reservation not found.");
-    await hydrateCollectionItems(s, [r.itemId]);
-    return {
-      ...sourceView(s, r, a),
-      item: s.items.some((i) => i.id === r.itemId && itemVisible(s, a, i))
-        ? giftView(s, a, getItem(s, a, r.itemId))
-        : undefined,
-    };
+    const a = await actor(req);
+    return withCollectionSnapshot(async (s, hydrate) => {
+      const r = s.reservations.find(
+        (r) => r.id === req.params.id && r.buyerId === a.id,
+      );
+      if (!r) fail(404, "Reservation not found.");
+      await hydrate([r.itemId]);
+      return {
+        ...sourceView(s, r, a),
+        item: s.items.some((i) => i.id === r.itemId && itemVisible(s, a, i))
+          ? giftView(s, a, getItem(s, a, r.itemId))
+          : undefined,
+      };
+    });
   });
   app.get("/api/v1/buying/guidance", async (req: any) => {
     const a = await actor(req),
