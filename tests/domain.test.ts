@@ -229,6 +229,86 @@ describe("buying coordination", () => {
     expect(r.quantity).toBe(1);
     expect(r.former).toBe(true);
   });
+  it.each(["item", "product group", "list"] as const)(
+    "revokes commitments after sharing access ends with the %s in Trash",
+    (source) => {
+      const f = fixture();
+      const [owner, buyer, donor, shopper] = f.actors;
+      let item = f.item;
+      let row = source === "list" ? f.list : item;
+      const kind = source === "list" ? "lists" : "items";
+      if (source === "product group") {
+        const parent = command(f.s, owner, "items.create", {
+          kind: "group",
+          title: "Kitchen",
+          listId: f.list.id,
+          products: [{ title: "Kettle", quantity: 2 }],
+        }) as Item;
+        row = f.s.items.find((i) => i.id === parent.id)!;
+        item = f.s.items.find((i) => i.parentItemId === parent.id)!;
+      }
+      const plan = reserve({ ...f, item }, 1, 2);
+      command(f.s, buyer, "reservations.update", {
+        ...plan,
+        purchased: 1,
+        poolTargetCents: 2000,
+      });
+      const contribute = (a: Actor) =>
+        command(f.s, a, "contributions.create", {
+          reservationId: plan.id,
+          amountCents: 500,
+        }) as { id: string; revision: number };
+      const pledge = contribute(donor);
+      const payment = contribute(shopper);
+      command(f.s, shopper, "contributions.update", {
+        ...payment,
+        status: "sent",
+      });
+      const leave = (a: Actor) =>
+        command(f.s, a, "groups.remove", { groupId: f.group.id, userId: a.id });
+      const changeSource = (action: string) =>
+        command(f.s, owner, `${kind}.${action}`, {
+          id: row.id,
+          revision: row.revision,
+        });
+
+      changeSource("trash");
+      expect(itemVisible(f.s, shopper, item)).toBe(false);
+      expect(plan.quantity).toBe(2);
+      expect(f.s.contributions[0].status).toBe("pledged");
+      leave(donor);
+      expect(f.s.contributions[0].id).toBe(pledge.id);
+      expect(f.s.contributions[0].status).toBe("cancelled");
+      expect(plan.quantity).toBe(2);
+      leave(buyer);
+      expect(plan).toMatchObject({ quantity: 1, purchased: 1, former: true });
+      expect(f.s.contributions[1].status).toBe("sent");
+
+      changeSource("restore");
+      expect(itemVisible(f.s, shopper, item)).toBe(true);
+      expect(reserve({ ...f, item }, 3).quantity).toBe(1);
+    },
+  );
+
+  it("reconciles stale reservations when restoring their list", () => {
+    const f = fixture();
+    const plan = reserve(f, 1, 2);
+    const changeList = (action: string) =>
+      command(f.s, f.actors[0], `lists.${action}`, {
+        id: f.list.id,
+        revision: f.list.revision,
+      });
+    changeList("trash");
+    // Represent saved data from before cleanup handled sources in Trash.
+    f.group.memberIds = f.group.memberIds.filter((id) => id !== plan.buyerId);
+    changeList("restore");
+    expect(plan).toMatchObject({
+      quantity: 0,
+      former: true,
+      cancellation: { reason: "access" },
+    });
+    expect(reserve(f, 2, 2).quantity).toBe(2);
+  });
   it("prevents duplicate requests and does not replay stale private payloads", () => {
     const f = fixture(),
       body = { itemId: f.item.id, quantity: 1 };

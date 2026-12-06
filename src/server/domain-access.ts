@@ -98,10 +98,11 @@ export const checkGroups = (s: State, a: Actor, gs: string[]) => {
 };
 export const recipient = (s: State, a: Actor, i: Item) =>
   i.recipientIds.some((p) => controls(s, a, p));
+const listAudienceIncludes = (s: State, a: Actor, l: List) =>
+  listCanManagePolicy(s, a, l) ||
+  l.groupIds.some((g) => groupAccess(s, a, g));
 export const listVisible = (s: State, a: Actor, l: List) =>
-  !l.deletedAt &&
-  (listCanManagePolicy(s, a, l) ||
-    l.groupIds.some((g) => groupAccess(s, a, g)));
+  !l.deletedAt && listAudienceIncludes(s, a, l);
 /** Draft access also applies to Trash and exports, independently of deletion. */
 export function draftAccess(s: State, a: Actor, i: Item): boolean {
   if (i.publicationState !== "draft") return true;
@@ -140,18 +141,27 @@ export function archivePrivacyRequired(s: State, i: Item): boolean {
     (p) => owners.includes(p.userId) && p.hideArchivedItems === true,
   );
 }
-/** Sharing revocation cancels commitments; archive privacy only hides the source. */
 export function itemSharedWith(s: State, a: Actor, i: Item): boolean {
+  return itemAccess(s, a, i, false);
+}
+
+function itemAccess(
+  s: State,
+  a: Actor,
+  i: Item,
+  ignoreTrash: boolean,
+): boolean {
+  if (!ignoreTrash && itemTrashed(s, i)) return false;
   if (i.parentItemId) {
     const parent = s.items.find(
       (p) => p.id === i.parentItemId && p.kind === "group" && !p.parentItemId,
     );
-    if (!parent || !itemSharedWith(s, a, parent)) return false;
+    if (!parent || !itemAccess(s, a, parent, ignoreTrash)) return false;
   }
-  if (itemTrashed(s, i) || !draftAccess(s, a, i)) return false;
+  if (!draftAccess(s, a, i)) return false;
   if (i.listId) {
     const l = s.lists.find((l) => l.id === i.listId);
-    return !!l && listVisible(s, a, l);
+    return !!l && listAudienceIncludes(s, a, l);
   }
   if (i.creatorId === a.id) return true;
   if (i.visibility === "private" || i.excludedUserIds?.includes(a.id))
@@ -208,15 +218,19 @@ export const name = (s: State, userId: string) =>
   s.people.find((p) => p.userId === userId)?.name ?? "Former member";
 export const mode = (s: State, i: Item) =>
   s.lists.find((l) => l.id === i.listId)?.mode ?? "surprise";
-export function reconcileAccess(s: State) {
+export function reconcileAccess(
+  s: State,
+  includesItem: (item: Item) => boolean = () => true,
+) {
+  // Trash hides the source without changing the sharing audience.
   for (const c of s.contributions) {
     const r = s.reservations.find((r) => r.id === c.reservationId);
     const i = s.items.find((i) => i.id === r?.itemId);
     if (
       c.status === "pledged" &&
       i &&
-      !itemTrashed(s, i) &&
-      !itemSharedWith(s, { id: c.userId, email: "", name: "" }, i)
+      includesItem(i) &&
+      !itemAccess(s, { id: c.userId, email: "", name: "" }, i, true)
     ) {
       c.status = "cancelled";
       touch(c);
@@ -228,8 +242,8 @@ export function reconcileAccess(s: State) {
       r.quantity &&
       !r.former &&
       i &&
-      !itemTrashed(s, i) &&
-      !itemSharedWith(s, { id: r.buyerId, email: "", name: "" }, i)
+      includesItem(i) &&
+      !itemAccess(s, { id: r.buyerId, email: "", name: "" }, i, true)
     ) {
       r.quantity = r.purchased;
       if (!r.quantity)
