@@ -1778,7 +1778,7 @@ function commandCore(
           userIds: z.array(z.string().min(1)).max(100),
         })
         .parse(b);
-      const group = managedGroup(s, a, p.groupId);
+      const group = ownedGroup(s, a, p.groupId);
       checkRevision(group, p.revision);
       if (
         new Set(p.userIds).size !== p.userIds.length ||
