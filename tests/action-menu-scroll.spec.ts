@@ -11,7 +11,6 @@ for (const width of [393, 1440]) {
       const f = fixture();
       const actor = f.actors[2];
       f.state.people[2].admin = true;
-      f.state.people[0].guardians.push(actor.id);
       f.state.reservations.push({
         ...stamp(),
         itemId: f.item.id,
