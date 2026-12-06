@@ -1420,7 +1420,9 @@ function GiftEditor({
           importDraftRevision: savedDraft.current?.draft?.revision,
           ...data,
           ...shoppingFields,
-          ...(savedProducts ? { products: savedProducts } : {}),
+          ...(savedProducts && (savedProducts.length || gift?.kind !== "group")
+            ? { products: savedProducts }
+            : {}),
           ...(products
             ? { url: "", price: "", priceCents: null, quantity: 1 }
             : {}),
