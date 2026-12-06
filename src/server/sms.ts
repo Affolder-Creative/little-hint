@@ -444,6 +444,7 @@ export async function startSms(
         phone,
         purpose,
         account: smsAccount(c),
+        issuedAt: new Date().toISOString(),
         expiresAt: new Date(Date.now() + 300000).toISOString(),
         attempts: 0,
         state: "pending",

@@ -706,6 +706,7 @@ export interface SmsChallenge extends Base {
   attempts: number;
   state: "queued" | "pending" | "checking" | "used" | "cancelled";
   codeHash?: string;
+  issuedAt?: string;
 }
 export interface SmsConsent extends Base {
   sequence: number;

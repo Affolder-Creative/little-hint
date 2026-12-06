@@ -98,7 +98,8 @@ original enqueue time, including requests later linked to an enrolled account.
 Completed records do not consume queue slots. Responses remain generic and do
 not check enrollment. The worker and new requests remove anonymous history after
 24 hours; the arrival limit bounds that history to 14,400 records. Per-phone and
-per-IP limits still apply. A sustained flood can exhaust the short admission
+per-IP limits still apply. Code delivery limits use issuance time, independently
+of queue admission time, so queue delays cannot shorten the 60-second resend gap. A sustained flood can exhaust the short admission
 window; email and passkeys remain available. Requests that expire while waiting
 for the SMS lock or quota check cannot create a new code or paid send attempt.
 

@@ -772,6 +772,28 @@ it("queues known and unknown phones without inspecting enrollment or calling a p
   await processSmsLogin(known);
   expect(m.fetch).toHaveBeenCalledTimes(count);
 });
+it("spaces delivered codes from issuance while retaining anonymous enqueue history", async () => {
+  const queuedAt = Date.now();
+  const first = await requestSmsLogin(phone);
+  vi.setSystemTime(new Date(queuedAt + 50000));
+  await processSmsLogin(first);
+  expect(m.s!.smsChallenges.find((ch) => ch.id === first)).toMatchObject({
+    createdAt: new Date(queuedAt).toISOString(),
+    issuedAt: new Date(queuedAt + 50000).toISOString(),
+    state: "pending",
+  });
+  vi.setSystemTime(new Date(queuedAt + 61000));
+  const second = await requestSmsLogin(phone);
+  expect(m.s!.smsChallenges.find((ch) => ch.id === second)?.state).toBe("queued");
+  await processSmsLogin(second);
+  expect(m.s!.smsChallenges.find((ch) => ch.id === first)?.state).toBe("pending");
+  expect(m.s!.smsAttempts).toHaveLength(1);
+  vi.setSystemTime(new Date(queuedAt + 122000));
+  const third = await requestSmsLogin(phone);
+  await processSmsLogin(third);
+  expect(m.s!.smsChallenges.find((ch) => ch.id === third)?.state).toBe("pending");
+  expect(m.s!.smsAttempts).toHaveLength(2);
+});
 it("checks both real and unknown login challenges without any provider request", async () => {
   const known = await startSms(undefined, phone, "login");
   m.fetch.mockClear();
