@@ -33,7 +33,16 @@ export function GiftPlanDetail() {
       if (contributionId)
         return api<{
           contribution: Contribution;
-          reservation: Reservation;
+          reservation: Pick<
+            Reservation,
+            | "id"
+            | "titleSnapshot"
+            | "sourceState"
+            | "sourceVersion"
+            | "sourceReviewedBy"
+            | "coverageConflict"
+          > &
+            Partial<Pick<Reservation, "purchased" | "purchasedAt">>;
           purchaser: boolean;
         }>(`buying/contribution/${contributionId}`);
       return {

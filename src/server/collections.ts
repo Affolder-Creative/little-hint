@@ -1,4 +1,4 @@
-import { protectedReservation } from "./privacy-review";
+import { protectedReservation, reservationNeedsReview } from "./privacy-review";
 import {
   ideaAssignedToList,
   orderedListGifts,
@@ -497,10 +497,32 @@ export function registerCollections(
     const r = s.reservations.find((r) => r.id === c?.reservationId);
     if (!c || !r || (c.userId !== a.id && r.buyerId !== a.id))
       fail(404, "Contribution not found.");
+    const purchaser = r.buyerId === a.id;
+    const view = sourceView(s, r, a);
+    if (purchaser) return { contribution: c, reservation: view, purchaser };
+
+    const item = s.items.find((i) => i.id === r.itemId);
+    const showProgress =
+      item &&
+      itemVisible(s, a, item) &&
+      (!recipient(s, a, item) || mode(s, item) === "transparent") &&
+      r.quantity > 0 &&
+      !protectedReservation(r) &&
+      !reservationNeedsReview(s, r);
     return {
       contribution: c,
-      reservation: sourceView(s, r, a),
-      purchaser: r.buyerId === a.id,
+      reservation: {
+        id: view.id,
+        titleSnapshot: view.titleSnapshot,
+        sourceState: view.sourceState,
+        sourceVersion: view.sourceVersion,
+        sourceReviewedBy: view.sourceReviewedBy,
+        coverageConflict: view.coverageConflict,
+        ...(showProgress
+          ? { purchased: r.purchased, purchasedAt: r.purchasedAt }
+          : {}),
+      },
+      purchaser,
     };
   });
   app.get("/api/v1/buying/reservations/:id", async (req: any) => {
