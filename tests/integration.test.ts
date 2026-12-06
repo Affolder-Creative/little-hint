@@ -799,7 +799,10 @@ describe.skipIf(!url)("PostgreSQL transaction integrity", () => {
     const other = new Pool({ connectionString: url });
     try {
       const settings = await import("../src/server/settings");
-      await settings.saveSetting("AUTO_IMPORT_PRODUCT_PHOTOS", "false");
+      await storage.transact((s) => {
+        s.people.find((p) => p.userId === a.id)!.admin = true;
+      });
+      await settings.saveSetting(a, "AUTO_IMPORT_PRODUCT_PHOTOS", "false");
       expect((await settings.productPhotoSetting()).value).toBe("false");
       await other.query(
         "UPDATE app_record SET data = jsonb_set(data, '{encrypted}', to_jsonb($1::text)) WHERE kind='settings' AND data->>'key'='AUTO_IMPORT_PRODUCT_PHOTOS'",
@@ -816,6 +819,9 @@ describe.skipIf(!url)("PostgreSQL transaction integrity", () => {
       ).toBe(false);
     } finally {
       await other.end();
+      await storage.transact((s) => {
+        delete s.people.find((p) => p.userId === a.id)!.admin;
+      });
       if (oldKey === undefined) delete process.env.SETTINGS_ENCRYPTION_KEY;
       else process.env.SETTINGS_ENCRYPTION_KEY = oldKey;
     }

@@ -307,10 +307,11 @@ function applySetting(s: State, k: string, value: string) {
     existing.revision++;
   } else s.settings.push({ ...stamp(), key: k, encrypted: encrypt(value) });
 }
-export async function saveSetting(k: string, value: string) {
-  await saveSettings([{ key: k, value }]);
+export async function saveSetting(actor: Actor, k: string, value: string) {
+  await saveSettings(actor, [{ key: k, value }]);
 }
 export async function saveSettings(
+  actor: Actor,
   updates: Array<{ key: string; value: string }>,
 ) {
   if (!updates.length || updates.length > applicationSettingKeys.length)
@@ -320,6 +321,7 @@ export async function saveSettings(
   for (const update of updates) validateSetting(update.key, update.value);
   const { transact } = await import("./db");
   await transact((s) => {
+    if (!isAdmin(s, actor)) fail(403, "Administrator access required.");
     for (const update of updates) validateSetting(update.key, update.value);
     for (const update of updates) applySetting(s, update.key, update.value);
   });

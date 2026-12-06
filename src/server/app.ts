@@ -877,7 +877,7 @@ export async function makeApp(options: { browserTest?: boolean } = {}) {
         }),
       ])
       .parse(req.body);
-    await saveSettings("updates" in b ? b.updates : [b]);
+    await saveSettings(a, "updates" in b ? b.updates : [b]);
     return { ok: true };
   });
   app.get("/api/v1/admin/services", async (req) => {

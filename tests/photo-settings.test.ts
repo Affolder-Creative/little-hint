@@ -21,15 +21,27 @@ import {
   automaticallyImportProductPhotos,
   config,
   productPhotoSetting,
-  saveSetting,
-  saveSettings,
+  saveSetting as saveSettingForActor,
+  saveSettings as saveSettingsForActor,
   settingsSummary,
   imageDeliveryForState,
 } from "../src/server/settings";
 import { validateDeployment } from "../src/server/deployment";
 const key = "AUTO_IMPORT_PRODUCT_PHOTOS";
+const admin = { id: "photo-admin", name: "Admin", email: "admin@example.test" };
+const saveSetting = saveSettingForActor.bind(null, admin);
+const saveSettings = saveSettingsForActor.bind(null, admin);
 beforeEach(() => {
   storage.state = emptyState();
+  storage.state.people.push({
+    id: "photo-admin-profile",
+    revision: 1,
+    createdAt: "",
+    userId: admin.id,
+    name: admin.name,
+    guardians: [],
+    admin: true,
+  });
   vi.clearAllMocks();
   vi.stubEnv("SETTINGS_ENCRYPTION_KEY", Buffer.alloc(32, 7).toString("base64"));
   vi.stubEnv(key, "");
