@@ -222,7 +222,7 @@ export function App() {
   if (query.error)
     startupConnectionFailure.current = isConnectionError(query.error);
   if (query.data !== undefined) startupConnectionFailure.current = false;
-  useProductImages(query.data, location.key, () => {
+  useProductImages(query.data, query.dataUpdatedAt, location.key, () => {
     void query.refetch();
   });
   useEffect(() => {

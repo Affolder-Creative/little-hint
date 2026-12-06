@@ -29,6 +29,8 @@ let enabled = false;
 let prefetchEnabled = false;
 let generation = 0;
 let revocationVersion = 0;
+let accessVersion = 0;
+const accessRequests = new Map<string, number>();
 const revocations = new Map<string, { version: number; cleaned: boolean }>();
 let prefetchEpoch = 0;
 let database: Promise<IDBDatabase> | undefined;
@@ -38,6 +40,58 @@ const pending = new Map<
   { promise: Promise<Blob>; controller: AbortController; speculative: boolean }
 >();
 let writes: Promise<unknown> = Promise.resolve();
+const mediaUrl = /^\/api\/v1\/media\/[^/?]+$/;
+const imageViewers = new Map<
+  string,
+  Set<{ revoke: () => void; restore: () => void }>
+>();
+
+export function onProductImageRevoked(
+  url: string,
+  revoke: () => void,
+  restore: () => void,
+) {
+  if (!mediaUrl.test(url)) return () => {};
+  const viewers = imageViewers.get(url) ?? new Set();
+  imageViewers.set(url, viewers);
+  const viewer = { revoke, restore };
+  viewers.add(viewer);
+  if (revocations.has(url) && !allowed.has(url)) revoke();
+  return () => {
+    viewers.delete(viewer);
+    if (!viewers.size) imageViewers.delete(url);
+  };
+}
+
+function revokeProductImages(urls: Set<string>) {
+  const denied = new Map<string, { version: number; cleaned: boolean }>();
+  const version = ++revocationVersion;
+  for (const url of urls) {
+    const revocation = { version, cleaned: false };
+    revocations.set(url, revocation);
+    accessRequests.set(url, ++accessVersion);
+    denied.set(url, revocation);
+    allowed.delete(url);
+  }
+  for (const key of memory.keys())
+    if (urls.has(key.split("?")[0])) memory.delete(key);
+  for (const [key, task] of pending)
+    if (urls.has(key.split("?")[0])) {
+      task.controller.abort();
+      pending.delete(key);
+    }
+  for (const url of urls)
+    imageViewers.get(url)?.forEach((viewer) => viewer.revoke());
+  return denied;
+}
+
+function grantPhoto(url: string) {
+  accessRequests.set(url, ++accessVersion);
+  const restore = !allowed.has(url);
+  allowed.delete(url);
+  allowed.add(url);
+  if (restore) imageViewers.get(url)?.forEach((viewer) => viewer.restore());
+}
 
 function db() {
   return (database ??= new Promise((resolve, reject) => {
@@ -129,6 +183,7 @@ export async function clearProductImages(broadcast = true) {
   enabled = prefetchEnabled = false;
   allowed.clear();
   revocations.clear();
+  accessRequests.clear();
   memory.clear();
   cancel();
   if (broadcast) {
@@ -182,7 +237,23 @@ export function configureProductImages(world: World | null | undefined) {
       .flatMap(itemPhotos)
       .filter(Boolean),
   );
-  allowed = next;
+  const denied = revokeProductImages(
+    new Set(
+      [...allowed, ...imageViewers.keys()].filter((url) => !next.has(url)),
+    ),
+  );
+  const revalidate: string[] = [];
+  for (const url of next) {
+    if (revocations.has(url) && !allowed.has(url)) revalidate.push(url);
+    else grantPhoto(url);
+  }
+  for (let i = 0; i < revalidate.length; i += 200)
+    void validateBatch(
+      revalidate.slice(i, i + 200),
+      [],
+      account,
+      generation,
+    ).catch(() => {});
   if (!prefetchEnabled) cancelImagePrefetch();
   for (const url of memory.keys()) if (!permitted(url)) memory.delete(url);
   for (const [url, task] of pending)
@@ -203,6 +274,7 @@ export function configureProductImages(world: World | null | undefined) {
     );
     for (const entry of records)
       if (!keep.has(entry.key)) await removeEntry(entry.key);
+    for (const revocation of denied.values()) revocation.cleaned = true;
   });
 }
 function permitted(url: string) {
@@ -383,7 +455,7 @@ export function grantProductImages(
   value: unknown,
   request: ReturnType<typeof captureImageGrant>,
 ) {
-  if (owner !== account || !enabled || request.generation !== generation) return;
+  if (owner !== account || request.generation !== generation) return;
   const visit = (value: unknown, depth = 0) => {
     if (depth > 3 || !value || typeof value !== "object") return;
     if (Array.isArray(value)) {
@@ -392,11 +464,10 @@ export function grantProductImages(
     }
     const row = value as Record<string, unknown>;
     for (const photo of itemPhotos(row)) {
-      if (!/^\/api\/v1\/media\/[^/?]+$/.test(photo)) continue;
+      if (!mediaUrl.test(photo)) continue;
       if ((revocations.get(photo)?.version ?? 0) > request.revocationVersion)
         continue;
-      allowed.delete(photo);
-      allowed.add(photo);
+      grantPhoto(photo);
     }
     for (const key of ["rows", "item", "gift"]) visit(row[key], depth + 1);
   };
@@ -406,61 +477,68 @@ export function grantProductImages(
 async function validateProductImages(owner: string) {
   const epoch = generation;
   try {
-    const records = await entries();
-    if (owner !== account || epoch !== generation || !enabled) return;
+    const records = await entries().catch(() => []);
+    if (owner !== account || epoch !== generation) return;
     const urls = [
       ...new Set([
+        ...imageViewers.keys(),
         ...allowed,
         ...records
           .filter((e) => e.account === owner)
           .map((e) => e.url.split("?")[0]),
       ]),
-    ].slice(0, 200);
-    if (!urls.length) return;
-    const response = await fetch(
-      `/api/v1/media/access?ids=${encodeURIComponent(urls.map((u) => u.split("/").pop()).join(","))}`,
-      { credentials: "same-origin" },
-    );
-    if (!response.ok || owner !== account || epoch !== generation) return;
-    const ids = (await response.json()) as string[];
-    if (owner !== account || epoch !== generation) return;
-    const permittedUrls = new Set(ids.map((id) => `/api/v1/media/${id}`));
-    const denied = new Map<string, { version: number; cleaned: boolean }>();
-    const version = ++revocationVersion;
-    for (const url of urls) {
-      if (permittedUrls.has(url)) continue;
-      const revocation = { version, cleaned: false };
-      revocations.set(url, revocation);
-      denied.set(url, revocation);
-      allowed.delete(url);
-    }
-    for (const key of memory.keys())
-      if (denied.has(key.split("?")[0])) memory.delete(key);
-    for (const [url, task] of pending)
-      if (!permitted(url)) {
-        task.controller.abort();
-        pending.delete(url);
-      }
-    const obsolete = new Set(
-      records
-        .filter(
-          (row) =>
-            row.account !== owner || !permittedUrls.has(row.url.split("?")[0]),
-        )
-        .map((row) => row.key),
-    );
-    await write(async () => {
-      // Earlier writes may have committed since the validation read its snapshot.
-      const current = denied.size ? await entries() : records;
-      for (const row of current)
-        if (
-          obsolete.has(row.key) ||
-          (row.account === owner && denied.has(row.url.split("?")[0]))
-        )
-          await removeEntry(row.key);
-      for (const revocation of denied.values()) revocation.cleaned = true;
-    });
+    ];
+    const batches = [];
+    for (let i = 0; i < urls.length; i += 200)
+      batches.push(
+        validateBatch(urls.slice(i, i + 200), records, owner, epoch),
+      );
+    await Promise.all(batches);
   } catch {
     /* A failed refresh does not grant access to previously unseen images. */
   }
+}
+
+async function validateBatch(
+  urls: string[],
+  records: Usage[],
+  owner: string,
+  epoch: number,
+) {
+  const requestedVersion = revocationVersion;
+  const requestId = ++accessVersion;
+  for (const url of urls) accessRequests.set(url, requestId);
+  const response = await fetch(
+    `/api/v1/media/access?ids=${encodeURIComponent(urls.map((u) => u.split("/").pop()).join(","))}`,
+    { credentials: "same-origin" },
+  );
+  if (!response.ok || owner !== account || epoch !== generation) return;
+  const ids = (await response.json()) as string[];
+  if (owner !== account || epoch !== generation) return;
+  const permittedUrls = new Set(ids.map((id) => `/api/v1/media/${id}`));
+  urls = urls.filter((url) => accessRequests.get(url) === requestId);
+  const denied = revokeProductImages(
+    new Set(urls.filter((url) => !permittedUrls.has(url))),
+  );
+  for (const url of urls)
+    if (
+      permittedUrls.has(url) &&
+      (revocations.get(url)?.version ?? 0) <= requestedVersion
+    )
+      grantPhoto(url);
+  await write(() =>
+    updateStores((images, usage) => {
+      const remove = (key: string) => {
+        images.delete(key);
+        usage.delete(key);
+      };
+      for (const row of records) if (row.account !== owner) remove(row.key);
+      // A rendition may have been persisted while the access request was pending.
+      for (const url of denied.keys()) {
+        remove(imageCacheKey(owner, url));
+        remove(imageCacheKey(owner, `${url}?size=card`));
+      }
+    }),
+  );
+  for (const revocation of denied.values()) revocation.cleaned = true;
 }

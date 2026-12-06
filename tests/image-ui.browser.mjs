@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { stagingFixtures } from "../src/server/staging-fixtures.ts";
 import { world as makeWorld } from "../src/server/domain.ts";
-import { chromium } from "@playwright/test";
+import { chromium, expect } from "@playwright/test";
 import { readFile, mkdir } from "node:fs/promises";
 import sharp from "sharp";
 const { state, actors } = stagingFixtures();
@@ -26,15 +26,33 @@ let corruptWebp = false;
 let webpRetries = 0;
 let cards = 0,
   full = 0;
+let paged = false;
+let denyPhotos = false;
+let releaseCard;
+const holdCard = new Promise((resolve) => {
+  releaseCard = resolve;
+});
 const keys = [
   "AUTO_IMPORT_PRODUCT_PHOTOS",
   "FAMILY_GROUP_CREATION",
   "PRODUCT_IMAGE_CACHE_ENABLED",
   "PRODUCT_IMAGE_PREFETCH_ENABLED",
 ];
-await ctx.route("https://ui.test/**", async (route) => {
+async function respond(route) {
   const u = new URL(route.request().url());
+  if (u.pathname === "/api/v1/media/access") {
+    const denied = ["test-0", "test-1"];
+    return route.fulfill({
+      json: u.searchParams
+        .get("ids")
+        .split(",")
+        .filter((id) => !denyPhotos || !denied.includes(id)),
+    });
+  }
   if (u.pathname.startsWith("/api/v1/media/")) {
+    if (paged && u.pathname.endsWith("/test-1")) await holdCard;
+    if (denyPhotos && /\/test-[01]$/.test(u.pathname))
+      return route.fulfill({ status: 404 });
     if (u.searchParams.get("format") === "webp") {
       webpRetries++;
       if (corruptWebp)
@@ -51,7 +69,27 @@ await ctx.route("https://ui.test/**", async (route) => {
     else full++;
     return route.fulfill({ contentType: "image/webp", body: image });
   }
-  if (u.pathname === "/api/v1/world") return route.fulfill({ json: world });
+  if (u.pathname === "/api/v1/world")
+    return route.fulfill({
+      json: paged ? { ...world, paged, items: [] } : world,
+    });
+  if (paged && u.pathname === "/api/v1/items") {
+    const rows =
+      u.searchParams.get("publicationState") === "draft" ? [] : world.items;
+    return route.fulfill({
+      json: {
+        rows,
+        total: rows.length,
+        page: 1,
+        pageSize: 24,
+        tags: [],
+        people: [],
+        showAvailability: false,
+        canManage: false,
+        collectionTotal: rows.length,
+      },
+    });
+  }
   if (u.pathname === "/api/v1/admin/settings")
     return route.fulfill({
       json: keys.map((key) => ({
@@ -80,7 +118,8 @@ await ctx.route("https://ui.test/**", async (route) => {
         ? "image/svg+xml"
         : "text/html";
   return route.fulfill({ contentType: type, body: await readFile(file) });
-});
+}
+await ctx.route("https://ui.test/**", respond);
 await mkdir(".local/image-review", { recursive: true });
 const page = await ctx.newPage();
 
@@ -187,9 +226,125 @@ try {
   await page.goto(`https://ui.test/gift/${world.items[0].id}`);
   await page.locator(".gift-photo.without-photo").first().waitFor();
   assert.equal(webpRetries, 1, "both formats failing ends at the placeholder");
+  await page.close();
+
+  paged = true;
+  corruptAvif = corruptWebp = false;
+  world.items[0].image = "/api/v1/media/test-0";
+  world.imageDelivery = { cacheEnabled: true, prefetchEnabled: false };
+  const accessContext = await browser.newContext({ serviceWorkers: "block" });
+  await accessContext.route("https://ui.test/**", respond);
+  const accessPage = await accessContext.newPage();
+  accessPage.setDefaultTimeout(10000);
+  await accessPage.setViewportSize({ width: 1280, height: 1000 });
+  await accessPage.clock.install();
+  await accessPage.goto(`https://ui.test/lists/${world.items[0].listId}`);
+  await accessPage.waitForFunction(() =>
+    ["test-0", "test-2"].every(
+      (id) =>
+        document.querySelector(`img[data-product-image$="/${id}"]`)
+          ?.naturalWidth > 0,
+    ),
+  );
+  const denied = accessPage.locator('img[data-product-image$="/test-0"]');
+  const pending = accessPage.locator('img[data-product-image$="/test-1"]');
+  const retained = accessPage.locator('img[data-product-image$="/test-2"]');
+  const oldSrc = await denied.getAttribute("src");
+  const retainedSrc = await retained.getAttribute("src");
+  assert.match(oldSrc, /^blob:/);
+  await accessPage.evaluate(() => {
+    const decode = HTMLImageElement.prototype.decode;
+    window.originalPhotoDecode = decode;
+    HTMLImageElement.prototype.decode = async function () {
+      await decode.call(this);
+      if (this.src.startsWith("blob:"))
+        await new Promise((resolve) => {
+          window.finishPhotoDecode = resolve;
+        });
+    };
+  });
+  releaseCard();
+  await accessPage.waitForFunction(() => !!window.finishPhotoDecode);
+  denyPhotos = true;
+  const deniedRefresh = accessPage.waitForResponse(
+    (response) => new URL(response.url()).pathname === "/api/v1/media/access",
+  );
+  await accessPage.clock.fastForward(21000);
+  await deniedRefresh;
+  await expect.poll(() => denied.getAttribute("src")).toBeNull();
+  assert.equal(
+    await accessPage.evaluate(
+      (src) =>
+        fetch(src).then(
+          () => true,
+          () => false,
+        ),
+      oldSrc,
+    ),
+    false,
+    "the displayed Blob URL itself is revoked",
+  );
+  await accessPage.evaluate(async () => {
+    window.finishPhotoDecode();
+    await new Promise((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(resolve)),
+    );
+  });
+  assert.equal(
+    await pending.getAttribute("src"),
+    null,
+    "a late decode stays hidden",
+  );
+  assert.equal(
+    await retained.getAttribute("src"),
+    retainedSrc,
+    "an allowed photo stays visible",
+  );
+  await accessPage.evaluate(() => {
+    HTMLImageElement.prototype.decode = window.originalPhotoDecode;
+  });
+  denyPhotos = false;
+  const restoredRefresh = accessPage.waitForResponse(
+    (response) => new URL(response.url()).pathname === "/api/v1/media/access",
+  );
+  await accessPage.clock.fastForward(21000);
+  await restoredRefresh;
+  await expect.poll(() => denied.getAttribute("src")).toMatch(/^blob:/);
+  await accessContext.close();
+
+  // Authorization must clear mounted direct images when caching is disabled.
+  world.imageDelivery = { cacheEnabled: false, prefetchEnabled: false };
+  const directContext = await browser.newContext({ serviceWorkers: "block" });
+  await directContext.route("https://ui.test/**", respond);
+  const directPage = await directContext.newPage();
+  await directPage.clock.install();
+  await directPage.goto(`https://ui.test/lists/${world.items[0].listId}`);
+  const directPhoto = directPage.locator('img[data-product-image$="/test-0"]');
+  await directPage.waitForFunction(
+    () =>
+      document.querySelector('img[data-product-image$="/test-0"]')
+        ?.naturalWidth > 0,
+  );
+  denyPhotos = true;
+  const directDenied = directPage.waitForResponse(
+    (response) => new URL(response.url()).pathname === "/api/v1/media/access",
+  );
+  await directPage.clock.fastForward(21000);
+  await directDenied;
+  await expect.poll(() => directPhoto.getAttribute("src")).toBeNull();
+  denyPhotos = false;
+  const directRestored = directPage.waitForResponse(
+    (response) => new URL(response.url()).pathname === "/api/v1/media/access",
+  );
+  await directPage.clock.fastForward(21000);
+  await directRestored;
+  await expect
+    .poll(() => directPhoto.getAttribute("src"))
+    .toBe("/api/v1/media/test-0?size=card");
+  await directContext.close();
 } finally {
   await browser.close();
 }
 console.log(
-  "Desktop/mobile images, cached and direct AVIF fallback, cache clearing and final placeholder passed.",
+  "Desktop/mobile images, AVIF fallback, cache clearing, access revocation and final placeholder passed.",
 );
