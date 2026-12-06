@@ -28,7 +28,12 @@ vi.mock("../src/server/auth", () => ({
   makeAuth: () => ({
     api: {
       getSession: async () =>
-        mocks.actor ? { user: { ...mocks.actor, emailVerified: true } } : null,
+        mocks.actor
+          ? {
+              user: { ...mocks.actor, emailVerified: true },
+              session: { id: "discovery-test-session" },
+            }
+          : null,
     },
   }),
 }));
