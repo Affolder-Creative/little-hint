@@ -374,6 +374,67 @@ describe("given gift history", () => {
       }),
     ).toThrow("before names are drawn");
   });
+  it.each([false, true])(
+    "keeps legacy receipts scoped to a reviewed exchange (disclosure: %s)",
+    (revealGivenGivers) => {
+      const f = fixture(undefined, "after-giving");
+      const d = draw(f);
+      d.exchange.revealGivenGivers = revealGivenGivers;
+      const recipientId = f.state.people[0].id;
+      const observer = f.state.people.find((p) => p.userId === d.observer.id)!;
+      f.item.recipientIds.push(observer.id);
+      const managedGiver = f.state.people.find((p) => p.id === d.giverId)!;
+      managedGiver.name = "Managed giver";
+      managedGiver.guardians = [d.giver.id];
+      delete managedGiver.userId;
+      const created = command(f.state, d.giver, "reservations.create", {
+        itemId: f.item.id,
+        quantity: 1,
+        ordinary: true,
+      }) as Reservation;
+      const r = f.state.reservations.find((r) => r.id === created.id)!;
+      delete r.ordinary;
+      command(f.state, d.giver, "reservations.update", {
+        id: r.id,
+        revision: r.revision,
+        quantity: 1,
+        purchased: 1,
+      });
+      const give = () =>
+        command(f.state, d.giver, "buying.given", {
+          id: r.id,
+          revision: r.revision,
+          source: "reservation",
+          givenQuantity: 1,
+          inHandQuantity: null,
+        });
+      give();
+      const [recipient] = f.actors;
+      expect(receivedGifts(f.state, recipient).rows).toEqual([]);
+      const stale = structuredClone(f.state.receivedGifts[0]);
+      command(f.state, d.giver, "privacy.review", {
+        id: r.id,
+        revision: r.revision,
+        kind: "reservation",
+        exchangeId: d.exchange.id,
+        giverId: d.giverId,
+        exchangeRecipientId: recipientId,
+      });
+      const expected = revealGivenGivers
+        ? [{ id: stale.id, title: stale.title, giverNames: ["Managed giver"] }]
+        : [];
+      expect(receivedGifts(f.state, recipient).rows).toEqual(expected);
+      expect(receivedGifts(f.state, d.observer).rows).toEqual([]);
+
+      // Receipts saved before this fix must stay private until reconciled.
+      f.state.receivedGifts[0] = stale;
+      expect(accountExport(f.state, recipient).receivedGifts).toEqual([]);
+      expect(receivedGifts(f.state, d.observer).rows).toEqual([]);
+      give();
+      expect(receivedGifts(f.state, recipient).rows).toEqual(expected);
+      expect(receivedGifts(f.state, d.observer).rows).toEqual([]);
+    },
+  );
   it("shares exchange gifts only with the assigned recipient on a joint list", () => {
     const f = fixture();
     f.state.lists[0].mode = "after-giving";

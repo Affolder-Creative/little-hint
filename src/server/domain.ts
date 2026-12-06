@@ -13,7 +13,11 @@ import {
 } from "./spending";
 import { buyingBatchCommand } from "./buying-batch";
 import { reuseWishes, wishReuseOptions } from "./wish-reuse";
-import { givingActions, givingCommand } from "./giving";
+import {
+  givingActions,
+  givingCommand,
+  reconcileReviewedReceipt,
+} from "./giving";
 import { assertRemovalAllowed, protection } from "./purchase-protection";
 import { reconcileSharedCosts } from "./shared-cost";
 import { canOffer, giftOffers, reconcileOffers } from "./contribution-offers";
@@ -1632,6 +1636,7 @@ function commandCore(
           );
         }
         Object.assign(r, context ?? {}, { ordinary: !context });
+        if (context && "buyerId" in r) reconcileReviewedReceipt(s, r);
       }
       for (const notice of s.notices.filter(
         (n) => n.commentId === r.id || n.reservationId === r.id,
