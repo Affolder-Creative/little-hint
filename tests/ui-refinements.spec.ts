@@ -1233,6 +1233,8 @@ for (const engine of ["chromium", "webkit"]) {
         : undefined;
     const page = browser
       ? await browser.newPage({
+          // This test mocks the API; a worker would bypass page.route.
+          serviceWorkers: "block",
           baseURL: String(info.project.use.baseURL),
           viewport: { width: 393, height: 852 },
         })

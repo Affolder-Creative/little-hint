@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { reviewToken, reviewTokenMatches } from "./review-token";
 import { z } from "zod";
 import type {
   Actor,
@@ -197,7 +197,7 @@ const input = z.object({
   confirmNotRecorded: z.boolean().default(false),
   confirmConflict: z.boolean().default(false),
 });
-function prepare(s: State, a: Actor, raw: unknown) {
+function prepare(s: State, a: Actor, raw: unknown, verify = false) {
   const p = input.parse(raw);
   const report = p.reportId
     ? s.purchaseReports.find((r) => r.id === p.reportId)
@@ -246,26 +246,26 @@ function prepare(s: State, a: Actor, raw: unknown) {
   const conflict = !p.withdraw && next > item.quantity;
   const duplicate = !p.withdraw && other > 0;
   const disclosure = reportDisclosure(s, item, p.protected);
-  const token = createHash("sha256")
-    .update(
-      JSON.stringify([
-        a.id,
-        item.id,
-        item.revision,
-        item.quantity,
-        report?.id,
-        report?.revision,
-        p.quantity,
-        p.protected,
-        p.withdraw,
-        p.buyerPersonId,
-        p.buyerName,
-        coverage.reservations.map((r) => [r.id, r.quantity]).sort(),
-        coverage.reports.map((r) => [r.id, r.quantity]).sort(),
-        disclosure,
-      ]),
-    )
-    .digest("hex");
+  const token = reviewToken(
+    "purchase-reports",
+    JSON.stringify([
+      a.id,
+      item.id,
+      item.revision,
+      item.quantity,
+      report?.id,
+      report?.revision,
+      p.quantity,
+      p.protected,
+      p.withdraw,
+      p.buyerPersonId,
+      p.buyerName,
+      coverage.reservations.map((r) => [r.id, r.quantity]).sort(),
+      coverage.reports.map((r) => [r.id, r.quantity]).sort(),
+      disclosure,
+    ]),
+    verify ? p.reviewToken : undefined,
+  );
   return {
     p,
     report,
@@ -286,7 +286,7 @@ export function purchaseReportCommand(
   action: string,
   raw: unknown,
 ) {
-  const v = prepare(s, a, raw);
+  const v = prepare(s, a, raw, action === "purchase-reports.save");
   const { p, item, report, coverage } = v;
   if (action === "purchase-reports.preview")
     return {
@@ -300,7 +300,7 @@ export function purchaseReportCommand(
       reports: giftReports(s, a, item.id).filter((r) => r.id !== report?.id),
     };
   if (action !== "purchase-reports.save") fail(404, "Action not found.");
-  if (p.reviewToken !== v.token)
+  if (!reviewTokenMatches(p.reviewToken, v.token))
     fail(
       409,
       "Coverage or privacy changed. Review this report again before saving.",

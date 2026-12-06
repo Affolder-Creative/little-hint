@@ -1,5 +1,6 @@
 import { GiftOccasionField } from "./GiftOccasionField";
 import { useOnline } from "./pwa";
+import { useAccountWork } from "./useAccountWork";
 import { ProductPrice } from "./ProductPrice";
 import {
   automaticPriceOffer,
@@ -504,6 +505,8 @@ function GiftEditor({
   capture?: { url: string; title: string };
 }) {
   const { world, mutate, close, toast } = useApp();
+  const accountWork = useAccountWork(world.me.id);
+  const { api } = accountWork;
   const online = useOnline();
   const navigate = useNavigate();
   const lists = world.lists.filter((l) => l.canEdit && !l.archived);
@@ -734,6 +737,7 @@ function GiftEditor({
     const next = saveQueue.current
       .catch(() => {})
       .then(async () => {
+        accountWork.assertCurrent();
         if (conflict.current)
           throw new Error(
             "This draft has newer changes. Reload the latest draft before saving.",
@@ -1178,13 +1182,7 @@ function GiftEditor({
     for (const [index, entry] of files.entries()) {
       setUploadStatus(`Uploading photo ${index + 1} of ${files.length}…`);
       try {
-        const response = await fetch("/api/v1/media", {
-          method: "POST",
-          headers: { "Content-Type": "application/octet-stream" },
-          body: entry.file,
-        });
-        const result = await response.json();
-        if (!response.ok) throw new Error(result.error);
+        const result = await accountWork.upload(entry.file);
         if (entry.replace)
           nextPhotos = nextPhotos.map((url) =>
             url === entry.replace ? result.url : url,
@@ -1193,6 +1191,11 @@ function GiftEditor({
         if (!cover || cover === entry.replace) cover = result.url;
         setPhotos([...nextPhotos], cover);
       } catch (error) {
+        if (!accountWork.isCurrent()) {
+          uploadLock.current = false;
+          setUploading(false);
+          return;
+        }
         failed.push(entry);
         setPhotoError(actionError(error));
       }
@@ -1382,6 +1385,7 @@ function GiftEditor({
             return;
           }
         }
+        accountWork.assertCurrent();
         if (!navigator.onLine) {
           if (
             idea ||
@@ -1503,10 +1507,12 @@ function GiftEditor({
               delete (payload as Record<string, unknown>)[key];
         }
         await saveQueue.current.catch(() => {});
+        accountWork.assertCurrent();
         const result = await mutate(
           publishDraft ? "items/publish" : gift ? "items/update" : "items",
           payload,
         );
+        accountWork.assertCurrent();
         if (result.duplicate) {
           setDuplicate(result.duplicate);
           return;
@@ -2390,8 +2396,8 @@ export function ExchangeForm({
   exchange?: World["exchanges"][number];
 }) {
   const { world, mutate, close } = useApp();
-  const groups = world.groups.filter(
-    (g) => canManageGroupEvents(g, world.me.id),
+  const groups = world.groups.filter((g) =>
+    canManageGroupEvents(g, world.me.id),
   );
   const [groupId, setGroupId] = useState(
     exchange?.groupId ?? groups[0]?.id ?? "",

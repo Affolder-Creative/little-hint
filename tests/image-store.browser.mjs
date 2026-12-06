@@ -60,20 +60,40 @@ for (const [name, engine] of Object.entries({ chromium, webkit })) {
       owner = "alice",
       enabled = true,
       paged = false,
+      sessionId,
+      delayDatabase = false,
     ) {
       await target.goto("http://localhost:8923/");
       await target.evaluate(
-        async ({ owner, enabled, paged }) => {
+        async ({ owner, enabled, paged, sessionId, delayDatabase }) => {
+          if (delayDatabase) {
+            const open = indexedDB.open.bind(indexedDB);
+            indexedDB.open = (...args) => {
+              const request = open(...args);
+              return new Proxy(request, {
+                get: (target, key) => Reflect.get(target, key, target),
+                set(target, key, value) {
+                  if (key === "onsuccess") {
+                    target.onsuccess = (event) => {
+                      window.releaseImageDatabase = () => value.call(target, event);
+                    };
+                  } else Reflect.set(target, key, value, target);
+                  return true;
+                },
+              });
+            };
+          }
           window.store = await import("/store.js");
           window.fixture = {
             me: { id: owner },
+            browserSessionId: sessionId,
             paged,
             items: paged ? [] : [{ image: "/api/v1/media/photo" }],
             imageDelivery: { cacheEnabled: enabled, prefetchEnabled: enabled },
           };
           window.store.configureProductImages(window.fixture);
         },
-        { owner, enabled, paged },
+        { owner, enabled, paged, sessionId, delayDatabase },
       );
     }
     await boot();
@@ -345,6 +365,86 @@ for (const [name, engine] of Object.entries({ chromium, webkit })) {
       if (store.cachedProductImage("/api/v1/media/photo"))
         throw new Error("older collection cancelled a newer denial");
       window.fetch = originalFetch;
+    });
+    // A fresh page can retain authorized photos tagged by an expired session.
+    await boot(page, "returning-owner");
+    await page.evaluate(async () => {
+      Date.now = () => 1800000000000;
+      store.configureProductImages({ ...fixture, browserSessionId: "expired" });
+      await store.loadProductImage("/api/v1/media/photo");
+      await store.flushImageWrites();
+    });
+    await boot(page, "returning-owner");
+    await page.evaluate(async () => {
+      Date.now = () => 1800000000000;
+      store.configureProductImages({ ...fixture, browserSessionId: "current" });
+      const captured = await store.captureProductImages();
+      if (!captured.some((row) => row.sessionId === "expired"))
+        throw new Error("fixture did not retain the expired-session photo");
+      await store.clearProductImages(false, "current", captured);
+      if ((await store.captureProductImages()).length)
+        throw new Error("sign-out kept an unchanged photo from an earlier session");
+    });
+    // Delay the snapshot's database open until another tab writes a new session's photo.
+    const replacementTab = await context.newPage();
+    await boot(replacementTab, "snapshot-owner", true, false, "replacement-session");
+    await replacementTab.evaluate(() => store.flushImageWrites());
+    await boot(page, "snapshot-owner", true, false, "old-session", true);
+    await page.evaluate(() => {
+      window.pendingSnapshot = store.captureProductImages();
+    });
+    await page.waitForFunction(() => typeof window.releaseImageDatabase === "function");
+    await replacementTab.evaluate(() => {
+      Date.now = () => 1000; // Clock rollback must not affect snapshot ordering.
+      window.replacementWrite = (async () => {
+        await store.loadProductImage("/api/v1/media/photo");
+        await store.flushImageWrites();
+      })();
+    });
+    await page.evaluate(async () => {
+      window.releaseImageDatabase();
+      const captured = await window.pendingSnapshot;
+      if (captured.some((row) => row.sessionId === "replacement-session"))
+        throw new Error("delayed snapshot included a later-session write");
+      window.capturedBeforeReplacement = captured;
+    });
+    await replacementTab.evaluate(() => window.replacementWrite);
+    await page.evaluate(() => store.clearProductImages(false, "old-session", window.capturedBeforeReplacement));
+    await replacementTab.evaluate(async () => {
+      if (!(await store.captureProductImages()).some((row) => row.sessionId === "replacement-session"))
+        throw new Error("delayed snapshot cleanup deleted the replacement photo");
+    });
+    await replacementTab.close();
+    // Old-session cleanup must preserve a replacement session's persisted photo.
+    await boot(page, "replacement-owner");
+    await page.evaluate(async () => {
+      store.configureProductImages({
+        ...fixture,
+        browserSessionId: "replacement-session",
+      });
+      await store.loadProductImage("/api/v1/media/photo");
+      await store.flushImageWrites();
+      const captured = [{ ...(await store.captureProductImages())[0], sessionId: "old-session" }];
+      await store.clearProductImages(false, "old-session", captured);
+      const request = indexedDB.open("little-hint-product-images-v1", 1);
+      const db = await new Promise((resolve, reject) => {
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      const rows = await new Promise((resolve, reject) => {
+        const tx = db.transaction("usage", "readonly");
+        const read = tx.objectStore("usage").getAll();
+        tx.oncomplete = () => resolve(read.result);
+        tx.onerror = () => reject(tx.error);
+      });
+      db.close();
+      if (!rows.some((row) => row.sessionId === "replacement-session"))
+        throw new Error("old cleanup deleted replacement photo");
+      if (!store.cachedProductImage("/api/v1/media/photo"))
+        throw new Error("old cleanup cleared replacement memory");
+      await store.clearProductImages(false, "replacement-session");
+      if (store.cachedProductImage("/api/v1/media/photo"))
+        throw new Error("current cleanup kept revoked memory");
     });
     console.log(
       `${name}: persistence, deduplication, revocation, account isolation, cross-tab cleanup, disabled policy passed`,

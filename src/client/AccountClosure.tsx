@@ -3,8 +3,13 @@ import "./account-closure.css";
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
-import { api, clearPersonalData } from "./api";
-import { clearPushBinding } from "./Notifications";
+import {
+  api,
+  clearPersonalData,
+  currentBrowserSession,
+  capturePersonalDataSnapshot,
+} from "./api";
+import { clearPushBinding, capturePushBinding } from "./Notifications";
 import { useApp } from "./context";
 import { Action } from "./Action";
 import { Form, Field } from "./components";
@@ -176,6 +181,9 @@ function ClosureReview() {
         (!!challenge && (confirmation !== "DELETE" || !/^\d{6}$/.test(code)))
       }
       onSubmit={async () => {
+        const sessionId = currentBrowserSession();
+        const snapshot = capturePersonalDataSnapshot();
+        const pushBinding = capturePushBinding();
         if (!challenge) {
           const r = await api<{ challenge: string }>(
             "account/closure/start",
@@ -185,10 +193,12 @@ function ClosureReview() {
           return;
         }
         await api("account/closure/confirm", { challenge, code, confirmation });
-        await clearPushBinding().catch(() => {});
-        await clearPersonalData();
-        client.clear();
-        location.assign("/");
+        const cleared = clearPersonalData(sessionId, snapshot);
+        await clearPushBinding(pushBinding).catch(() => {});
+        if ((await cleared) && currentBrowserSession() === null) {
+          client.clear();
+          location.assign("/");
+        } else await client.invalidateQueries({ queryKey: ["world"] });
       }}
     >
       <p ref={warning} tabIndex={-1}>

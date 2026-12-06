@@ -67,6 +67,13 @@ function setup(revealAfter?: string) {
     reserve,
   };
 }
+it("never reuses a caller-supplied nonce in a report preview", () => {
+  const f = setup();
+  const first = f.preview({ protected: true });
+  expect(
+    f.preview({ protected: true, reviewToken: first.token }).token,
+  ).not.toBe(first.token);
+});
 
 describe("purchases reported by another shopper", () => {
   it("requires the acting spending partner's review and retains the actual payer", () => {

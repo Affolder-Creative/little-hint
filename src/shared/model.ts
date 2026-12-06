@@ -931,6 +931,8 @@ export interface GiftView extends Omit<
   }>;
 }
 export interface World {
+  /** Non-secret session identifier for scoping cross-tab sign-out. */
+  browserSessionId?: string;
   giftCardLayout?: "compact" | "large-photos";
   giftCardLayoutMobile?: "compact" | "large-photos";
   coManagement?: import("./co-management").CoManagementView;

@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { reviewToken, reviewTokenMatches } from "./review-token";
 import { z } from "zod";
 import type {
   Actor,
@@ -140,28 +140,28 @@ export function purchaseClaimCommand(
     (purchase && !reservation && list
       ? ` For Spending, this purchase will use the wish list ${list.name}.`
       : "");
-  const token = createHash("sha256")
-    .update(
-      JSON.stringify([
-        a.id,
-        report,
-        item.revision,
-        item.recipientIds,
-        list?.mode,
-        list?.revealAfter,
-        list?.timeZone,
-        list?.revealExchangeGivers,
-        p.purchaseId,
-        p.amountCents,
-        p.date,
-        purchase,
-        reservation,
-        coverage.reservations.map((r) => [r.id, r.revision, r.quantity]).sort(),
-        coverage.reports.map((r) => [r.id, r.revision, r.quantity]).sort(),
-        options.spendingEnabled,
-      ]),
-    )
-    .digest("hex");
+  const token = reviewToken(
+    "purchase-report-claims",
+    JSON.stringify([
+      a.id,
+      report,
+      item.revision,
+      item.recipientIds,
+      list?.mode,
+      list?.revealAfter,
+      list?.timeZone,
+      list?.revealExchangeGivers,
+      p.purchaseId,
+      p.amountCents,
+      p.date,
+      purchase,
+      reservation,
+      coverage.reservations.map((r) => [r.id, r.revision, r.quantity]).sort(),
+      coverage.reports.map((r) => [r.id, r.revision, r.quantity]).sort(),
+      options.spendingEnabled,
+    ]),
+    action === "purchase-reports.claim" ? p.reviewToken : undefined,
+  );
   if (action === "purchase-reports.claim-preview")
     return {
       token,
@@ -173,7 +173,7 @@ export function purchaseClaimCommand(
       disclosure,
     };
   if (action !== "purchase-reports.claim") fail(404, "Action not found.");
-  if (p.reviewToken !== token)
+  if (!reviewTokenMatches(p.reviewToken, token))
     fail(409, "The report or purchase changed. Review your claim again.");
   if (!p.confirmed)
     fail(409, "Confirm that you bought every unit in this report.");

@@ -49,7 +49,7 @@ function serializePush(task) {
 }
 self.addEventListener("message", (event) => {
   const data = event.data;
-  if (!["BIND_PUSH", "CLEAR_PUSH", "UPDATE_BADGE"].includes(data?.type)) return;
+  if (!["BIND_PUSH", "CLEAR_PUSH", "UPDATE_BADGE", "GET_PUSH_BINDING"].includes(data?.type)) return;
   if (
     !event.source?.url ||
     new URL(event.source.url).origin !== self.location.origin
@@ -58,8 +58,17 @@ self.addEventListener("message", (event) => {
   event.waitUntil(
     serializePush(async () => {
       const binding = (await pushBinding()) || {};
+      if (data.type === "GET_PUSH_BINDING")
+        return { bindingId: binding.bindingId ?? null };
       if (data.type === "CLEAR_PUSH") {
-        await pushBinding({});
+        if (
+          data.bindingId !== undefined &&
+          data.bindingId !== (binding.bindingId ?? null) &&
+          data.previousBindingId !== (binding.bindingId ?? null)
+        )
+          return false;
+        // Retain the ID so a failed notification cleanup can be retried after restart.
+        await pushBinding({ bindingId: binding.bindingId });
         for (const notification of await self.registration.getNotifications())
           notification.close();
         await updateAppBadge(0);
@@ -67,8 +76,16 @@ self.addEventListener("message", (event) => {
         data.type === "BIND_PUSH" &&
         typeof data.deviceId === "string"
       ) {
-        if (binding.deviceId !== data.deviceId)
-          await pushBinding({ deviceId: data.deviceId, timestamp: 0 });
+        if (
+          binding.deviceId !== data.deviceId ||
+          binding.bindingId !== data.bindingId
+        )
+          await pushBinding({
+            deviceId: data.deviceId,
+            bindingId: data.bindingId,
+            timestamp:
+              binding.deviceId === data.deviceId ? binding.timestamp || 0 : 0,
+          });
       } else if (
         data.type === "UPDATE_BADGE" &&
         Number.isSafeInteger(data.count) &&
@@ -80,7 +97,13 @@ self.addEventListener("message", (event) => {
         await pushBinding({ ...binding, timestamp: data.timestamp });
         await updateAppBadge(data.count);
       }
-    }),
+    }).then(
+      (result) => event.ports?.[0]?.postMessage({ ok: result !== false, ...result }),
+      (error) => {
+        event.ports?.[0]?.postMessage({ ok: false });
+        throw error;
+      },
+    ),
   );
 });
 // Only wish-list summaries may carry an explicitly opted-in, versioned preview.

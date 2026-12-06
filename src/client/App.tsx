@@ -74,6 +74,7 @@ import {
   WatchButton,
   PushLifecycle,
   clearPushBinding,
+  capturePushBinding,
 } from "./Notifications";
 import { InfoHelp } from "./InfoHelp";
 import { MentionNote, shortAudience } from "./MentionNote";
@@ -126,6 +127,7 @@ import {
   clearPersonalData,
   dollars,
   setApiAccount,
+  captureAccountWork,
 } from "./api";
 import { AppContext, useApp, type ToastOptions } from "./context";
 import {
@@ -190,10 +192,24 @@ export function App() {
   const [toastHovered, setToastHovered] = useState(false);
   const [toastFocused, setToastFocused] = useState(false);
   const authenticatedAccount = useRef<string | null | undefined>(undefined);
-  const isolateAccount = async (id: string | null) => {
-    if (authenticatedAccount.current === id) return;
-    authenticatedAccount.current = id;
-    setApiAccount(id);
+  useEffect(() => {
+    const clear = () => {
+      authenticatedAccount.current = null;
+      setModal(null);
+      setMessage(null);
+      void client.cancelQueries();
+      client.removeQueries({ predicate: (q) => q.queryKey[0] !== "world" });
+      client.setQueryData(["world"], null);
+    };
+    window.addEventListener("little-hint:account-cleared", clear);
+    return () =>
+      window.removeEventListener("little-hint:account-cleared", clear);
+  }, [client]);
+  const isolateAccount = async (id: string | null, sessionId?: string) => {
+    const identity = id ? `${id}:${sessionId ?? ""}` : null;
+    if (authenticatedAccount.current === identity) return;
+    authenticatedAccount.current = identity;
+    setApiAccount(id, sessionId);
     await client.cancelQueries({ predicate: (q) => q.queryKey[0] !== "world" });
     client.removeQueries({ predicate: (q) => q.queryKey[0] !== "world" });
     setModal(null);
@@ -206,7 +222,8 @@ export function App() {
         const next = hydrateWorld(
           await api<World>("world", undefined, { signal, timeoutMs: 10000 }),
         );
-        if (!signal.aborted) await isolateAccount(next.me.id);
+        if (!signal.aborted)
+          await isolateAccount(next.me.id, next.browserSessionId);
         return next;
       } catch (error) {
         if (error instanceof ApiError && error.status === 401) {
@@ -261,8 +278,14 @@ export function App() {
     const timer = setTimeout(() => setMessage(null), message.duration ?? 5000);
     return () => clearTimeout(timer);
   }, [message, toastHovered, toastFocused, toastBusy, toastError]);
+  const lastBrowserSession = useRef<string | null>(null);
+  if (query.data)
+    lastBrowserSession.current = query.data.browserSessionId ?? null;
   useEffect(() => {
-    if (query.data === null) void clearPushBinding().catch(() => {});
+    if (query.data === null)
+      void clearPushBinding(
+        capturePushBinding(lastBrowserSession.current),
+      ).catch(() => {});
     if (query.data)
       localStorage.setItem("little-hint:last-account", query.data.me.id);
   }, [query.data?.me.id]);
@@ -288,10 +311,11 @@ export function App() {
       });
     return () => titles.disconnect();
   }, [location.pathname, location.search, location.hash, !!query.data]);
+  const accountWork = captureAccountWork(query.data?.me.id ?? "");
   const mutate = async <T = any,>(path: string, body: unknown): Promise<T> => {
     if (!navigator.onLine)
       throw new Error("Go online to complete this action.");
-    const result = await api<T>(path, body);
+    const result = await accountWork.api<T>(path, body);
     if (["items", "reservations"].includes(path) && !(result as any)?.duplicate)
       localStorage.setItem("little-hint:engaged", "yes");
     await Promise.all([
@@ -304,6 +328,7 @@ export function App() {
       client.invalidateQueries({ queryKey: ["trash"] }),
       client.invalidateQueries({ queryKey: ["gift-summary"] }),
     ]);
+    accountWork.assertCurrent();
     return result;
   };
   if (!online && query.data === undefined)

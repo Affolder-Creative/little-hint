@@ -64,6 +64,7 @@ export function ProductImage({
       dispose();
       setReady(undefined);
       setFailed(undefined);
+      setRevoked(key);
     };
     const unsubscribe = onProductImageRevoked(
       url,
