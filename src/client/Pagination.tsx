@@ -1,4 +1,4 @@
-import { grantProductImages } from "./image-store";
+import { captureImageGrant, grantProductImages } from "./image-store";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "./api";
@@ -19,8 +19,9 @@ export function useCollection<T>(path: string, enabled = true) {
   return useQuery({
     queryKey: ["collection", world.me.id, path],
     queryFn: async ({ signal }) => {
+      const grant = captureImageGrant();
       const result = await api<T>(path, undefined, { signal });
-      grantProductImages(world.me.id, result);
+      if (!signal.aborted) grantProductImages(world.me.id, result, grant);
       return result;
     },
     placeholderData: (previous, query) => {
