@@ -15,6 +15,7 @@ const AGE = 30 * 86400000;
 type Usage = {
   key: string;
   account: string;
+  sessionId?: string | null;
   url: string;
   used: number;
   size: number;
@@ -28,6 +29,7 @@ let allowed = new Set<string>();
 let enabled = false;
 let prefetchEnabled = false;
 let generation = 0;
+let browserSessionId: string | null = null;
 let revocationVersion = 0;
 let accessVersion = 0;
 const accessRequests = new Map<string, number>();
@@ -118,15 +120,21 @@ async function transaction<T>(
     tx.onerror = tx.onabort = () => reject(tx.error);
   });
 }
+const imageStorageLock = <T,>(task: () => Promise<T>): Promise<T> =>
+  navigator.locks
+    ? navigator.locks.request("little-hint:image-storage", task)
+    : task();
 async function updateStores(
   run: (images: IDBObjectStore, usage: IDBObjectStore) => void,
 ) {
-  const database = await db();
-  return new Promise<void>((resolve, reject) => {
-    const tx = database.transaction(["images", "usage"], "readwrite");
-    run(tx.objectStore("images"), tx.objectStore("usage"));
-    tx.oncomplete = () => resolve();
-    tx.onerror = tx.onabort = () => reject(tx.error);
+  return imageStorageLock(async () => {
+    const database = await db();
+    return new Promise<void>((resolve, reject) => {
+      const tx = database.transaction(["images", "usage"], "readwrite");
+      run(tx.objectStore("images"), tx.objectStore("usage"));
+      tx.oncomplete = () => resolve();
+      tx.onerror = tx.onabort = () => reject(tx.error);
+    });
   });
 }
 const removeEntry = (key: string) =>
@@ -176,39 +184,81 @@ function cancel(speculativeOnly = false) {
     }
   }
 }
-export async function clearProductImages(broadcast = true) {
-  generation++;
-  prefetchEpoch++;
-  account = "";
-  enabled = prefetchEnabled = false;
-  allowed.clear();
-  revocations.clear();
-  accessRequests.clear();
-  memory.clear();
-  cancel();
+export function captureProductImages() {
+  // Queue the cross-tab lock synchronously, before any auth request can begin.
+  return imageStorageLock(entries).catch(() => [] as Usage[]);
+}
+export async function clearProductImages(
+  broadcast = true,
+  expectedSessionId?: string | null,
+  captured: Usage[] = [],
+) {
+  const clearView =
+    expectedSessionId === undefined || expectedSessionId === browserSessionId;
+  if (clearView) {
+    browserSessionId = null;
+    generation++;
+    prefetchEpoch++;
+    account = "";
+    enabled = prefetchEnabled = false;
+    allowed.clear();
+    revocations.clear();
+    accessRequests.clear();
+    cancel();
+    memory.clear();
+    window.dispatchEvent(new Event("product-images-cleared"));
+  }
   if (broadcast) {
     try {
-      if (channel) channel.postMessage("clear");
-      else localStorage.setItem(SIGNAL, `${Date.now()}-${Math.random()}`);
+      const message = {
+        sessionId: expectedSessionId,
+        captured,
+        nonce: crypto.randomUUID(),
+      };
+      if (channel) channel.postMessage(message);
+      else localStorage.setItem(SIGNAL, JSON.stringify(message));
     } catch {
       /* Storage can be unavailable. */
     }
   }
-  window.dispatchEvent(new Event("product-images-cleared"));
   await write(() =>
     updateStores((images, usage) => {
-      images.clear();
-      usage.clear();
+      if (expectedSessionId === undefined) {
+        images.clear();
+        usage.clear();
+        return;
+      }
+      const cursor = usage.openCursor();
+      cursor.onsuccess = () => {
+        const row = cursor.result;
+        if (!row) return;
+        const entry = row.value as Usage;
+        const prior = captured.find((item) => item.key === entry.key);
+        if (
+          !entry.sessionId ||
+          entry.sessionId === expectedSessionId ||
+          (prior && JSON.stringify(prior) === JSON.stringify(entry))
+        ) {
+          images.delete(entry.key);
+          row.delete();
+        }
+        row.continue();
+      };
     }),
   );
 }
 if (channel)
-  channel.onmessage = () => {
-    void clearProductImages(false);
+  channel.onmessage = (event) => {
+    void clearProductImages(false, event.data?.sessionId, event.data?.captured);
   };
 if (typeof window !== "undefined")
   window.addEventListener("storage", (event) => {
-    if (event.key === SIGNAL) void clearProductImages(false);
+    if (event.key === SIGNAL && event.newValue) {
+      try {
+        const data = JSON.parse(event.newValue);
+        void clearProductImages(false, data.sessionId, data.captured);
+      } catch {}
+    }
   });
 if (typeof window !== "undefined")
   window.addEventListener("offline", () => cancelImagePrefetch());
@@ -219,13 +269,20 @@ if (typeof document !== "undefined")
 
 export function configureProductImages(world: World | null | undefined) {
   if (!world) {
-    if (account) void clearProductImages();
+    if (account) void clearProductImages(true, browserSessionId);
     return;
   }
-  const nextEnabled = world.imageDelivery?.cacheEnabled === true;
-  if ((account && account !== world.me.id) || (enabled && !nextEnabled))
-    void clearProductImages();
+  // Without cross-tab ordering, use network photos rather than persist private bytes.
+  const nextEnabled = world.imageDelivery?.cacheEnabled === true && !!navigator.locks;
+  if (
+    (account &&
+      (account !== world.me.id ||
+        browserSessionId !== (world.browserSessionId ?? null))) ||
+    (enabled && !nextEnabled)
+  )
+    void clearProductImages(true, browserSessionId);
   account = world.me.id;
+  browserSessionId = world.browserSessionId ?? null;
   enabled = nextEnabled;
   prefetchEnabled = enabled && world.imageDelivery?.prefetchEnabled === true;
   if (world.paged) {
@@ -322,6 +379,7 @@ export async function loadProductImage(
   const prior = pending.get(url);
   if (prior) return prior.promise;
   const epoch = generation,
+    ownerSession = browserSessionId,
     owner = account;
   const photo = url.split("?")[0];
   const revocation = revocations.get(photo);
@@ -329,6 +387,7 @@ export async function loadProductImage(
   const controller = new AbortController();
   const valid = () =>
     generation === epoch &&
+    browserSessionId === ownerSession &&
     account === owner &&
     revocations.get(photo) === revocation &&
     permitted(url) &&
@@ -376,6 +435,7 @@ export async function loadProductImage(
       const usage: Usage = {
         key,
         account: owner,
+        sessionId: ownerSession,
         url,
         size: bytes.byteLength,
         used: Date.now(),

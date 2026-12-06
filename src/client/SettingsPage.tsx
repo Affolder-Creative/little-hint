@@ -37,6 +37,7 @@ import {
   NotificationDetails,
   PushSetup,
   clearPushBinding,
+  capturePushBinding,
 } from "./Notifications";
 import { SettingsNavigation, settingsSections } from "./SettingsNavigation";
 import { AccountClosure } from "./AccountClosure";
@@ -60,7 +61,13 @@ import {
   Mail,
 } from "lucide-react";
 import type { World } from "../shared/model";
-import { api, authClient, clearPersonalData } from "./api";
+import {
+  api,
+  authClient,
+  clearPersonalData,
+  currentBrowserSession,
+  capturePersonalDataSnapshot,
+} from "./api";
 import { useApp } from "./context";
 import { Avatar, Form, Field, Header, Logo } from "./components";
 import { GroupForm, GiftForm, value, getDrafts, draftKey } from "./forms";
@@ -946,15 +953,20 @@ export default function SettingsPage({
             <Action
               secondary
               onClick={async () => {
+                const sessionId = currentBrowserSession();
+                const snapshot = capturePersonalDataSnapshot();
+                const pushBinding = capturePushBinding();
                 const result = await authClient.signOut();
                 if (result.error)
                   throw new Error(
                     "We could not complete this account action. Check your connection and try again.",
                   );
-                await clearPushBinding().catch(() => {});
-                await clearPersonalData();
-                client.clear();
-                location.assign("/");
+                const cleared = clearPersonalData(sessionId, snapshot);
+                await clearPushBinding(pushBinding).catch(() => {});
+                if ((await cleared) && currentBrowserSession() === null) {
+                  client.clear();
+                  location.assign("/");
+                } else await client.invalidateQueries({ queryKey: ["world"] });
               }}
             >
               <LogOut size={17} />
@@ -1296,11 +1308,29 @@ function Security() {
             secondary
             label={`Sign out ${sessionName(s.userAgent)}, signed in ${formatDateTime(s.createdAt)}${s.id === current.data?.session.id ? " on this device" : ""}`}
             onClick={async () => {
+              const snapshot = capturePersonalDataSnapshot();
+              const pushBinding = capturePushBinding();
+              const active = await authClient.getSession({
+                query: { disableCookieCache: true },
+              });
+              if (active.error || !active.data?.session.id)
+                throw new Error(
+                  "We could not identify this browser's sign-in. Refresh and try again.",
+                );
               const r = await authClient.revokeSession({ token: s.token });
               if (r.error)
                 throw new Error(
                   "We could not update your sign-in settings. Check your connection and try again.",
                 );
+              if (s.id === active.data.session.id) {
+                const cleared = clearPersonalData(s.id, snapshot);
+                await clearPushBinding(pushBinding).catch(() => {});
+                if ((await cleared) && currentBrowserSession() === null) {
+                  client.clear();
+                  location.assign("/");
+                } else await client.invalidateQueries({ queryKey: ["world"] });
+                return;
+              }
               await client.invalidateQueries({ queryKey: ["sessions"] });
               await client.invalidateQueries({ queryKey: ["world"] });
               await client.invalidateQueries({ queryKey: ["current-session"] });

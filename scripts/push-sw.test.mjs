@@ -6,13 +6,15 @@ const source = await readFile(
   new URL("../src/service-worker/push.js", import.meta.url),
   "utf8",
 );
-function harness() {
+function harness(failBindingId) {
+  let failWrite = false;
   const handlers = {},
     saved = new Map(),
     notifications = [],
     badges = [],
     navigations = [],
-    messages = [];
+    messages = [],
+    acknowledgements = [];
   const windowClient = {
     url: "https://hint.example/",
     navigate: async (path) => navigations.push(path),
@@ -47,6 +49,14 @@ function harness() {
               get: (key) => operation(() => saved.get(key)),
               put: (value, key) =>
                 operation(() => {
+                  if (failWrite || (
+                    value.bindingId === failBindingId &&
+                    failBindingId !== undefined
+                  )) {
+                    failWrite = false;
+                    failBindingId = undefined;
+                    throw new Error("simulated storage failure");
+                  }
                   saved.set(key, value);
                   return key;
                 }),
@@ -55,9 +65,14 @@ function harness() {
           function operation(fn) {
             const req = {};
             setImmediate(() => {
-              req.result = fn();
-              req.onsuccess?.();
-              tx.oncomplete?.();
+              try {
+                req.result = fn();
+                req.onsuccess?.();
+                tx.oncomplete?.();
+              } catch (error) {
+                tx.error = error;
+                tx.onerror?.();
+              }
             });
             return req;
           }
@@ -71,15 +86,16 @@ function harness() {
       return request;
     },
   };
-  vm.runInNewContext(source, { self, indexedDB, URL, Promise, Number });
+  const restart = () => vm.runInNewContext(source, { self, indexedDB, URL, Promise, Number });
+  restart();
   async function run(type, event) {
     let work;
     handlers[type]({ ...event, waitUntil: (promise) => (work = promise) });
     await work;
   }
-  const message = (data) => run("message", { source: windowClient, data });
+  const message = (data) => run("message", { source: windowClient, data, ports: [{ postMessage: (value) => acknowledgements.push(value.ok) }] });
   const push = (data) => run("push", { data: { json: () => data } });
-  return { run, message, push, notifications, badges, navigations, messages };
+  return { run, message, push, notifications, badges, navigations, messages, acknowledgements, restart, failNextWrite: () => { failWrite = true; } };
 }
 test("push shows generic copy, updates badges, and asks open clients to refresh", async () => {
   const h = harness();
@@ -298,4 +314,101 @@ test("detailed previews stay generic for other categories and malformed payloads
     wishlistPreview: { version: 1, body: "PRIVATE" },
   });
   assert.equal(h.notifications.length, 7);
+});
+
+test("a delayed clear cannot erase a replacement binding for the same device", async () => {
+  const h = harness();
+  await h.message({ type: "BIND_PUSH", deviceId: "device", bindingId: "old" });
+  await h.message({
+    type: "BIND_PUSH",
+    deviceId: "device",
+    bindingId: "replacement",
+  });
+  await h.message({ type: "CLEAR_PUSH", bindingId: "old" });
+  await h.push({ deviceId: "device", unreadCount: 3, timestamp: 10 });
+  assert.deepEqual(h.badges, [3]);
+  await h.message({ type: "CLEAR_PUSH", bindingId: "replacement" });
+  assert.deepEqual(h.badges, [3, 0]);
+});
+
+test("same-device rebinding preserves the badge watermark", async () => {
+  const h = harness();
+  await h.message({ type: "BIND_PUSH", deviceId: "device", bindingId: "old" });
+  await h.message({
+    type: "UPDATE_BADGE",
+    deviceId: "device",
+    count: 0,
+    timestamp: 20,
+  });
+  await h.message({ type: "BIND_PUSH", deviceId: "device", bindingId: "new" });
+  await h.push({ deviceId: "device", unreadCount: 5, timestamp: 10 });
+  assert.deepEqual(h.badges, [0]);
+  await h.message({ type: "BIND_PUSH", deviceId: "other", bindingId: "other" });
+  await h.push({ deviceId: "other", unreadCount: 5, timestamp: 10 });
+  assert.deepEqual(h.badges, [0, 5]);
+});
+test("failed binds are not acknowledged and the last confirmed binding clears after restart", async () => {
+  const h = harness("failed");
+  await h.message({ type: "BIND_PUSH", deviceId: "device", bindingId: "old" });
+  await h.message({
+    type: "UPDATE_BADGE",
+    deviceId: "device",
+    count: 2,
+    timestamp: 20,
+  });
+  await assert.rejects(
+    h.message({ type: "BIND_PUSH", deviceId: "device", bindingId: "failed" }),
+    /simulated storage failure/,
+  );
+  assert.equal(h.acknowledgements.at(-1), false);
+  h.restart();
+  await h.message({ type: "CLEAR_PUSH", bindingId: "old" });
+  assert.equal(h.acknowledgements.at(-1), true);
+  assert.deepEqual(h.badges, [2, 0]);
+});
+
+test("failed clear storage can be retried after restart without accepting old pushes", async () => {
+  const h = harness();
+  await h.message({ type: "BIND_PUSH", deviceId: "device", bindingId: "bound" });
+  h.failNextWrite();
+  await assert.rejects(h.message({ type: "CLEAR_PUSH", bindingId: "bound" }), /simulated storage failure/);
+  assert.equal(h.acknowledgements.at(-1), false);
+  h.restart();
+  await h.message({ type: "CLEAR_PUSH", bindingId: "bound" });
+  await h.message({ type: "CLEAR_PUSH", bindingId: "bound" });
+  await h.push({ deviceId: "device", unreadCount: 3, timestamp: 30 });
+  assert.equal(h.notifications.length, 0);
+  assert.deepEqual(h.badges, [0, 0]);
+});
+
+test("an uncertain bind clears either durable candidate but rejects a newer replacement", async () => {
+  for (const persisted of [false, true]) {
+    const h = harness(persisted ? undefined : "pending");
+    await h.message({ type: "BIND_PUSH", deviceId: "old-device", bindingId: "old" });
+    const acknowledgements = [];
+    await h.run("message", {
+      source: { url: "https://hint.example/" },
+      data: { type: "GET_PUSH_BINDING" },
+      ports: [{ postMessage: (reply) => acknowledgements.push(reply) }],
+    });
+    assert.equal(acknowledgements[0].bindingId, "old");
+    // No port models a lost acknowledgement after the write commits.
+    const bind = h.run("message", {
+      source: { url: "https://hint.example/" },
+      data: { type: "BIND_PUSH", deviceId: "new-device", bindingId: "pending" },
+    });
+    if (persisted) await bind;
+    else await assert.rejects(bind, /simulated storage failure/);
+    h.restart();
+    await h.message({ type: "CLEAR_PUSH", bindingId: "pending", previousBindingId: "old" });
+    assert.equal(h.acknowledgements.at(-1), true);
+    await h.push({ deviceId: "old-device", unreadCount: 3, timestamp: 30 });
+    await h.push({ deviceId: "new-device", unreadCount: 3, timestamp: 30 });
+    assert.equal(h.notifications.length, 0);
+    await h.message({ type: "BIND_PUSH", deviceId: "replacement", bindingId: "replacement" });
+    await h.message({ type: "CLEAR_PUSH", bindingId: "pending", previousBindingId: "old" });
+    assert.equal(h.acknowledgements.at(-1), false);
+    await h.push({ deviceId: "replacement", unreadCount: 1, timestamp: 40 });
+    assert.equal(h.notifications.length, 1);
+  }
 });
