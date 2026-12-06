@@ -285,6 +285,7 @@ test("a delayed device sign-out does not reset a replacement session in another 
   await page.evaluate(() => {
     localStorage.setItem("little-hint:drafts:fixture", "old draft");
     localStorage.setItem("little-hint:draft-optin:fixture", "yes");
+    localStorage.setItem("little-hint:drafts:revoked-only", "private old draft");
   });
   await page
     .getByRole("button", { name: /Sign out .* on this device/ })
@@ -317,11 +318,23 @@ test("a delayed device sign-out does not reset a replacement session in another 
   state.pushDevices = [
     { id: "replacement-device", label: "Replacement device", current: true },
   ];
-  const oldPageDone = page.waitForURL((url) => url.pathname === "/", {
-    waitUntil: "domcontentloaded",
-  });
+  // Cleanup may observe the replacement session before its IndexedDB work
+  // finishes and refresh in place instead of navigating. Both paths reload world.
+  const oldPageDone = page.waitForResponse((response) =>
+    new URL(response.url()).pathname.endsWith("/world"),
+  );
   release();
   await oldPageDone;
+  await expect
+    .poll(() =>
+      replacement.evaluate(() =>
+        localStorage.getItem("little-hint:drafts:revoked-only"),
+      ),
+    )
+    .toBeNull();
+  await expect(
+    page.getByRole("button", { name: "Add item", exact: true }),
+  ).toBeEnabled();
   await expect(replacement.getByRole("dialog")).toBeVisible();
   expect(
     await replacement.evaluate(() =>
