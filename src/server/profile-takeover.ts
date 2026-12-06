@@ -1,4 +1,5 @@
 import { kinds, type Actor, type Person, type State } from "../shared/model";
+import { reconcileAccess } from "./domain-access";
 import { fail, touch } from "./domain-common";
 export function takeOverProfile(
   s: State,
@@ -203,5 +204,6 @@ export function takeOverProfile(
   managed.mergedIntoId = account.id;
   touch(managed);
   touch(account);
+  reconcileAccess(s);
   return account.id;
 }
