@@ -44,6 +44,24 @@ function setup(shared = true) {
   return { ...f, guardian, shopper, group, child, list, item };
 }
 describe("managed profiles", () => {
+  it("names a private profile in its valid handoff invitation only while the owner still authorizes it", () => {
+    const f = setup(false);
+    const incoming = f.actors[4];
+    command(f.state, f.guardian, "people.link", {
+      id: f.child.id,
+      email: incoming.email,
+    });
+    const link = f.state.links.at(-1)!;
+    expect(personVisible(f.state, incoming, f.child)).toBe(false);
+    expect(
+      world(f.state, incoming).links.find((l) => l.id === link.id)?.targetName,
+    ).toBe(f.child.name);
+    f.child.managedOwnerId = f.shopper.id;
+    f.child.guardians = [f.shopper.id];
+    expect(
+      world(f.state, incoming).links.find((l) => l.id === link.id)?.targetName,
+    ).toBeUndefined();
+  });
   it("does not resolve private names through retained takeover and ownership invitations", () => {
     const f = setup();
     command(f.state, f.guardian, "people.link", {

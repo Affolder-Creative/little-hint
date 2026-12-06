@@ -1043,7 +1043,16 @@ export function world(
         ...l,
         targetName:
           l.kind === "profile"
-            ? people.find((p) => p.id === l.targetId)?.name
+            ? s.people.find(
+                (p) =>
+                  p.id === l.targetId &&
+                  (people.some((visible) => visible.id === p.id) ||
+                    (!l.cancelled &&
+                      !p.userId &&
+                      !p.mergedIntoId &&
+                      profileOwner(p) === l.userId &&
+                      l.email === normalizedEmail(a.email))),
+              )?.name
             : l.kind === "ownership"
               ? s.groups.find(
                   (g) => g.id === l.targetId && groupAccess(s, a, g.id),
@@ -1285,8 +1294,7 @@ function prepareGroupProductEdits(
   products: z.infer<typeof productInput>[],
 ) {
   const ids = products.flatMap((p) => (p.id ? [p.id] : []));
-  if (new Set(ids).size !== ids.length)
-    fail(400, "Choose each product once.");
+  if (new Set(ids).size !== ids.length) fail(400, "Choose each product once.");
   const editable = new Map(
     groupProducts(s, parent)
       .filter((child) => itemVisible(s, a, child) && canEdit(s, a, child))
