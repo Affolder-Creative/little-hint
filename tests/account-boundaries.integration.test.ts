@@ -100,6 +100,22 @@ describe.skipIf(!url)("browser account-bound writes", () => {
     await storage?.pool.end();
     vi.unstubAllEnvs();
   });
+  it("identifies browser sessions without exposing authentication tokens", async () => {
+    const first = (
+      await app.inject({ url: "/api/v1/world", headers: { cookie } })
+    ).json();
+    const second = (
+      await app.inject({
+        url: "/api/v1/world",
+        headers: { cookie: otherCookie },
+      })
+    ).json();
+    expect(first.browserSessionId).toEqual(expect.any(String));
+    expect(second.browserSessionId).not.toBe(first.browserSessionId);
+    const { rows } = await storage.pool.query("SELECT token FROM session");
+    for (const row of rows)
+      expect(JSON.stringify(first)).not.toContain(row.token);
+  });
   it("rejects stale-tab writes and uploads before changing the new account", async () => {
     const headers = {
       origin,

@@ -1296,16 +1296,24 @@ function Security() {
             secondary
             label={`Sign out ${sessionName(s.userAgent)}, signed in ${formatDateTime(s.createdAt)}${s.id === current.data?.session.id ? " on this device" : ""}`}
             onClick={async () => {
+              const active = await authClient.getSession({
+                query: { disableCookieCache: true },
+              });
+              if (active.error || !active.data?.session.id)
+                throw new Error(
+                  "We could not identify this browser's sign-in. Refresh and try again.",
+                );
               const r = await authClient.revokeSession({ token: s.token });
               if (r.error)
                 throw new Error(
                   "We could not update your sign-in settings. Check your connection and try again.",
                 );
-              if (s.id === current.data?.session.id) {
+              if (s.id === active.data.session.id) {
                 await clearPushBinding().catch(() => {});
-                await clearPersonalData();
-                client.clear();
-                location.assign("/");
+                if (await clearPersonalData(s.id)) {
+                  client.clear();
+                  location.assign("/");
+                } else await client.invalidateQueries({ queryKey: ["world"] });
                 return;
               }
               await client.invalidateQueries({ queryKey: ["sessions"] });

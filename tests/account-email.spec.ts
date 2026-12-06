@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { stagingFixtures } from "../src/server/staging-fixtures";
 import { world } from "../src/server/domain";
@@ -112,34 +112,49 @@ test("email change verifies both addresses and keeps failed codes recoverable", 
   ).toBeFocused();
 });
 
-test("signing out this device clears private browser drafts", async ({
-  page,
-}) => {
+async function deviceFixture(page: Page) {
   const f = stagingFixtures();
-  let signedOut = false;
-  const session = {
-    id: "current-test-session",
-    token: "isolated-test-token",
-    userAgent: "Test browser",
-    createdAt: new Date().toISOString(),
-    expiresAt: new Date(Date.now() + 60000).toISOString(),
+  const state = {
+    signedOut: false,
+    lookupUnavailable: false,
+    revocations: 0,
+    beforeRevoke: async () => {},
+    session: {
+      id: "current-test-session",
+      token: "isolated-test-token",
+      userAgent: "Test browser",
+      createdAt: new Date().toISOString(),
+      expiresAt: new Date(Date.now() + 60000).toISOString(),
+    },
   };
-  await page.context().route("**/api/**", (route) => {
+  await page.context().route("**/api/**", async (route) => {
     const path = new URL(route.request().url()).pathname;
     if (path.endsWith("/world"))
       return route.fulfill(
-        signedOut
+        state.signedOut
           ? { status: 401, json: { error: "Sign in" } }
-          : { json: world(f.state, f.actors[0]) },
+          : {
+              json: {
+                ...world(f.state, f.actors[0]),
+                browserSessionId: state.session.id,
+              },
+            },
       );
     if (path.endsWith("/push"))
       return route.fulfill({ json: { publicKey: null, devices: [] } });
     if (path.endsWith("/get-session"))
-      return route.fulfill({ json: { session, user: { id: f.actors[0].id } } });
+      return route.fulfill(
+        state.lookupUnavailable
+          ? { status: 503, json: { message: "Session lookup unavailable" } }
+          : { json: { session: state.session, user: { id: f.actors[0].id } } },
+      );
     if (path.endsWith("/list-sessions"))
-      return route.fulfill({ json: [session] });
+      return route.fulfill({ json: [state.session] });
     if (path.endsWith("/revoke-session")) {
-      signedOut = true;
+      const revoked = state.session.id;
+      state.revocations++;
+      await state.beforeRevoke();
+      if (state.session.id === revoked) state.signedOut = true;
       return route.fulfill({ json: { status: true } });
     }
     if (path.includes("list-user-passkeys")) return route.fulfill({ json: [] });
@@ -148,6 +163,13 @@ test("signing out this device clears private browser drafts", async ({
       json: { error: "Unavailable in fixture" },
     });
   });
+  return state;
+}
+
+test("signing out this device clears private browser drafts", async ({
+  page,
+}) => {
+  const state = await deviceFixture(page);
   await page.goto("/settings?section=security");
   const other = await page.context().newPage();
   await other.clock.install();
@@ -170,7 +192,7 @@ test("signing out this device clears private browser drafts", async ({
     .getByRole("button", { name: /Sign out .* on this device/ })
     .click();
   await signedOutPage;
-  await expect.poll(() => signedOut).toBe(true);
+  await expect.poll(() => state.signedOut).toBe(true);
   await expect
     .poll(() =>
       page.evaluate(() =>
@@ -194,4 +216,88 @@ test("signing out this device clears private browser drafts", async ({
     other.getByRole("button", { name: "Add item", exact: true }),
   ).toHaveCount(0);
   await other.close();
+});
+
+test("device revocation requires a fresh current-session identification", async ({
+  page,
+}) => {
+  const state = await deviceFixture(page);
+  state.lookupUnavailable = true;
+  await page.goto("/settings?section=security");
+  await page.evaluate(() =>
+    localStorage.setItem(
+      "little-hint:draft:private",
+      "keep until sign-out succeeds",
+    ),
+  );
+  const revoke = page.getByRole("button", { name: /Sign out .*signed in/ });
+  await revoke.click();
+  await expect(
+    page.getByText(
+      "We could not identify this browser's sign-in. Refresh and try again.",
+    ),
+  ).toBeVisible();
+  expect(state.revocations).toBe(0);
+  expect(
+    await page.evaluate(() =>
+      localStorage.getItem("little-hint:draft:private"),
+    ),
+  ).toBeTruthy();
+  state.lookupUnavailable = false;
+  const navigated = page.waitForURL((url) => url.pathname === "/", {
+    waitUntil: "domcontentloaded",
+  });
+  await revoke.click();
+  await navigated;
+  expect(state.revocations).toBe(1);
+  expect(
+    await page.evaluate(() =>
+      localStorage.getItem("little-hint:draft:private"),
+    ),
+  ).toBeNull();
+});
+
+test("a delayed device sign-out does not reset a replacement session in another tab", async ({
+  page,
+}) => {
+  const state = await deviceFixture(page);
+  let release!: () => void;
+  state.beforeRevoke = () =>
+    new Promise<void>((resolve) => {
+      release = resolve;
+    });
+  await page.goto("/settings?section=security");
+  await page
+    .getByRole("button", { name: /Sign out .* on this device/ })
+    .click();
+  await expect.poll(() => state.revocations).toBe(1);
+  // A same-account replacement session must be a different browser lifetime.
+  state.session = {
+    ...state.session,
+    id: "replacement-session",
+    token: "replacement-test-token",
+  };
+  const replacement = await page.context().newPage();
+  await replacement.clock.install();
+  await replacement.goto(page.url());
+  await replacement
+    .getByRole("button", { name: "Add item", exact: true })
+    .click();
+  await expect(replacement.getByRole("dialog")).toBeVisible();
+  await replacement.evaluate(() =>
+    sessionStorage.setItem("little-hint:scroll", "replacement session marker"),
+  );
+  const oldPageDone = page.waitForURL((url) => url.pathname === "/", {
+    waitUntil: "domcontentloaded",
+  });
+  release();
+  await oldPageDone;
+  await expect(replacement.getByRole("dialog")).toBeVisible();
+  expect(
+    await replacement.evaluate(() =>
+      sessionStorage.getItem("little-hint:scroll"),
+    ),
+  ).toBe("replacement session marker");
+  expect(state.signedOut).toBe(false);
+  await replacement.close();
 });

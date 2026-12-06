@@ -25,12 +25,15 @@ export const isConnectionError = (error: unknown) =>
   (error instanceof ApiError && error.status >= 500);
 let pendingWrites = 0;
 let accountId: string | null = null;
+let browserSessionId: string | null = null;
 let generation = 0;
 let accountRequests = new AbortController();
 const uncertain = new Map<string, string>();
-export function setApiAccount(id: string | null) {
-  if (id === accountId) return;
+export function setApiAccount(id: string | null, sessionId?: string) {
+  const nextSessionId = id ? (sessionId ?? null) : null;
+  if (id === accountId && nextSessionId === browserSessionId) return;
   accountId = id;
+  browserSessionId = nextSessionId;
   generation++;
   accountRequests.abort();
   accountRequests = new AbortController();
@@ -42,7 +45,8 @@ const accountChannel =
   typeof window !== "undefined" && typeof BroadcastChannel !== "undefined"
     ? new BroadcastChannel(accountClearSignal)
     : undefined;
-function invalidateLocalAccount() {
+function invalidateLocalAccount(expectedSessionId?: string) {
+  if (expectedSessionId && expectedSessionId !== browserSessionId) return false;
   setApiAccount(null);
   try {
     sessionStorage.removeItem("little-hint:scroll");
@@ -51,11 +55,28 @@ function invalidateLocalAccount() {
   }
   if (typeof window !== "undefined")
     window.dispatchEvent(new Event("little-hint:account-cleared"));
+  return true;
 }
-if (accountChannel) accountChannel.onmessage = () => invalidateLocalAccount();
+function receiveAccountClear(data: unknown) {
+  if (
+    data &&
+    typeof data === "object" &&
+    "sessionId" in data &&
+    typeof data.sessionId === "string"
+  )
+    invalidateLocalAccount(data.sessionId);
+}
+if (accountChannel)
+  accountChannel.onmessage = (event) => receiveAccountClear(event.data);
 if (typeof window !== "undefined")
   window.addEventListener("storage", (event) => {
-    if (event.key === accountClearSignal) invalidateLocalAccount();
+    if (event.key === accountClearSignal && event.newValue) {
+      try {
+        receiveAccountClear(JSON.parse(event.newValue));
+      } catch {
+        /* Ignore malformed storage signals. */
+      }
+    }
   });
 export async function api<T = any>(
   path: string,
@@ -192,18 +213,28 @@ export function captureAccountWork(id: string, live = () => true) {
     },
   };
 }
-export async function clearPersonalData() {
-  invalidateLocalAccount();
+export async function clearPersonalData(
+  expectedSessionId = browserSessionId ?? undefined,
+) {
+  const cleared = invalidateLocalAccount(expectedSessionId);
+  const clearedGeneration = generation;
   for (const k of Object.keys(localStorage))
     if (k.startsWith("little-hint:draft") || k === "little-hint:last-account")
       localStorage.removeItem(k);
   try {
-    if (accountChannel) accountChannel.postMessage("clear");
-    else localStorage.setItem(accountClearSignal, crypto.randomUUID());
+    if (expectedSessionId) {
+      const signal = {
+        sessionId: expectedSessionId,
+        nonce: crypto.randomUUID(),
+      };
+      if (accountChannel) accountChannel.postMessage(signal);
+      else localStorage.setItem(accountClearSignal, JSON.stringify(signal));
+    }
   } catch {
     /* Other tabs still reject writes against the authenticated actor. */
   }
   await clearProductImages();
+  return cleared && clearedGeneration === generation;
 }
 export const dollars = (cents: number | null | undefined) =>
   cents == null

@@ -204,10 +204,11 @@ export function App() {
     return () =>
       window.removeEventListener("little-hint:account-cleared", clear);
   }, [client]);
-  const isolateAccount = async (id: string | null) => {
-    if (authenticatedAccount.current === id) return;
-    authenticatedAccount.current = id;
-    setApiAccount(id);
+  const isolateAccount = async (id: string | null, sessionId?: string) => {
+    const identity = id ? `${id}:${sessionId ?? ""}` : null;
+    if (authenticatedAccount.current === identity) return;
+    authenticatedAccount.current = identity;
+    setApiAccount(id, sessionId);
     await client.cancelQueries({ predicate: (q) => q.queryKey[0] !== "world" });
     client.removeQueries({ predicate: (q) => q.queryKey[0] !== "world" });
     setModal(null);
@@ -220,7 +221,8 @@ export function App() {
         const next = hydrateWorld(
           await api<World>("world", undefined, { signal, timeoutMs: 10000 }),
         );
-        if (!signal.aborted) await isolateAccount(next.me.id);
+        if (!signal.aborted)
+          await isolateAccount(next.me.id, next.browserSessionId);
         return next;
       } catch (error) {
         if (error instanceof ApiError && error.status === 401) {

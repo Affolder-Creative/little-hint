@@ -89,3 +89,15 @@ it("clears private drafts and invalidates queued work at sign-out", async () => 
   expect(Object.keys(storage)).toEqual(["little-hint:theme"]);
   expect(() => work.assertCurrent()).toThrow("account changed");
 });
+
+it("does not invalidate replacement-session work when old sign-out cleanup completes", async () => {
+  vi.stubGlobal("localStorage", { removeItem: vi.fn(), setItem: vi.fn() });
+  vi.stubGlobal("sessionStorage", { removeItem: vi.fn() });
+  setApiAccount("alice", "old-session");
+  const old = captureAccountWork("alice");
+  setApiAccount("alice", "replacement-session");
+  const replacement = captureAccountWork("alice");
+  expect(await clearPersonalData("old-session")).toBe(false);
+  expect(() => old.assertCurrent()).toThrow("account changed");
+  expect(() => replacement.assertCurrent()).not.toThrow();
+});

@@ -319,7 +319,7 @@ export async function makeApp(options: { browserTest?: boolean } = {}) {
       return reply.send(await response.text());
     },
   });
-  async function actor(req: { headers: any }): Promise<Actor> {
+  async function authenticatedSession(req: { headers: any }) {
     const session = await auth.api.getSession({
       headers: fromNodeHeaders(req.headers),
     });
@@ -328,6 +328,10 @@ export async function makeApp(options: { browserTest?: boolean } = {}) {
     const expectedAccount = req.headers["x-little-hint-account"];
     if (expectedAccount !== undefined && expectedAccount !== session.user.id)
       fail(409, "Your account changed. Reopen this page to continue.");
+    return session;
+  }
+  async function actor(req: { headers: any }): Promise<Actor> {
+    const session = await authenticatedSession(req);
     return {
       id: session.user.id,
       email: session.user.email,
@@ -350,7 +354,12 @@ export async function makeApp(options: { browserTest?: boolean } = {}) {
     return { a, sessionId: session.session.id };
   });
   app.get("/api/v1/world", async (req) => {
-    const a = await actor(req);
+    const session = await authenticatedSession(req);
+    const a = {
+      id: session.user.id,
+      email: session.user.email,
+      name: session.user.name,
+    };
     const notificationAsOf = Date.now();
     const paged = req.headers["x-little-hint-world"] === "paged-v1";
     const state = paged ? await readCollectionState() : await readState();
@@ -360,6 +369,7 @@ export async function makeApp(options: { browserTest?: boolean } = {}) {
         ? collectionWorld(state, a)
         : world(state, a, req.headers["x-little-hint-world"] === "compact")),
       productLookupEnabled: productLookupEnabled(cfg),
+      browserSessionId: session.session.id,
       sms: smsInfo(cfg),
       telegram: telegramInfo(cfg),
       canCreateGroups: canCreateGroups(state, a),
