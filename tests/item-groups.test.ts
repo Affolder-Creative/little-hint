@@ -1,6 +1,6 @@
 import { commandWithAudience as command } from "./discussion-command";
 import { expect, it } from "vitest";
-import { giftView } from "../src/server/domain";
+import { giftView, stamp } from "../src/server/domain";
 import { itemPage } from "../src/server/collections";
 import { itemVisible } from "../src/server/domain-access";
 import { wishlistFixture } from "./wishlist-fixture";
@@ -195,8 +195,9 @@ it("locks an idea group's recipients after any child gift plan", () => {
 it("preserves a whole grouped draft when co-management access ends", () => {
   const f = wishlistFixture();
   const person = f.people[0];
+  const grantId = crypto.randomUUID();
   f.s.coManagement.push({
-    id: crypto.randomUUID(),
+    id: grantId,
     revision: 1,
     createdAt: new Date().toISOString(),
     personId: person.id,
@@ -206,20 +207,20 @@ it("preserves a whole grouped draft when co-management access ends", () => {
     expiresAt: new Date().toISOString(),
     status: "active",
   });
+  const photo = { ...stamp(), userId: f.reader.id, file: "product.webp" };
+  f.s.media.push(photo);
+  const image = `/api/v1/media/${photo.id}`;
   const draft = command(f.s, f.reader, "items.create", {
     kind: "group",
     title: "Draft set",
     listId: f.list.id,
     publicationState: "draft",
-    products: [{ title: "A" }, { title: "B" }],
+    products: [{ title: "A", images: [image] }, { title: "B" }],
   }) as GiftView;
-  f.s.coManagement[0].status = "ended";
-  command(f.s, f.john, "items.create", {
-    title: "Trigger reconciliation",
-    listId: f.list.id,
-  });
+  command(f.s, f.john, "co-management.end", { id: grantId });
   const recovered = f.s.recoveredDrafts.find((d) => d.sourceId === draft.id);
   expect(recovered?.products?.map((p) => p.title)).toEqual(["A", "B"]);
+  expect(recovered?.products?.[0].images).toEqual([image]);
   expect(f.s.recoveredDrafts).toHaveLength(1);
   expect(f.s.items.some((i) => i.parentItemId === draft.id)).toBe(false);
 });

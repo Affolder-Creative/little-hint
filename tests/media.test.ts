@@ -123,6 +123,7 @@ it("collects aged abandoned uploads but preserves recent uploads and all referen
     "import",
     "discovery",
     "recovered",
+    "recovered-product",
   ]) {
     s.media.push({
       id,
@@ -154,20 +155,32 @@ it("collects aged abandoned uploads but preserves recent uploads and all referen
     candidates: [{ image: "/api/v1/media/discovery" }],
   } as any);
   vi.mocked(transact).mockImplementationOnce(async (fn) => fn(s, {} as never));
+  const content = {
+    title: "Unfinished",
+    description: "",
+    url: "",
+    image: "",
+    priceCents: null,
+    currency: "USD" as const,
+    quantity: 1,
+    tags: [],
+  };
   s.recoveredDrafts.push({
+    ...content,
     id: "recovery",
     sourceId: "removed-wish",
     revision: 1,
     createdAt: now,
     userId: "helper",
-    title: "Unfinished",
-    description: "",
-    url: "",
     image: "/api/v1/media/recovered",
-    priceCents: null,
-    currency: "USD",
-    quantity: 1,
-    tags: [],
+    kind: "group",
+    products: [
+      {
+        ...content,
+        kind: "group",
+        products: [{ ...content, images: ["/api/v1/media/recovered-product"] }],
+      },
+    ],
   });
   await removeDeletedMedia();
   expect(s.media.map((m) => m.id)).toEqual([
@@ -177,14 +190,18 @@ it("collects aged abandoned uploads but preserves recent uploads and all referen
     "import",
     "discovery",
     "recovered",
+    "recovered-product",
   ]);
   expect(await readdir(directory)).not.toContain("orphan.webp");
   expect(await readdir(directory)).not.toContain("orphan.webp.card-v1.webp");
+  expect(await readdir(directory)).toContain("recovered-product.webp.card-v1.webp");
   s.recoveredDrafts = [];
   vi.mocked(transact).mockImplementationOnce(async (fn) => fn(s, {} as never));
   await removeDeletedMedia();
   expect(s.media.some((m) => m.id === "recovered")).toBe(false);
   expect(await readdir(directory)).not.toContain("recovered.webp");
+  expect(s.media.some((m) => m.id === "recovered-product")).toBe(false);
+  expect(await readdir(directory)).not.toContain("recovered-product.webp.card-v1.webp");
 });
 
 it("purges closed-account uploads even if a delayed job leaves a stale reference", async () => {

@@ -10,6 +10,9 @@ import {
 import { stamp } from "../src/server/domain-common";
 import type { Exchange } from "../src/shared/model";
 import { sql } from "drizzle-orm";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
 const mail = vi.hoisted(() => vi.fn());
 vi.mock("../src/server/notifications", async (original) => ({
   ...(await original<typeof import("../src/server/notifications")>()),
@@ -41,16 +44,16 @@ describe.skipIf(!url)("atomic account closure", () => {
       },
       payload: body as any,
     });
-  async function signIn() {
+  async function signIn(address = email) {
     const sent = await post(
       "/api/auth/email-otp/send-verification-otp",
-      { email, type: "sign-in" },
+      { email: address, type: "sign-in" },
       "",
     );
     expect(sent.statusCode, sent.body).toBe(200);
     const response = await post(
       "/api/auth/sign-in/email-otp",
-      { email, otp: mail.mock.calls.at(-1)![1].code },
+      { email: address, otp: mail.mock.calls.at(-1)![1].code },
       "",
     );
     expect(response.statusCode, response.body).toBe(200);
@@ -819,6 +822,106 @@ describe.skipIf(!url)("atomic account closure", () => {
       await storage.pool.query("DROP FUNCTION reject_test_closure()");
     }
   });
+  it("retains a nested recovered photo for its draft author after the uploader closes", async () => {
+    const authorId = "draft-author";
+    const outsiderId = "draft-outsider";
+    const authorEmail = "draft-author@example.test";
+    const outsiderEmail = "draft-outsider@example.test";
+    await storage.pool.query(
+      'INSERT INTO "user" (id,name,email,email_verified) VALUES ($1,$2,$3,true), ($4,$5,$6,true)',
+      [
+        authorId,
+        "Draft Author",
+        authorEmail,
+        outsiderId,
+        "Outsider",
+        outsiderEmail,
+      ],
+    );
+    const media = {
+      ...stamp(),
+      createdAt: "2020-01-01T00:00:00Z",
+      userId: id,
+      file: "product.webp",
+    };
+    const url = `/api/v1/media/${media.id}`;
+    const accessUrl = `/api/v1/media/access?ids=${media.id}`;
+    const content = {
+      title: "Recovered draft",
+      description: "",
+      url: "",
+      image: "",
+      priceCents: null,
+      currency: "USD" as const,
+      quantity: 1,
+      tags: [],
+    };
+    await storage.transact((s) => {
+      s.people.push(
+        { ...stamp(), userId: authorId, name: "Draft Author", guardians: [] },
+        { ...stamp(), userId: outsiderId, name: "Outsider", guardians: [] },
+      );
+      s.media.push(media);
+      s.recoveredDrafts.push({
+        ...content,
+        ...stamp(),
+        sourceId: stamp().id,
+        userId: authorId,
+        kind: "group",
+        products: [{ ...content, title: "Product", images: [url] }],
+      });
+    });
+    const authorHeaders = { cookie: await signIn(authorEmail) };
+    // The fourth sign-in from the same test client needs a fresh OTP window.
+    clock += 61_000;
+    vi.setSystemTime(clock);
+    const outsiderHeaders = { cookie: await signIn(outsiderEmail) };
+    const directory = await mkdtemp(path.join(tmpdir(), "hint-closure-media-"));
+    const previousUploadDir = process.env.UPLOAD_DIR;
+    process.env.UPLOAD_DIR = directory;
+    try {
+      const image = Buffer.from("stored product image");
+      await writeFile(path.join(directory, media.file), image);
+      const closed = await post(
+        "/api/v1/account/closure/confirm",
+        await start(),
+      );
+      expect(closed.statusCode, closed.body).toBe(200);
+      const retained = (await storage.readState()).media.find(
+        (m) => m.id === media.id,
+      );
+      expect(retained?.userId).toBeTruthy();
+      expect(retained?.userId).not.toBe(id);
+      expect(retained?.deletedAt).toBeUndefined();
+      expect(retained?.purgeAfterAccountClosure).toBeUndefined();
+
+      const { removeDeletedMedia } = await import("../src/server/media");
+      await removeDeletedMedia();
+      const access = await app.inject({
+        url: accessUrl,
+        headers: authorHeaders,
+      });
+      expect(access.statusCode).toBe(200);
+      expect(access.json()).toEqual([media.id]);
+      const photo = await app.inject({ url, headers: authorHeaders });
+      expect(photo.statusCode, photo.body).toBe(200);
+      expect(photo.rawPayload).toEqual(image);
+      const outsiderAccess = await app.inject({
+        url: accessUrl,
+        headers: outsiderHeaders,
+      });
+      expect(outsiderAccess.statusCode).toBe(200);
+      expect(outsiderAccess.json()).toEqual([]);
+      expect(
+        (await app.inject({ url, headers: outsiderHeaders })).statusCode,
+      ).toBe(404);
+    } finally {
+      if (previousUploadDir === undefined) delete process.env.UPLOAD_DIR;
+      else process.env.UPLOAD_DIR = previousUploadDir;
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
+
   it("commits closure once, cascades credentials, and rejects late writes and old devices", async () => {
     await storage.pool.query(
       "INSERT INTO passkey (id,public_key,user_id,credential_id,counter,device_type,backed_up) VALUES ($1,$2,$3,$4,0,$5,false)",

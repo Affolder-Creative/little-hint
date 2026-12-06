@@ -11,7 +11,7 @@ import { administersGroup } from "./domain-access";
 import { registerAdminRoles } from "./admin-roles";
 import { discussionAudience } from "./discussion-access";
 import { itemPhotoLimit } from "./photo-config";
-import { itemPhotos } from "../shared/item-photos";
+import { itemPhotos, recoveredDraftPhotos } from "../shared/item-photos";
 import { priceReport } from "./price-report";
 import { sql } from "drizzle-orm";
 import { registerAdminAccounts } from "./admin-accounts";
@@ -825,7 +825,7 @@ export async function makeApp(options: { browserTest?: boolean } = {}) {
       const recovered = s.recoveredDrafts.some(
         (d) =>
           d.userId === a.id &&
-          itemPhotos(d).includes(`/api/v1/media/${req.params.id}`),
+          recoveredDraftPhotos(d).includes(`/api/v1/media/${req.params.id}`),
       );
       if (
         !m ||

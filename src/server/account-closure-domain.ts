@@ -1,6 +1,10 @@
 import { receivedGiftVisible } from "./giving";
 import { reconcileCoManagement } from "./co-management";
-import { itemPhotos, removeItemPhoto } from "../shared/item-photos";
+import {
+  itemPhotos,
+  recoveredDraftPhotos,
+  removeItemPhoto,
+} from "../shared/item-photos";
 import { reconcileEventParticipants, reconcileHouseholds } from "./domain";
 import { profileOwner, managerCandidates } from "./profile-management";
 import { randomUUID } from "node:crypto";
@@ -725,17 +729,15 @@ export function closeAccountData(
   s.usage = s.usage.filter((u) => !u.key.split(":").includes(a.id));
   for (const m of s.media.filter((m) => m.userId === a.id)) {
     m.userId = anonymous;
+    const url = `/api/v1/media/${m.id}`;
     if (
       (options.keepSharedContent &&
-        s.items.some((i) => itemPhotos(i).includes(`/api/v1/media/${m.id}`))) ||
-      s.recoveredDrafts.some((d) =>
-        itemPhotos(d).includes(`/api/v1/media/${m.id}`),
-      )
+        s.items.some((i) => itemPhotos(i).includes(url))) ||
+      s.recoveredDrafts.some((d) => recoveredDraftPhotos(d).includes(url))
     )
       continue;
     m.deletedAt = new Date().toISOString();
     m.purgeAfterAccountClosure = true;
-    const url = `/api/v1/media/${m.id}`;
     for (const i of s.items)
       if (itemPhotos(i).includes(url)) removeItemPhoto(i, url);
     for (const j of s.imports) {

@@ -8,7 +8,7 @@ import {
   managesGroupExchanges,
 } from "./domain-access";
 import { listCanEdit, recoverDraft } from "./co-management";
-import { itemPhotos } from "../shared/item-photos";
+import { itemPhotos, recoveredDraftPhotos } from "../shared/item-photos";
 import { z } from "zod";
 import type {
   Actor,
@@ -438,7 +438,7 @@ function purge(s: State, kind: TrashKind, id: string) {
     if (
       images.includes(url) &&
       !s.items.some((i) => itemPhotos(i).includes(url)) &&
-      !s.recoveredDrafts.some((d) => itemPhotos(d).includes(url)) &&
+      !s.recoveredDrafts.some((d) => recoveredDraftPhotos(d).includes(url)) &&
       !s.imports.some(
         (i) =>
           i.result?.image === url ||

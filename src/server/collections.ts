@@ -9,7 +9,7 @@ import { buyingSorts, sortBuying } from "../shared/buying-sort";
 import { groupProducts } from "./item-groups";
 import { visibilityScope } from "./visibility";
 import { listCanEdit } from "./co-management";
-import { itemPhotos } from "../shared/item-photos";
+import { itemPhotos, recoveredDraftPhotos } from "../shared/item-photos";
 import {
   canReadContributionPlan,
   contributionReservationView,
@@ -397,7 +397,7 @@ export function registerCollections(
           s.recoveredDrafts.some(
             (d) =>
               d.userId === a.id &&
-              itemPhotos(d).includes(`/api/v1/media/${id}`),
+              recoveredDraftPhotos(d).includes(`/api/v1/media/${id}`),
           )),
     );
   });
