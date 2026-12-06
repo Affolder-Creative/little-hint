@@ -1,3 +1,4 @@
+import { isFamilyAdmin } from "../shared/invitations";
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -102,7 +103,11 @@ export function AdminGroupDetail({
 }
 
 function GroupTasks({ group: g, tab }: { group: DirectoryGroup; tab: string }) {
-  const { open, close, mutate, toast } = useApp();
+  const { open, close, mutate, toast, world } = useApp();
+  const familyAdmin = isFamilyAdmin(g, world.me.id);
+  const canInvite =
+    familyAdmin ||
+    (g.memberIds.includes(world.me.id) && world.memberInvitationsEnabled);
   const cache = useQueryClient();
   const save = async (path: string, body: unknown) => {
     try {
@@ -237,24 +242,28 @@ function GroupTasks({ group: g, tab }: { group: DirectoryGroup; tab: string }) {
         ))}
       </div>
       <div hidden={tab !== "Invitations"} className="admin-invitations">
-        <div>
-          <button
-            className="button secondary"
-            onClick={() =>
-              open(
-                `Invite someone to ${g.name}`,
-                <InviteDialog
-                  groupId={g.id}
-                  onCreated={() =>
-                    cache.invalidateQueries({ queryKey: ["admin-groups"] })
-                  }
-                />,
-              )
-            }
-          >
-            Invite someone
-          </button>
-        </div>
+        {canInvite ? (
+          <div>
+            <button
+              className="button secondary"
+              onClick={() =>
+                open(
+                  `Invite someone to ${g.name}`,
+                  <InviteDialog
+                    groupId={g.id}
+                    onCreated={() =>
+                      cache.invalidateQueries({ queryKey: ["admin-groups"] })
+                    }
+                  />,
+                )
+              }
+            >
+              Invite someone
+            </button>
+          </div>
+        ) : (
+          <p className="muted">Ask a family admin to send an invitation.</p>
+        )}
         <section className="admin-invitation-section">
           <h4>Requests to invite</h4>
           <div>
@@ -264,30 +273,32 @@ function GroupTasks({ group: g, tab }: { group: DirectoryGroup; tab: string }) {
             {g.requests.map((r) => (
               <div className="invitation-row" key={r.id}>
                 <span>{r.email}</span>
-                <div className="actions">
-                  <Action
-                    secondary
-                    onClick={() =>
-                      save("groups/respond-invitation", {
-                        id: r.id,
-                        decision: "approve",
-                      })
-                    }
-                  >
-                    Approve and send
-                  </Action>
-                  <Action
-                    secondary
-                    onClick={() =>
-                      save("groups/respond-invitation", {
-                        id: r.id,
-                        decision: "decline",
-                      })
-                    }
-                  >
-                    Decline
-                  </Action>
-                </div>
+                {familyAdmin && (
+                  <div className="actions">
+                    <Action
+                      secondary
+                      onClick={() =>
+                        save("groups/respond-invitation", {
+                          id: r.id,
+                          decision: "approve",
+                        })
+                      }
+                    >
+                      Approve and send
+                    </Action>
+                    <Action
+                      secondary
+                      onClick={() =>
+                        save("groups/respond-invitation", {
+                          id: r.id,
+                          decision: "decline",
+                        })
+                      }
+                    >
+                      Decline
+                    </Action>
+                  </div>
+                )}
               </div>
             ))}
           </div>

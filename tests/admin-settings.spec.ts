@@ -116,7 +116,7 @@ async function setup(page: Page) {
     if (path === "admin/usage") return json({ visible: false });
     return json([]);
   });
-  return { group, members, posts, state, invitations, requests };
+  return { actor, group, members, posts, state, invitations, requests };
 }
 
 test("appoint an administrator from the section with unambiguous email and protect the last admin", async ({
@@ -297,10 +297,12 @@ test("manage invitations and households in focused dialogs and recover from lost
   await detail
     .getByRole("button", { name: "Invitations (1)", exact: true })
     .click();
-  await detail
-    .getByRole("button", { name: "Approve and send", exact: true })
-    .click();
-  expect(f.posts.at(-1)?.body).toEqual({ id: "request", decision: "approve" });
+  await expect(
+    detail.getByRole("button", { name: "Approve and send", exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    detail.getByRole("button", { name: "Invite someone", exact: true }),
+  ).toHaveCount(0);
   await detail.getByRole("button", { name: "Households", exact: true }).click();
   await detail
     .getByRole("button", { name: "Create household", exact: true })
@@ -356,6 +358,8 @@ for (const width of [320, 393, 768, 1440]) {
       page,
     }, info) => {
       const f = await setup(page);
+      f.group.memberIds.push(f.actor.id);
+      f.group.adminIds.push(f.actor.id);
       await page.setViewportSize({ width, height: 1000 });
       await page.addInitScript(
         (theme) => localStorage.setItem("little-hint:theme", theme),
