@@ -60,12 +60,19 @@ export function makeAuth() {
       },
       session: {
         create: {
-          before: async (session) => {
+          before: async (session, ctx) => {
             const r = await pool.query(
               'SELECT id,email,name,email_verified FROM "user" WHERE id=$1',
               [session.userId],
             );
             const u = r.rows[0];
+            if (
+              ctx?.path === "/sign-in/email-otp" &&
+              u?.email !== normalizedEmail(ctx.body.email)
+            )
+              throw new APIError("FORBIDDEN", {
+                message: "Your email changed. Sign in again.",
+              });
             if (!u?.email_verified)
               throw new APIError("FORBIDDEN", {
                 message: "Verify your email first.",
@@ -79,6 +86,25 @@ export function makeAuth() {
               ),
             );
             return { data: session };
+          },
+          after: async (session, ctx) => {
+            if (ctx?.path !== "/sign-in/email-otp") return;
+            // The address can change after the before hook but before INSERT.
+            // Check after insertion, before Better Auth returns the token. If
+            // a change happens later, the email-change hook deletes this row.
+            const current = await pool.query(
+              'SELECT email,email_verified FROM "user" WHERE id=$1',
+              [session.userId],
+            );
+            if (
+              current.rows[0]?.email_verified &&
+              current.rows[0]?.email === normalizedEmail(ctx.body.email)
+            )
+              return;
+            await pool.query("DELETE FROM session WHERE id=$1", [session.id]);
+            throw new APIError("FORBIDDEN", {
+              message: "Your email changed. Sign in again.",
+            });
           },
         },
       },

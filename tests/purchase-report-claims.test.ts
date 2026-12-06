@@ -16,6 +16,11 @@ import { accountExport } from "../src/server/account-export";
 import { closeAccountData } from "../src/server/account-closure-domain";
 import { givingContext, receivedGiftRows } from "../src/server/giving";
 import { spendingView } from "../src/server/spending";
+it("never reuses a caller-supplied nonce in a protected claim preview", () => {
+  const f = claimFixture(true);
+  const first = f.review();
+  expect(f.review({ reviewToken: first.token }).token).not.toBe(first.token);
+});
 
 export function claimFixture(protectedReport = false) {
   const f = fixture();

@@ -1,5 +1,6 @@
 import { command } from "../src/server/domain";
 import { processPrice } from "../src/server/price-worker";
+import { priceIdentity } from "../src/server/price-identity";
 import { beforeEach, afterEach, expect, it, vi } from "vitest";
 import type { State } from "../src/shared/model";
 const mock = vi.hoisted(() => ({
@@ -59,6 +60,21 @@ it("publishes once, preserves original, records history and alerts once", async 
     mock.state!.notices.filter((n) => n.event === "price-drop"),
   ).toHaveLength(1);
 });
+it("upgrades a matching legacy identity without losing its verified price", async () => {
+  const { id, i } = fixture();
+  i.pricing!.identity = "same";
+  mock.lookup.mockResolvedValue({
+    priceCents: 9000,
+    identity: priceIdentity("same"),
+    source: "direct",
+  });
+  await processPrice(id);
+  const saved = mock.state!.items.find((x) => x.id === i.id)!;
+  expect(saved.priceCents).toBe(9000);
+  expect(saved.pricing!.status).toBe("verified");
+  expect(saved.pricing!.identity).toBe(priceIdentity("same"));
+  expect(saved.pricing!.identity!.length).toBe(71);
+});
 it("does not overwrite an intervening edit", async () => {
   const { id, i } = fixture();
   mock.lookup.mockImplementation(async () => {
@@ -68,6 +84,25 @@ it("does not overwrite an intervening edit", async () => {
   await processPrice(id);
   expect(mock.state!.items[0].priceCents).toBe(10000);
   expect(mock.state!.priceChanges).toHaveLength(0);
+});
+it("stores only a digest when one result fans out to many targets", async () => {
+  const { id, i } = fixture();
+  const job = mock.state!.priceChecks.find((j) => j.id === id)!;
+  for (let n = 0; n < 50; n++) {
+    const copy = { ...structuredClone(i), id: `shared-price-${n}` };
+    mock.state!.items.push(copy);
+    job.targets.push({ ...job.targets[0], id: copy.id });
+  }
+  mock.lookup.mockResolvedValue({
+    priceCents: 9000,
+    identity: "x".repeat(100_000),
+    source: "direct",
+  });
+  await processPrice(id);
+  for (const item of mock.state!.items) {
+    expect(item.pricing!.identity).toMatch(/^sha256:[a-f0-9]{64}$/);
+    expect(item.priceCents).toBe(9000);
+  }
 });
 it("retains price and check timestamp after failure", async () => {
   const { id, i } = fixture();

@@ -1,4 +1,5 @@
 import { recordPriceFailure } from "./price-diagnostics";
+import { priceIdentity, priceIdentityPart } from "./price-identity";
 import { etsyListingId } from "./etsy";
 import { transact } from "./db";
 import { load } from "cheerio";
@@ -66,14 +67,16 @@ export function parsePrice(html: string, url: string) {
     throw new Error("Seller cannot be verified");
   return {
     priceCents: Math.round(Number(o.price) * 100),
-    identity: JSON.stringify([
-      u.origin,
-      u.pathname,
-      p.sku ?? p.gtin ?? p.productID ?? "",
-      p.size ?? "",
-      p.color ?? "",
-      seller ?? "",
-    ]),
+    identity: priceIdentity(
+      JSON.stringify([
+        u.origin,
+        u.pathname,
+        priceIdentityPart(p.sku ?? p.gtin ?? p.productID),
+        priceIdentityPart(p.size),
+        priceIdentityPart(p.color),
+        priceIdentityPart(seller),
+      ]),
+    ),
   };
 }
 export async function lookupPrice(
@@ -93,7 +96,9 @@ export async function lookupPrice(
     const result = parsePrice(page.buffer.toString("utf8"), page.url);
     return {
       ...result,
-      ...(retailerDataset(url, "price") ? { identity: `retailer:${url}` } : {}),
+      ...(retailerDataset(url, "price")
+        ? { identity: priceIdentity(`retailer:${url}`) }
+        : {}),
       source: "direct",
     };
   } catch (error) {
@@ -123,7 +128,7 @@ export async function lookupPrice(
       if (!r.priceCents) throw new Error("Price cannot be verified");
       return {
         priceCents: r.priceCents,
-        identity: `retailer:${url}`,
+        identity: priceIdentity(`retailer:${url}`),
         source: "brightdata-scraper",
       };
     }
