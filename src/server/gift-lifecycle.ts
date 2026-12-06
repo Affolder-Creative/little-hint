@@ -25,6 +25,21 @@ export function sourceState(s: State, r: Reservation): GiftSourceState {
     return "unavailable";
   return archived(s, item) ? "archived" : "active";
 }
+/** Financial history remains available independently of current shopping access. */
+export function canViewContributionSource(s: State, a: Actor, r: Reservation) {
+  const item = s.items.find((i) => i.id === r.itemId);
+  return !!item && canShop(s, a, item);
+}
+
+export function contributionSourceSignals(s: State, a: Actor, r: Reservation) {
+  if (!canViewContributionSource(s, a, r))
+    return { sourceState: "unavailable" as const };
+  return {
+    sourceState: sourceState(s, r),
+    coverageConflict: coverageConflict(s, a, r),
+  };
+}
+
 export function lifecycleBaseline(s: State) {
   for (const r of s.reservations) {
     const exchange = s.exchanges.find((e) => e.id === r.exchangeId);

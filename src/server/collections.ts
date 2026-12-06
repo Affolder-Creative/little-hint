@@ -10,7 +10,7 @@ import { groupProducts } from "./item-groups";
 import { visibilityScope } from "./visibility";
 import { listCanEdit } from "./co-management";
 import { itemPhotos } from "../shared/item-photos";
-import { sourceView } from "./gift-lifecycle";
+import { canViewContributionSource, sourceView } from "./gift-lifecycle";
 import { canShop } from "./domain-access";
 import { z } from "zod";
 import type { Actor, State, Reservation, World } from "../shared/model";
@@ -499,7 +499,13 @@ export function registerCollections(
       fail(404, "Contribution not found.");
     return {
       contribution: c,
-      reservation: sourceView(s, r, a),
+      reservation: canViewContributionSource(s, a, r)
+        ? sourceView(s, r, a)
+        : {
+            id: r.id,
+            titleSnapshot: r.titleSnapshot,
+            sourceState: "unavailable",
+          },
       purchaser: r.buyerId === a.id,
     };
   });

@@ -33,7 +33,15 @@ export function GiftPlanDetail() {
       if (contributionId)
         return api<{
           contribution: Contribution;
-          reservation: Reservation;
+          reservation: Pick<
+            Reservation,
+            | "id"
+            | "titleSnapshot"
+            | "sourceState"
+            | "sourceVersion"
+            | "sourceReviewedBy"
+            | "coverageConflict"
+          >;
           purchaser: boolean;
         }>(`buying/contribution/${contributionId}`);
       return {
@@ -57,7 +65,9 @@ export function GiftPlanDetail() {
   const { reservation: r, contribution: c, purchaser } = query.data;
   const state = r.sourceState ?? "active";
   const reviewNeeded =
-    state !== "active" && r.sourceReviewedBy?.[world.me.id] !== r.sourceVersion;
+    state !== "active" &&
+    r.sourceVersion !== undefined &&
+    r.sourceReviewedBy?.[world.me.id] !== r.sourceVersion;
   const update = (status: string) =>
     mutate("contributions/update", {
       id: c!.id,
@@ -154,7 +164,7 @@ export function GiftPlanDetail() {
           Review change
         </Action>
       )}
-      {!c && (
+      {!c && "purchased" in r && (
         <>
           <p>
             {r.purchased} of {r.quantity} purchased
@@ -211,7 +221,10 @@ export function GiftPlanDetail() {
           <div className="actions">
             {!purchaser && c.status === "pledged" && (
               <>
-                <Action disabled={reviewNeeded} onClick={() => update("sent")}>
+                <Action
+                  disabled={reviewNeeded || r.sourceVersion === undefined}
+                  onClick={() => update("sent")}
+                >
                   Mark as sent
                 </Action>
                 <Action secondary onClick={() => update("cancelled")}>

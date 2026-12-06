@@ -61,7 +61,7 @@ import { netContribution } from "../shared/contribution-money";
 import {
   lifecycleBaseline,
   reconcileGiftLifecycle,
-  sourceState,
+  contributionSourceSignals,
   sourceView,
 } from "./gift-lifecycle";
 import { takeOverProfile } from "./profile-takeover";
@@ -943,8 +943,7 @@ export function world(
           return [
             {
               contribution: { ...contribution },
-              sourceState: sourceState(s, r),
-              coverageConflict: coverageConflict(s, a, r),
+              ...contributionSourceSignals(s, a, r),
               title: r.titleSnapshot,
               purchaser: r.buyerId === a.id,
               contributorName:

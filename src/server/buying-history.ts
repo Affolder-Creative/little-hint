@@ -1,6 +1,5 @@
 import { offerView } from "./contribution-offers";
-import { coverageConflict } from "./gift-coverage";
-import { sourceState } from "./gift-lifecycle";
+import { contributionSourceSignals } from "./gift-lifecycle";
 import { z } from "zod";
 import type { Actor, Base, State, World } from "../shared/model";
 import type { HistoryPage } from "../shared/world";
@@ -89,8 +88,7 @@ export function contributionHistory(
       const r = reservations.get(c.reservationId)!;
       return {
         contribution: { ...c },
-        sourceState: sourceState(s, r),
-        coverageConflict: coverageConflict(s, a, r),
+        ...contributionSourceSignals(s, a, r),
         title: r.titleSnapshot,
         purchaser: r.buyerId === a.id,
         contributorName: names.get(c.userId) ?? "Former member",
