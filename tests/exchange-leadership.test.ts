@@ -49,14 +49,15 @@ function fixture() {
 }
 
 describe("exchange leadership", () => {
-  it("allows owners and multiple designated leaders to create exchanges", () => {
+  it("allows owners, family admins, and multiple designated leaders to create exchanges", () => {
     const f = fixture();
     command(f.state, f.owner, "groups.event-leaders", {
       groupId: f.group.id,
       revision: f.group.revision,
       userIds: [f.leader.id, f.member.id],
     });
-    for (const actor of [f.owner, f.leader, f.member])
+    f.group.adminIds = [f.formerOrganizer.id];
+    for (const actor of [f.owner, f.leader, f.member, f.formerOrganizer])
       expect(f.create(actor).organizerId).toBe(actor.id);
     delete f.group.eventLeaderIds;
     expect(() => f.create(f.leader)).toThrow();
@@ -86,10 +87,12 @@ describe("exchange leadership", () => {
   }
 
   it.each(operations)(
-    "owners and leaders can %s another member's existing exchange",
+    "authorized group leaders can %s another member's exchange",
     (operation) => {
-      for (const index of [0, 1]) {
+      for (const index of operation === "purge" ? [0, 1] : [0, 1, 2]) {
         const f = fixture();
+        f.state.people.find((p) => p.userId === f.owner.id)!.admin = false;
+        f.group.adminIds = [f.member.id];
         const extra = prepare(f, operation);
         expect(() => f.run(f.actors[index], operation, extra)).not.toThrow();
         if (operation !== "purge")
@@ -107,7 +110,9 @@ describe("exchange leadership", () => {
     (operation) => {
       for (const index of [2, 3, 4]) {
         const f = fixture();
-        // Administrator and leader flags cannot bypass group membership.
+        // App administration alone does not confer authority in this group.
+        f.state.people.find((p) => p.userId === f.member.id)!.admin = true;
+        // Even an appointed leader must still be a member.
         f.state.people.find((p) => p.userId === f.outsider.id)!.admin = true;
         f.group.eventLeaderIds!.push(f.outsider.id);
         const extra = prepare(f, operation);
@@ -120,10 +125,28 @@ describe("exchange leadership", () => {
     },
   );
 
+  it("requires separate permanent-deletion authority for family admins", () => {
+    const f = fixture();
+    f.group.adminIds = [f.member.id];
+    f.run(f.member, "trash");
+    const entry = () =>
+      trash(f.state, f.member).find((e) => e.id === f.exchange.id);
+    expect(entry()?.canPurge).toBe(false);
+    const before = structuredClone(f.state);
+    expect(() => f.run(f.member, "purge")).toThrow("permanently delete");
+    expect(f.state).toEqual(before);
+
+    f.state.people.find((p) => p.userId === f.member.id)!.admin = true;
+    expect(entry()?.canPurge).toBe(true);
+    f.run(f.member, "purge");
+    expect(f.state.exchanges.some((e) => e.id === f.exchange.id)).toBe(false);
+  });
+
   it("revokes creators' authority when leadership or membership ends", () => {
     for (const leave of [false, true]) {
       const f = fixture();
       f.exchange.organizerId = f.leader.id;
+      f.state.people.find((p) => p.userId === f.leader.id)!.admin = true;
       const staleEdit = {
         ...f.input,
         id: f.exchange.id,
@@ -175,13 +198,14 @@ describe("exchange leadership", () => {
       id: f.state.links.at(-1)!.id,
     });
     f.run(f.member, "update", f.input);
-    expect(() => f.run(f.owner, "update", f.input)).not.toThrow();
+    expect(() => f.run(f.owner, "update", f.input)).toThrow("Exchange not found.");
     f.run(f.leader, "update", f.input);
     expect(f.exchange.organizerId).toBe(f.formerOrganizer.id);
   });
 
   it("shows managers delivery totals and trash without revealing other assignments", () => {
     const f = fixture();
+    f.state.people.find((p) => p.userId === f.member.id)!.admin = true;
     f.run(f.owner, "draw");
     f.state.notices = ["sent", "pending", "failed"].map((status) => ({
       ...stamp(),

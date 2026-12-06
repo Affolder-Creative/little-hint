@@ -27,7 +27,7 @@ export function Exchanges() {
     [status, setStatus] = useNavigationState<string>("exchangeStatus", "");
   const settings = useOrganization("exchanges");
   const canCreate = world.groups.some(
-    (g) => world.me.admin || canManageGroupEvents(g, world.me.id),
+    (g) => canManageGroupEvents(g, world.me.id),
   );
   const location = useLocation();
   useEffect(() => {
@@ -302,7 +302,7 @@ export function Exchanges() {
             : canCreate
               ? "Choose participants and let Little Hint draw the names."
               : world.groups.length
-                ? "A family-group owner or event leader can create a gift exchange for your group."
+                ? "A family-group owner, family admin, or event leader can create a gift exchange for your group."
                 : "Create or join a family group to take part in gift exchanges."}
         </Empty>
       )}

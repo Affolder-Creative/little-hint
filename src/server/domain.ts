@@ -159,7 +159,7 @@ import { importView, retailerCollectionTimeoutMs } from "../shared/imports";
 import { effectiveConfig } from "./runtime-config";
 import { unavailableChannels } from "./channel-availability";
 import { notificationConsent, transportBlocked } from "./sms-policy";
-import { managementActions, managementCommand } from "./management";
+import { manages, managementActions, managementCommand } from "./management";
 import {
   preferenceViews,
   updateGiftPreferences,
@@ -882,7 +882,7 @@ export function world(
       .map((event) => ({
         ...event,
         archived: listIsArchived(event),
-        canManage: managesGroupExchanges(s, a, event.groupId),
+        canManage: manages(s, a, "group-events", event.id),
         lifecycle: protection(s, a, "group-events", event.id),
         canManagePolicy: s.groups.some(
           (g) =>
