@@ -4,7 +4,7 @@ import { DomainError, stamp } from "../src/server/domain-common";
 import { accountFingerprint } from "../src/server/closed-accounts";
 import { fixture } from "./privacy-fixture";
 import { commandWithAudience as command } from "./discussion-command";
-import type { Reservation } from "../src/shared/model";
+import type { GroupEvent, Item, Reservation } from "../src/shared/model";
 
 const url = process.env.TEST_DATABASE_URL;
 describe.skipIf(!url)("admin gift protection over HTTP", () => {
@@ -114,6 +114,89 @@ describe.skipIf(!url)("admin gift protection over HTTP", () => {
     expect(after.body).toBe(before.body);
     expect(before.body).not.toContain(reservationId);
     expect((await audits()).rows).toHaveLength(0);
+  });
+
+  it("denies event review for recipients with wishes on retained lists", async () => {
+    const [recipient, giver] = f.actors;
+    const personId = f.state.people[0].id;
+    const { id } = command(f.state, recipient, "group-events.create", {
+      groupId: f.group.id,
+      name: "Surprise event",
+      participantIds: [personId, f.state.people[1].id],
+      mode: "surprise",
+    }) as GroupEvent;
+    const event = f.state.groupEvents.find((e) => e.id === id)!;
+    const list = f.state.lists.find(
+      (l) => l.groupEventId === id && l.ownerIds.includes(personId),
+    )!;
+    const wish = command(f.state, recipient, "items.create", {
+      listId: list.id,
+      title: "Event wish",
+    }) as Item;
+    const plan = command(f.state, giver, "reservations.create", {
+      itemId: wish.id,
+      quantity: 1,
+    }) as Reservation;
+    command(f.state, recipient, "group-events.update", {
+      ...event,
+      participantIds: [f.state.people[1].id],
+    });
+    expect(list.archived).toBe(true);
+    await db.transact((s) => Object.assign(s, f.state));
+    const body = {
+      kind: "group-events",
+      id,
+      revision: event.revision,
+      operation: "trash",
+    };
+    const before = await post("review", body, 0);
+    expect(before.statusCode).toBe(403);
+    await db.transact((s) => {
+      s.reservations.find((r) => r.id === plan.id)!.purchased = 1;
+    });
+    const after = await post("review", body, 0);
+    expect(after.statusCode).toBe(403);
+    expect(after.body).toBe(before.body);
+  });
+
+  it("denies surprise review and rechecks guardian access at override", async () => {
+    await db.transact((s) => {
+      const person = s.people.find((p) => p.id === f.state.people[0].id)!;
+      delete person.userId;
+      person.guardians = [f.actors[0].id];
+    });
+    const body = await reviewed();
+    await db.transact((s) => {
+      s.people
+        .find((p) => p.id === f.state.people[0].id)!
+        .guardians.push(f.actors[2].id);
+    });
+    const list = f.lists[0];
+    const listTarget = {
+      ...target(),
+      kind: "lists",
+      id: list.id,
+      revision: list.revision,
+    };
+    expect((await post("review", listTarget)).statusCode).toBe(403);
+    expect((await post("review", target())).statusCode).toBe(403);
+    expect((await post("override", body)).statusCode).toBe(403);
+    expect((await audits()).rows).toHaveLength(0);
+  });
+
+  it("keeps review and override valid after a buyer-only checklist change", async () => {
+    const body = await reviewed();
+    await db.transact((s) => {
+      const r = s.reservations.find((r) => r.id === reservationId)!;
+      command(s, f.actors[1], "buying.arrival", {
+        id: r.id,
+        revision: r.revision,
+        source: "reservation",
+        inHandQuantity: 1,
+      });
+    });
+    expect((await reviewed()).token).toBe(body.token);
+    expect((await post("override", body)).statusCode).toBe(200);
   });
 
   it("retains buying history and records exactly one audit for identical retries", async () => {
