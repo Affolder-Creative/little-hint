@@ -131,7 +131,7 @@ services:
     security_opt: [no-new-privileges:true]
     cap_drop: [ALL]
   tls:
-    image: alpine/openssl:3.5.8
+    image: alpine/openssl:3.5.9
     profiles: [tools]
     entrypoint: [sh, /scripts/tls.sh]
     volumes:
