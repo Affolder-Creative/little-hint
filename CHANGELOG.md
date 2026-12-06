@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.17.2](https://github.com/Affolder-Creative/little-hint/compare/v1.17.1...v1.17.2) (2026-12-06)
+
+
+### Fixes
+
+* bound and hash remote price identities ([#373](https://github.com/Affolder-Creative/little-hint/issues/373)) ([8467d6b](https://github.com/Affolder-Creative/little-hint/commit/8467d6bcc7f967dc333240f27e3d48558c5192df))
+* hide plan activity after gift access is revoked ([#372](https://github.com/Affolder-Creative/little-hint/issues/372)) ([636f8eb](https://github.com/Affolder-Creative/little-hint/commit/636f8eb7a0f387d8b1641b9246ea1d31390c4d08))
+* hide private state behind randomized review tokens ([#375](https://github.com/Affolder-Creative/little-hint/issues/375)) ([9b4fb89](https://github.com/Affolder-Creative/little-hint/commit/9b4fb89787381cbfe7aadb066aafd0e2737508e2))
+* isolate private browser work across account changes ([#376](https://github.com/Affolder-Creative/little-hint/issues/376)) ([b14fc53](https://github.com/Affolder-Creative/little-hint/commit/b14fc531c243e75e7688bcc045cbf58c0fd0d3b8))
+* preserve private profiles and drafts across access changes ([#374](https://github.com/Affolder-Creative/little-hint/issues/374)) ([67467a3](https://github.com/Affolder-Creative/little-hint/commit/67467a352f13248231b23be25766f5a4a5a5ddae))
+* protect legacy buyer anonymity from new contributions ([#371](https://github.com/Affolder-Creative/little-hint/issues/371)) ([faa68e5](https://github.com/Affolder-Creative/little-hint/commit/faa68e54e3dd0dcff10005fef97f0b1da813273a))
+* reject stale mailbox sessions after email changes ([#370](https://github.com/Affolder-Creative/little-hint/issues/370)) ([4445b7a](https://github.com/Affolder-Creative/little-hint/commit/4445b7ade06438f98e33fab396d56d5bccad6013))
+* remove provider timing from SMS enrollment checks ([#377](https://github.com/Affolder-Creative/little-hint/issues/377)) ([578ffdd](https://github.com/Affolder-Creative/little-hint/commit/578ffdd556f8cc8bbd11c848a9bec5bb9cd781d9))
+
 ## [1.17.1](https://github.com/Affolder-Creative/little-hint/compare/v1.17.0...v1.17.1) (2026-12-06)
 
 
