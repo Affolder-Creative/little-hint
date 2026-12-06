@@ -195,8 +195,17 @@ describe("administrative content authority", () => {
   });
   it("preserves private drafts when an app admin purges their containing list", () => {
     const f = fixture();
-    f.wish.publicationState = "draft";
-    f.wish.draftOwnerId = f.actors[1].id;
+    const author = f.actors[1];
+    const photo = { ...stamp(), userId: author.id, file: "product.webp" };
+    const url = `/api/v1/media/${photo.id}`;
+    f.s.media.push({ ...photo });
+    const draft = command(f.s, author, "items.create", {
+      title: "Private product group",
+      listId: f.list.id,
+      kind: "group",
+      publicationState: "draft",
+      products: [{ title: "Product", images: [url] }],
+    }) as Item;
     command(f.s, f.actors[4], "lists.trash", {
       id: f.list.id,
       revision: f.list.revision,
@@ -205,9 +214,15 @@ describe("administrative content authority", () => {
       id: f.list.id,
       revision: f.list.revision,
     });
+    expect(f.s.items.some((i) => i.listId === f.list.id)).toBe(false);
     expect(
-      f.s.recoveredDrafts.find((d) => d.sourceId === f.wish.id)?.userId,
-    ).toBe(f.actors[1].id);
+      f.s.recoveredDrafts.find((d) => d.sourceId === draft.id),
+    ).toMatchObject({
+      userId: author.id,
+      image: "",
+      products: [{ images: [url] }],
+    });
+    expect(f.s.media.find((m) => m.id === photo.id)).toEqual(photo);
   });
   it("lets an admin maintain their own draft and recovers it after authority ends", () => {
     const f = fixture();
