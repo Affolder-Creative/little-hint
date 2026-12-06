@@ -50,7 +50,8 @@ export function registerAccountClosure(
       requests: s.links
         .filter(
           (l) =>
-            ["guardian", "admin"].includes(l.kind) &&
+            (l.kind === "admin" ||
+              (l.kind === "guardian" && l.ownerAuthorized === true)) &&
             !l.consumed &&
             Date.parse(l.expiresAt) > Date.now() &&
             (l.userId === a.id || l.requestedBy === a.id),

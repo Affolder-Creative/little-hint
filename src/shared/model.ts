@@ -650,6 +650,8 @@ export interface Setting extends Base {
   encrypted: string;
 }
 export interface Link extends Base {
+  /** Older guardian links did not distinguish owner requests from admin requests. */
+  ownerAuthorized?: true;
   keepPreviousOwner?: boolean;
   invitationId?: string;
   cancelled?: boolean;

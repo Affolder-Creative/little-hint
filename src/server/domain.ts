@@ -1031,6 +1031,7 @@ export function world(
     links: s.links
       .filter(
         (l) =>
+          (l.kind !== "guardian" || l.ownerAuthorized === true) &&
           !l.consumed &&
           Date.parse(l.expiresAt) > Date.now() &&
           (l.userId === a.id || l.email === normalizedEmail(a.email)),
