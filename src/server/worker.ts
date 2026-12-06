@@ -24,7 +24,13 @@ import "dotenv/config";
 import { writeFile } from "node:fs/promises";
 import { stamp, archiveDueLists } from "./domain";
 import { PgBoss } from "pg-boss";
-import { readState, transact, pool, assertDatabaseCompatibility } from "./db";
+import {
+  readState,
+  transact,
+  pool,
+  smsAndImportLockPool,
+  assertDatabaseCompatibility,
+} from "./db";
 import { lookupDisabledMessage } from "../shared/product-lookup";
 import { importProduct } from "./imports";
 import { pruneImportCache } from "./import-cache";
@@ -261,7 +267,7 @@ for (const signal of ["SIGINT", "SIGTERM"])
   process.on(signal, async () => {
     clearInterval(timer);
     await boss.stop();
-    await pool.end();
+    await Promise.all([pool.end(), smsAndImportLockPool.end()]);
     process.exit(0);
   });
 console.log("Little Hint worker ready.");

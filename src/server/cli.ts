@@ -2,6 +2,7 @@ import { privacyPreflight } from "./privacy-review";
 import "dotenv/config";
 import { randomUUID } from "node:crypto";
 import { pool, migrate, transact, readState } from "./db";
+import { session, verification } from "./schema";
 import { stamp, command, activateAccount } from "./domain";
 import type { Actor } from "../shared/model";
 import {
@@ -162,9 +163,14 @@ try {
       "Illustrative demo data created. Sign in as alex@example.test; development email is saved under .local/mail.",
     );
   } else if (cmd === "invalidate-sessions") {
-    await pool.query("DELETE FROM session");
-    await pool.query("DELETE FROM verification");
-    await transact((s) => {
+    // The restore procedure stops app and worker before invalidation so no
+    // request can finish issuing a session after this transaction commits.
+    await transact(async (s, tx) => {
+      await tx.delete(session);
+      await tx.delete(verification);
+      for (const challenge of s.smsChallenges)
+        if (challenge.state === "pending" || challenge.state === "checking")
+          challenge.state = "cancelled";
       s.invitations.forEach((i) => {
         i.revoked = true;
       });

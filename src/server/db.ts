@@ -28,6 +28,16 @@ export const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
   max: 10,
 });
+// Users of advisory lock 742903120 must wait outside the application pool:
+// the SMS lock holder needs the application pool to read and write state.
+export const smsAndImportLockPool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+  max: 1,
+  allowExitOnIdle: true,
+});
+smsAndImportLockPool.on("error", () => {
+  console.error("An idle SMS and import cache database connection failed.");
+});
 export const db = drizzle(pool, { schema });
 export async function readSettings(): Promise<Setting[]> {
   const { rows } = await pool.query(

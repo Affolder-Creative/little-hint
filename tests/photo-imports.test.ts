@@ -43,7 +43,8 @@ vi.mock("../src/server/db", () => {
     return { rows: [] };
   });
   return {
-    pool: { query, connect: async () => ({ query, release() {} }) },
+    pool: { query },
+    smsAndImportLockPool: { connect: async () => ({ query, release() {} }) },
     transact: vi.fn(async (fn) => fn(mocks.state)),
   };
 });
