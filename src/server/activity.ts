@@ -9,7 +9,7 @@ import {
   type ShoppingContext,
 } from "./shopping-context";
 import { priceAlertAllowed } from "./prices";
-import { invitationIsPending } from "../shared/invitations";
+import { activeInvitation } from "./group-invitations";
 import { effectiveConfig } from "./runtime-config";
 import { unavailableChannels } from "./channel-availability";
 import { z } from "zod";
@@ -384,7 +384,7 @@ export function activityAllowed(s: State, n: Notice): boolean {
     // Account binding is established when the invitation is created, not inferred from a client ID.
     return (
       !!inv &&
-      invitationIsPending(inv) &&
+      activeInvitation(s, inv, a.id) &&
       (inv.friendEntryId
         ? s.friendEntries.some(
             (entry) =>

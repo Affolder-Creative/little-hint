@@ -100,6 +100,86 @@ describe.skipIf(!url)("verified account email change", () => {
     await storage?.pool.end();
     vi.unstubAllEnvs();
   });
+  it("uses verified account records to reject redundant invitations and revoke grants during removal", async () => {
+    const { command, stamp } = await import("../src/server/domain");
+    const occupiedEmail = "occupied@example.test";
+    const { groupId, invitationId } = await storage.transact((s) => {
+      const owner = { id: "email-member", email: oldEmail, name: "Member" };
+      s.people.push({
+        ...stamp(),
+        name: "Other",
+        userId: "occupied",
+        guardians: [],
+      });
+      const groupId = (
+        command(s, owner, "groups.create", { name: "Family" }) as { id: string }
+      ).id;
+      const invitationId = (
+        command(s, owner, "groups.invite", {
+          groupId,
+          email: occupiedEmail,
+        }) as { id: string }
+      ).id;
+      s.groups.find((g) => g.id === groupId)!.memberIds.push("occupied");
+      return { groupId, invitationId };
+    });
+    const mutate = (
+      path: string,
+      payload: Record<string, string>,
+      auth = cookie,
+    ) =>
+      app.inject({
+        method: "POST",
+        url: `/api/v1/${path}`,
+        headers: { origin, cookie: auth, "idempotency-key": stamp().id },
+        payload,
+      });
+    expect(
+      (
+        await mutate("groups/invite", {
+          groupId,
+          email: occupiedEmail.toUpperCase(),
+        })
+      ).statusCode,
+    ).toBe(409);
+
+    const removed = await mutate("groups/remove", {
+      groupId,
+      userId: "occupied",
+    });
+    expect(removed.statusCode, removed.body).toBe(200);
+    const state = await storage.readState();
+    expect(state.invitations.find((i) => i.id === invitationId)?.revoked).toBe(
+      true,
+    );
+    expect(state.groups.find((g) => g.id === groupId)?.memberIds).not.toContain(
+      "occupied",
+    );
+
+    const recipientCookie = await signIn(occupiedEmail);
+    const stale = await mutate(
+      "invitations/accept",
+      { id: invitationId },
+      recipientCookie,
+    );
+    expect(stale.statusCode, stale.body).toBe(404);
+
+    const replacement = await mutate("groups/invite", {
+      groupId,
+      email: occupiedEmail,
+    });
+    expect(replacement.statusCode, replacement.body).toBe(200);
+    const accepted = await mutate(
+      "invitations/accept",
+      { id: replacement.json().id },
+      recipientCookie,
+    );
+    expect(accepted.statusCode, accepted.body).toBe(200);
+    expect(
+      (await storage.readState()).groups.find((g) => g.id === groupId)
+        ?.memberIds,
+    ).toContain("occupied");
+  });
   it("requires authentication and current-address verification, without sending to an unverified target", async () => {
     expect(
       (

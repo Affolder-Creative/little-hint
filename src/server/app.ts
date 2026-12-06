@@ -682,17 +682,38 @@ export async function makeApp(options: { browserTest?: boolean } = {}) {
       const a = await actor(req);
       if (action.startsWith("spending.") && !spendingAvailable())
         fail(404, "Spending is unavailable.");
-      const invited =
-        ["groups.invite", "friends.invite"].includes(action) &&
-        typeof (req.body as any)?.email === "string"
-          ? (
-              await pool.query(
-                'SELECT id FROM "user" WHERE lower(email)=lower($1)',
-                [(req.body as any).email.trim()],
-              )
-            ).rows[0]?.id
-          : undefined;
       return transact(async (s, tx) => {
+        const input = req.body as
+          | {
+              id?: unknown;
+              email?: unknown;
+              userId?: unknown;
+              decision?: unknown;
+            }
+          | undefined;
+        const email =
+          action === "groups.invite" || action === "friends.invite"
+            ? input?.email
+            : action === "groups.respond-invitation" &&
+                input?.decision === "approve"
+              ? s.groupInviteRequests.find((r) => r.id === input.id)?.email
+              : undefined;
+        const userId = action === "groups.remove" ? input?.userId : undefined;
+        const lookup =
+          typeof email === "string"
+            ? sql`SELECT id, email FROM "user" WHERE lower(email)=lower(${email.trim()})`
+            : typeof userId === "string"
+              ? sql`SELECT id, email FROM "user" WHERE id=${userId}`
+              : undefined;
+        const row = lookup && (await tx.execute(lookup)).rows[0];
+        const account =
+          typeof row?.id === "string" && typeof row.email === "string"
+            ? { id: row.id, email: row.email }
+            : undefined;
+        const invited =
+          action === "groups.invite" || action === "friends.invite"
+            ? account?.id
+            : undefined;
         if (action === "groups.create" && !canCreateGroups(s, a))
           fail(
             403,
@@ -704,6 +725,7 @@ export async function makeApp(options: { browserTest?: boolean } = {}) {
           String(req.headers["idempotency-key"] ?? ""),
           action,
           req.body,
+          account,
         );
         if (
           invited &&

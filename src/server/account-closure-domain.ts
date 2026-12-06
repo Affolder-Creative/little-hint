@@ -476,8 +476,10 @@ export function closeAccountData(
     (g) =>
       g.memberIds.includes(a.id) ||
       g.eventLeaderIds?.includes(a.id) ||
-      g.adminIds?.includes(a.id),
+      g.adminIds?.includes(a.id) ||
+      Object.hasOwn(g.invitationRemovals ?? {}, a.id),
   )) {
+    if (g.invitationRemovals) delete g.invitationRemovals[a.id];
     g.memberIds = g.memberIds.filter((id) => id !== a.id);
     g.eventLeaderIds = g.eventLeaderIds?.filter((id) => id !== a.id);
     g.adminIds = g.adminIds?.filter((id) => id !== a.id);

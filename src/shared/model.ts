@@ -79,6 +79,7 @@ export interface FriendEntry extends Base {
   connectedAt?: string;
 }
 export interface Group extends Base {
+  invitationRemovals?: Record<string, number>;
   adminIds?: string[];
   canAdminister?: boolean;
   name: string;
@@ -101,6 +102,7 @@ export interface GroupInviteRequest extends Base {
   status: "pending" | "approved" | "declined" | "withdrawn";
 }
 export interface Invitation extends Base {
+  groupRevision?: number;
   friendEntryId?: string;
   declined?: boolean;
   invitedById?: string;

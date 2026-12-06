@@ -210,3 +210,116 @@ describe("standalone invitations", () => {
     expect(state.invitations[0].acceptedBy).toBe(friend.id);
   });
 });
+
+describe("family group invitation authorization", () => {
+  function family() {
+    const f = fixture();
+    const group = command(f.state, f.sender, "groups.create", {
+      name: "Family",
+    }) as Group;
+    group.memberIds.push(f.other.id);
+    group.adminIds = [f.other.id];
+    const invite = (email: string, by = f.sender, account?: Actor) =>
+      command(
+        f.state,
+        by,
+        "groups.invite",
+        { groupId: group.id, email },
+        account,
+      ) as Invitation;
+    const accept = (actor: Actor, invitation: Invitation) =>
+      command(f.state, actor, "invitations.accept", { id: invitation.id });
+    const deliverable = (invitation: Invitation) =>
+      noticeAllowed(
+        f.state,
+        f.state.notices.find((n) => n.invitationId === invitation.id)!,
+      );
+    return { ...f, group, invite, accept, deliverable };
+  }
+
+  it("rejects new invitations for existing members, including approved requests", () => {
+    const { state, group, sender, other, invite } = family();
+    expect(() => invite(other.email.toUpperCase(), sender, other)).toThrow(
+      "already belongs",
+    );
+    expect(() => invite(other.email, other)).toThrow("already belongs");
+    const request = command(state, other, "groups.request-invitation", {
+      groupId: group.id,
+      email: other.email,
+    }) as { id: string };
+    expect(() =>
+      command(
+        state,
+        sender,
+        "groups.respond-invitation",
+        {
+          id: request.id,
+          decision: "approve",
+        },
+        other,
+      ),
+    ).toThrow("already belongs");
+    expect(state.invitations).toEqual([]);
+  });
+
+  it("revokes grants to and from a removed member while preserving unrelated grants", () => {
+    const { state, group, sender, other, friend, invite, accept, deliverable } =
+      family();
+    const formerAddress = { ...other, email: "previous@example.test" };
+    const incoming = invite(other.email);
+    const alternate = invite(formerAddress.email);
+    const outgoing = invite(friend.email, other);
+    const unrelated = invite("newcomer@example.test");
+    command(
+      state,
+      sender,
+      "groups.remove",
+      { groupId: group.id, userId: other.id },
+      other,
+    );
+    expect(incoming.revoked).toBe(true);
+    expect(outgoing.revoked).toBe(true);
+    expect(deliverable(incoming)).toBe(false);
+    expect(deliverable(outgoing)).toBe(false);
+    expect(signupAllowed(state, outgoing.email)).toBe(false);
+    expect(deliverable(unrelated)).toBe(true);
+    expect(() => accept(other, incoming)).toThrow("Invitation not found");
+    expect(() => accept(formerAddress, alternate)).toThrow(
+      "Invitation not found",
+    );
+    expect(world(state, formerAddress).invitations).toEqual([]);
+    expect(group.memberIds).not.toContain(other.id);
+
+    const fresh = invite(formerAddress.email, sender, formerAddress);
+    accept(formerAddress, fresh);
+    expect(group.memberIds).toContain(other.id);
+    expect(group.adminIds).not.toContain(other.id);
+    expect(() => accept(friend, outgoing)).toThrow("Invitation not found");
+  });
+
+  it("rechecks current sender authority before delivery, signup and acceptance", () => {
+    const { state, group, other, friend, invite, accept, deliverable } =
+      family();
+    const invitation = invite(friend.email, other);
+    expect(deliverable(invitation)).toBe(true);
+    group.adminIds = []; // Sender is still a member, but member invitations are disabled.
+    expect(deliverable(invitation)).toBe(false);
+    expect(signupAllowed(state, friend.email)).toBe(false);
+    expect(world(state, friend).invitations).toEqual([]);
+    expect(() => accept(friend, invitation)).toThrow("Invitation not found");
+    expect(group.memberIds).not.toContain(friend.id);
+    accept(friend, invite(friend.email)); // An authorized sender can replace it.
+    expect(group.memberIds).toContain(friend.id);
+  });
+
+  it("requires reissuing legacy group grants without removal history", () => {
+    const { state, group, friend, invite, accept, deliverable } = family();
+    const legacy = invite(friend.email);
+    delete legacy.groupRevision;
+    expect(deliverable(legacy)).toBe(false);
+    expect(signupAllowed(state, friend.email)).toBe(false);
+    expect(() => accept(friend, legacy)).toThrow("Invitation not found");
+    accept(friend, invite(friend.email));
+    expect(group.memberIds).toContain(friend.id);
+  });
+});

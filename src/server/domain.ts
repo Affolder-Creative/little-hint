@@ -206,6 +206,8 @@ import {
   invitationIsPending,
 } from "../shared/invitations";
 
+import { activeInvitation, canInviteToGroup } from "./group-invitations";
+
 const eventInput = z.object({
   eventDate: z
     .string()
@@ -692,7 +694,7 @@ export function noticeAllowed(s: State, n: Notice): boolean {
     const inv = s.invitations.find((i) => i.id === n.invitationId);
     return (
       !!inv &&
-      invitationIsPending(inv) &&
+      activeInvitation(s, inv) &&
       (isAccountInvitation(inv) ||
         !!s.friendEntries.find(
           (f) => f.id === inv.friendEntryId && !f.archived && !f.connectedAt,
@@ -857,7 +859,10 @@ export function world(
     ),
     groups: s.groups
       .filter((g) => member(g, a))
-      .map((g) => ({ ...g, canAdminister: administersGroup(s, a, g) })),
+      .map(({ invitationRemovals, ...g }) => ({
+        ...g,
+        canAdminister: administersGroup(s, a, g),
+      })),
     households: s.households.filter((h) => groupAccess(s, a, h.groupId)),
     householdMemberships: s.householdMemberships.filter((m) =>
       s.households.some(
@@ -880,7 +885,13 @@ export function world(
     invitations: s.invitations
       .filter(
         (i) =>
-          invitationIsPending(i) &&
+          activeInvitation(
+            s,
+            i,
+            normalizedEmail(i.email) === normalizedEmail(a.email)
+              ? a.id
+              : undefined,
+          ) &&
           (normalizedEmail(i.email) === normalizedEmail(a.email) ||
             ((isAccountInvitation(i) || !!i.friendEntryId) &&
               i.invitedById === a.id) ||
@@ -1059,7 +1070,7 @@ export function activateAccount(
   const grants = s.invitations.filter(
     (i) =>
       normalizedEmail(i.email) === normalizedEmail(a.email) &&
-      invitationIsPending(i),
+      activeInvitation(s, i, a.id),
   );
   if (!p) {
     const grant = grants[0];
@@ -1098,7 +1109,7 @@ export function signupAllowed(s: State, email: string) {
   return s.invitations.some(
     (i) =>
       normalizedEmail(i.email) === normalizedEmail(email) &&
-      invitationIsPending(i),
+      activeInvitation(s, i),
   );
 }
 function checkImage(s: State, a: Actor, url: string) {
@@ -1360,12 +1371,15 @@ function saveGroupProducts(
   reconcileItemGroups(s);
 }
 
+type GroupInviteAccount = Pick<Actor, "email" | "id">;
+
 let commandDepth = 0;
 export function command(
   s: State,
   a: Actor,
   action: string,
   raw: unknown,
+  groupInviteAccount?: GroupInviteAccount,
 ): unknown {
   const activeReservations =
     commandDepth === 0
@@ -1373,7 +1387,7 @@ export function command(
       : undefined;
   commandDepth++;
   try {
-    const result = executeCommand(s, a, action, raw);
+    const result = executeCommand(s, a, action, raw, groupInviteAccount);
     if (commandDepth === 1) {
       reconcileSharedCosts(s);
       for (const reservation of s.reservations) {
@@ -1405,6 +1419,7 @@ function executeCommand(
   a: Actor,
   action: string,
   raw: unknown,
+  groupInviteAccount?: GroupInviteAccount,
 ): unknown {
   reconcileListPolicies(s);
   reconcileItemGroups(s);
@@ -1434,7 +1449,7 @@ function executeCommand(
     ]),
   );
   const beforeItems = new Map(s.items.map((i) => [i.id, i.revision]));
-  const result = commandCore(s, a, action, raw);
+  const result = commandCore(s, a, action, raw, false, groupInviteAccount);
   reconcileListPolicies(s);
   reconcileItemGroups(s);
   reconcileCoManagement(s);
@@ -1532,6 +1547,7 @@ function commandCore(
   action: string,
   raw: unknown,
   wrapping = false,
+  groupInviteAccount?: GroupInviteAccount,
 ): unknown {
   if (action === "buying.batch") return buyingBatchCommand(s, a, raw);
   if (
@@ -1916,10 +1932,16 @@ function commandCore(
         if (!group.memberIds.includes(request.requestedBy))
           fail(409, "The requester has left this family group.");
         if (p.decision === "approve")
-          command(s, a, "groups.invite", {
-            groupId: group.id,
-            email: request.email,
-          });
+          command(
+            s,
+            a,
+            "groups.invite",
+            {
+              groupId: group.id,
+              email: request.email,
+            },
+            groupInviteAccount,
+          );
         request.status = p.decision === "approve" ? "approved" : "declined";
         emitActivity(s, "invitation", [request.requestedBy], {
           actorId: a.id,
@@ -1937,20 +1959,32 @@ function commandCore(
           : z.object({ email: z.string().trim().pipe(z.email()) }).strict()
       ).parse(b);
       const groupId = p.groupId;
+      const email = normalizedEmail(p.email);
+      let groupRevision: number | undefined;
       if (groupId) {
         const group =
           s.groups.find(
             (g) =>
               g.id === groupId && (member(g, a) || administersGroup(s, a, g)),
           ) ?? fail(404, "Family group not found.");
-        if (!administersGroup(s, a, group) && !memberInvitationsEnabled(s))
+        if (!canInviteToGroup(s, group, a.id))
           fail(403, "Ask the group owner to approve an invitation.");
+        const recipientId =
+          email === normalizedEmail(a.email)
+            ? a.id
+            : groupInviteAccount &&
+                normalizedEmail(groupInviteAccount.email) === email
+              ? groupInviteAccount.id
+              : undefined;
+        if (recipientId && group.memberIds.includes(recipientId))
+          fail(409, "This person already belongs to the family group.");
+        groupRevision = group.revision;
         if (
           s.invitations.some(
             (i) =>
               i.groupId === groupId &&
-              i.email === normalizedEmail(p.email) &&
-              invitationIsPending(i),
+              i.email === email &&
+              activeInvitation(s, i, recipientId),
           )
         )
           fail(409, "An invitation is already pending for this email.");
@@ -1970,8 +2004,8 @@ function commandCore(
       }
       const inv = {
         ...stamp(),
-        email: normalizedEmail(p.email),
-        ...(groupId ? { groupId } : {}),
+        email,
+        ...(groupId ? { groupId, groupRevision } : {}),
         invitedById: a.id,
         expiresAt: new Date(Date.now() + 7 * 86400000).toISOString(),
       };
@@ -2008,10 +2042,7 @@ function commandCore(
           (i) =>
             i.id === p.id &&
             i.email === normalizedEmail(a.email) &&
-            !i.revoked &&
-            !i.declined &&
-            !i.acceptedBy &&
-            Date.parse(i.expiresAt) > Date.now(),
+            activeInvitation(s, i, a.id),
         ) ?? fail(404, "Invitation not found.");
       if (inv.friendEntryId) return acceptFriend(s, a, inv);
       const g =
@@ -2067,6 +2098,27 @@ function commandCore(
         fail(403, "Only the owner can remove another member.");
       if (g.ownerId === p.userId)
         fail(409, "Transfer ownership before leaving.");
+      if (g.memberIds.includes(p.userId)) {
+        // Use an ordered revision so a fresh invitation can be issued immediately.
+        g.invitationRemovals = {
+          ...g.invitationRemovals,
+          [p.userId]: g.revision + 1,
+        };
+        const removedAccount = p.userId === a.id ? a : groupInviteAccount;
+        for (const invite of s.invitations) {
+          if (
+            invite.groupId === g.id &&
+            invitationIsPending(invite) &&
+            (invite.invitedById === p.userId ||
+              (removedAccount?.id === p.userId &&
+                normalizedEmail(invite.email) ===
+                  normalizedEmail(removedAccount.email)))
+          ) {
+            invite.revoked = true;
+            touch(invite);
+          }
+        }
+      }
       g.memberIds = g.memberIds.filter((u) => u !== p.userId);
       g.adminIds = (g.adminIds ?? []).filter((u) => u !== p.userId);
       g.eventLeaderIds = (g.eventLeaderIds ?? []).filter((u) => u !== p.userId);
@@ -3445,6 +3497,7 @@ export function idempotent(
   key: string,
   action: string,
   body: unknown,
+  groupInviteAccount?: GroupInviteAccount,
 ): unknown {
   if (!/^[a-zA-Z0-9_-]{16,100}$/.test(key))
     fail(
@@ -3499,7 +3552,7 @@ export function idempotent(
       return { ...importView(job), replayed: true };
     }
     if (result?.duplicate) {
-      const current = command(s, a, action, body);
+      const current = command(s, a, action, body, groupInviteAccount);
       prior.result = current;
       return current;
     }
@@ -3509,7 +3562,7 @@ export function idempotent(
       ...(typeof result?.id === "string" ? { id: result.id } : {}),
     };
   }
-  const result = command(s, a, action, body);
+  const result = command(s, a, action, body, groupInviteAccount);
   s.replays.push({ ...stamp(), userId: a.id, key, fingerprint, result });
   s.replays = s.replays.filter(
     (r) => Date.parse(r.createdAt) > Date.now() - 7 * 86400000,
