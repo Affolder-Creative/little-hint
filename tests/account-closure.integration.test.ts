@@ -8,6 +8,7 @@ import {
   vi,
 } from "vitest";
 import { stamp } from "../src/server/domain-common";
+import type { Exchange } from "../src/shared/model";
 import { sql } from "drizzle-orm";
 const mail = vi.hoisted(() => vi.fn());
 vi.mock("../src/server/notifications", async (original) => ({
@@ -364,6 +365,73 @@ describe.skipIf(!url)("atomic account closure", () => {
       headers: { cookie: auth },
     });
   }
+  it("keeps exchange responsibilities private unless the reviewing admin belongs to the family group", async () => {
+    const { auth, adminId } = await adminSession();
+    const group = {
+      ...stamp(),
+      name: "Family",
+      ownerId: id,
+      memberIds: [id],
+    };
+    const exchanges = ["Winter exchange", "Summer exchange"].map<Exchange>(
+      (name) => ({
+        ...stamp(),
+        name,
+        groupId: group.id,
+        organizerId: id,
+        participantIds: [personId],
+        count: 1,
+        excludeHousehold: false,
+        exclusions: [],
+        status: "draft",
+        assignments: [],
+      }),
+    );
+    await storage.transact((s) => {
+      s.groups.push(group);
+      s.exchanges.push(...exchanges);
+    });
+
+    const outside = await review(auth);
+    expect(outside.statusCode, outside.body).toBe(200);
+    const { blockers, token } = outside.json();
+    expect(blockers).toEqual([
+      {
+        kind: "private-responsibilities",
+        id: "private-responsibilities",
+        title: "Resolve private responsibilities",
+        detail:
+          "Ask the account holder to resolve their remaining responsibilities before deletion.",
+      },
+    ]);
+    const deletion = await post(
+      `/api/v1/admin/accounts/${id}/delete`,
+      { token, mode: "remove-content", confirmation: "DELETE" },
+      auth,
+    );
+    expect(deletion.statusCode, deletion.body).toBe(409);
+    expect(deletion.body).toContain("Resolve the listed responsibilities");
+    expect(await exists()).toBe(1);
+
+    await storage.transact((s) => {
+      s.groups.find((g) => g.id === group.id)!.memberIds.push(adminId);
+    });
+    const inside = await review(auth);
+    expect(inside.statusCode, inside.body).toBe(200);
+    const visible = inside.json().blockers;
+    expect(visible.map((b: { kind: string }) => b.kind)).not.toContain(
+      "private-responsibilities",
+    );
+    for (const e of exchanges)
+      expect(visible).toContainEqual(
+        expect.objectContaining({
+          kind: "exchange",
+          id: e.id,
+          title: `Resolve ${e.name}`,
+          href: `/exchanges/${e.id}`,
+        }),
+      );
+  });
   it("searches a large directory without listing everyone on arrival", async () => {
     const { auth } = await adminSession();
     await storage.transact((s) => {
