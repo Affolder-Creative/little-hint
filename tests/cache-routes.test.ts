@@ -17,6 +17,7 @@ vi.mock("../src/server/db", () => ({
   transact: vi.fn(),
   readSettings: vi.fn(),
   readState: mocks.readState,
+  readCollectionState: mocks.readState,
   readImport: mocks.readImport,
 }));
 vi.mock("../src/server/auth", () => ({
@@ -45,6 +46,7 @@ vi.mock("../src/server/media", () => ({
 }));
 import { stagingFixtures } from "../src/server/staging-fixtures";
 import { makeApp } from "../src/server/app";
+import { pool } from "../src/server/db";
 let app: Awaited<ReturnType<typeof makeApp>>;
 const id = "a9e3b118-3978-4d39-bd79-ea0d32c2eff2";
 beforeEach(async () => {
@@ -123,6 +125,39 @@ it("authorizes both image sizes before generating or serving a thumbnail", async
   expect(
     (await app.inject(`/api/v1/media/${id}?size=arbitrary`)).statusCode,
   ).toBe(400);
+});
+
+it("serves a recovered product photo to the draft author", async () => {
+  const image = `/api/v1/media/${id}`;
+  const content = {
+    title: "Unfinished",
+    description: "",
+    url: "",
+    image: "",
+    priceCents: null,
+    currency: "USD" as const,
+    quantity: 1,
+    tags: [],
+  };
+  mocks.state.recoveredDrafts.push({
+    ...content,
+    id: "recovery",
+    sourceId: "removed-wish",
+    revision: 1,
+    createdAt: new Date().toISOString(),
+    userId: "bob",
+    kind: "group",
+    products: [{ ...content, image }],
+  });
+  vi.mocked(pool.query).mockResolvedValue({ rows: [{ id }] } as never);
+  const access = `/api/v1/media/access?ids=${id}`;
+  mocks.actor = "bob";
+  expect((await app.inject(image)).body).toBe("synthetic photo");
+  expect((await app.inject(access)).json()).toEqual([id]);
+
+  mocks.actor = "charlie";
+  expect((await app.inject(image)).statusCode).toBe(404);
+  expect((await app.inject(access)).json()).toEqual([]);
 });
 
 it("negotiates AVIF and allows an explicit WebP retry after authorization", async () => {
