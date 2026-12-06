@@ -1,3 +1,5 @@
+import type { RecoveredDraft } from "./co-management";
+
 /** Upload order is independent of the selected cover. Legacy items have one photo. */
 export function itemPhotos(item: {
   image?: unknown;
@@ -8,6 +10,17 @@ export function itemPhotos(item: {
     : [];
   const cover = typeof item.image === "string" ? item.image : "";
   return [...new Set([...images, ...(cover ? [cover] : [])])];
+}
+/** Recovered products are embedded; live products have their own item records. */
+export function recoveredDraftHasPhoto(
+  draft: Pick<RecoveredDraft, "image" | "images" | "products">,
+  url: string,
+): boolean {
+  return (
+    itemPhotos(draft).includes(url) ||
+    (draft.products?.some((product) => recoveredDraftHasPhoto(product, url)) ??
+      false)
+  );
 }
 export function galleryPhotos(item: {
   image?: unknown;

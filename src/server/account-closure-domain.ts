@@ -1,6 +1,10 @@
 import { receivedGiftVisible } from "./giving";
 import { reconcileCoManagement } from "./co-management";
-import { itemPhotos, removeItemPhoto } from "../shared/item-photos";
+import {
+  itemPhotos,
+  recoveredDraftHasPhoto,
+  removeItemPhoto,
+} from "../shared/item-photos";
 import { reconcileEventParticipants, reconcileHouseholds } from "./domain";
 import { profileOwner, managerCandidates } from "./profile-management";
 import { randomUUID } from "node:crypto";
@@ -725,7 +729,7 @@ export function closeAccountData(
       (options.keepSharedContent &&
         s.items.some((i) => itemPhotos(i).includes(`/api/v1/media/${m.id}`))) ||
       s.recoveredDrafts.some((d) =>
-        itemPhotos(d).includes(`/api/v1/media/${m.id}`),
+        recoveredDraftHasPhoto(d, `/api/v1/media/${m.id}`),
       )
     )
       continue;

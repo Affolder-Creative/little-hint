@@ -77,6 +77,40 @@ function fixture() {
   return { s, a, b, person, other, group, list, item };
 }
 describe("account closure policy", () => {
+  it("retains a closing account's upload used by another author's recovered product", () => {
+    const { s, a, b } = fixture();
+    const retained = { ...stamp(), userId: a.id, file: "product.webp" };
+    const abandoned = { ...stamp(), userId: a.id, file: "unused.webp" };
+    s.media.push(retained, abandoned);
+    const content = {
+      title: "Unfinished",
+      description: "",
+      url: "",
+      image: "",
+      priceCents: null,
+      currency: "USD" as const,
+      quantity: 1,
+      tags: [],
+    };
+    s.recoveredDrafts.push({
+      ...stamp(),
+      ...content,
+      sourceId: stamp().id,
+      userId: b.id,
+      kind: "group",
+      products: [{ ...content, image: `/api/v1/media/${retained.id}` }],
+    });
+
+    closeAccountData(s, a);
+
+    const saved = s.media.find((m) => m.id === retained.id)!;
+    expect(saved.userId).not.toBe(a.id);
+    expect(saved.deletedAt).toBeUndefined();
+    expect(saved.purgeAfterAccountClosure).toBeUndefined();
+    expect(
+      s.media.find((m) => m.id === abandoned.id)?.purgeAfterAccountClosure,
+    ).toBe(true);
+  });
   it("keeps only shared content anonymous when requested", () => {
     const f = fixture();
     const privateList = {

@@ -2,7 +2,7 @@ import { assertRemovalAllowed, protection } from "./purchase-protection";
 import { buyingSorts } from "../shared/buying-sort";
 import { canManageTrashedItem, isAdmin, groupAccess } from "./domain-access";
 import { listCanEdit, recoverDraft } from "./co-management";
-import { itemPhotos } from "../shared/item-photos";
+import { itemPhotos, recoveredDraftHasPhoto } from "../shared/item-photos";
 import { z } from "zod";
 import type {
   Actor,
@@ -428,7 +428,7 @@ function purge(s: State, kind: TrashKind, id: string) {
     if (
       images.includes(url) &&
       !s.items.some((i) => itemPhotos(i).includes(url)) &&
-      !s.recoveredDrafts.some((d) => itemPhotos(d).includes(url)) &&
+      !s.recoveredDrafts.some((d) => recoveredDraftHasPhoto(d, url)) &&
       !s.imports.some(
         (i) =>
           i.result?.image === url ||
