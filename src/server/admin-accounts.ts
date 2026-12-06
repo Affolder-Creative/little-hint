@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { reviewToken, reviewTokenMatches } from "./review-token";
 import { sql } from "drizzle-orm";
 import { z } from "zod";
 import type { FastifyInstance } from "fastify";
@@ -23,7 +23,12 @@ function authorize(s: State, actor: Actor, target: Actor) {
   if (!s.people.some((p) => p.userId === target.id))
     fail(404, "Account not found.");
 }
-export function deletionReview(s: State, reviewer: Actor, target: Actor) {
+export function deletionReview(
+  s: State,
+  reviewer: Actor,
+  target: Actor,
+  submittedToken?: string,
+) {
   const plan = closurePlan(s, target, { removeAuthoredContent: true });
   const owned = s.lists.filter((l) =>
     l.ownerIds.some((id) => plan.own.has(id)),
@@ -37,26 +42,39 @@ export function deletionReview(s: State, reviewer: Actor, target: Actor) {
     gifts: authored.length,
     notes: notes.length,
   };
-  const token = createHash("sha256")
-    .update(
-      JSON.stringify({
-        target: { id: target.id, email: target.email },
-        profiles: s.people.filter(
-          (p) => p.userId === target.id || p.guardians.includes(target.id),
-        ),
-        blockers: plan.blockers,
-        lists: owned,
-        gifts: authored,
-        notes,
-        reservations: s.reservations.filter(
-          (r) =>
-            r.buyerId === target.id || authored.some((i) => i.id === r.itemId),
-        ),
-        contributionOffers: s.contributionOffers,
-        contributions: s.contributions,
-      }),
-    )
-    .digest("hex");
+  const token = reviewToken(
+    "admin-accounts",
+    JSON.stringify({
+      reviewer: reviewer.id,
+      target: { id: target.id, email: target.email },
+      profiles: s.people.filter(
+        (p) => p.userId === target.id || p.guardians.includes(target.id),
+      ),
+      blockers: plan.blockers,
+      lists: owned,
+      gifts: authored,
+      notes,
+      reservations: s.reservations.filter(
+        (r) =>
+          r.buyerId === target.id || authored.some((i) => i.id === r.itemId),
+      ),
+      contributionOffers: s.contributionOffers.filter(
+        (o) =>
+          o.userId === target.id || authored.some((i) => i.id === o.itemId),
+      ),
+      contributions: s.contributions.filter(
+        (c) =>
+          c.userId === target.id ||
+          s.reservations.some(
+            (r) =>
+              r.id === c.reservationId &&
+              (r.buyerId === target.id ||
+                authored.some((i) => i.id === r.itemId)),
+          ),
+      ),
+    }),
+    submittedToken,
+  );
   const candidates = handoffCandidates(s, target);
   let hasPrivateResponsibilities = false;
   const blockers = plan.blockers.flatMap((b) => {
@@ -77,11 +95,16 @@ export function deletionReview(s: State, reviewer: Actor, target: Actor) {
           b.kind === "guardian"
             ? "Ask the current profile owner to request a handoff in Sign-in & security. The recipient must accept before deletion."
             : b.detail,
-        candidates: b.kind === "guardian" ? [] : candidates.filter(
-          (p) =>
-            b.kind !== "group" ||
-            s.groups.some((g) => g.id === b.id && g.memberIds.includes(p.id)),
-        ),
+        candidates:
+          b.kind === "guardian"
+            ? []
+            : candidates.filter(
+                (p) =>
+                  b.kind !== "group" ||
+                  s.groups.some(
+                    (g) => g.id === b.id && g.memberIds.includes(p.id),
+                  ),
+              ),
       },
     ];
   });
@@ -202,7 +225,7 @@ export function registerAdminAccounts(
         .object({
           confirmation: z.literal("DELETE"),
           mode: z.enum(["keep-shared", "remove-content"]),
-          token: z.string().length(64),
+          token: z.string().max(128),
         })
         .parse(req.body);
       await transact(async (s, tx) => {
@@ -213,8 +236,8 @@ export function registerAdminAccounts(
         if (!locked.rows[0]) fail(404, "Account not found.");
         user.email = String(locked.rows[0].email);
         user.name = String(locked.rows[0].name);
-        const review = deletionReview(s, a, user);
-        if (review.token !== b.token)
+        const review = deletionReview(s, a, user, b.token);
+        if (!reviewTokenMatches(b.token, review.token))
           fail(
             409,
             "The account changed. Refresh the deletion review before continuing.",

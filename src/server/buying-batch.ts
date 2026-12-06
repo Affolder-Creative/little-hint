@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { reviewToken, reviewTokenMatches } from "./review-token";
 import { z } from "zod";
 import type { Actor, State } from "../shared/model";
 import {
@@ -29,7 +29,12 @@ const input = z.object({
     .min(1)
     .max(500),
 });
-function prepare(s: State, a: Actor, request: BatchRequest) {
+function prepare(
+  s: State,
+  a: Actor,
+  request: BatchRequest,
+  submittedToken?: string,
+) {
   if (
     new Set(request.entries.map((e) => `${e.source}:${e.id}`)).size !==
     request.entries.length
@@ -139,9 +144,11 @@ function prepare(s: State, a: Actor, request: BatchRequest) {
       s.spendingSettings.find((p) => p.userId === a.id),
     ]);
   }
-  const token = createHash("sha256")
-    .update(JSON.stringify([a.id, request, rows, dependencies]))
-    .digest("hex");
+  const token = reviewToken(
+    "buying-batch",
+    JSON.stringify([a.id, request, rows, dependencies]),
+    submittedToken,
+  );
   return {
     token,
     rows,
@@ -187,9 +194,9 @@ export function buyingBatchReview(
 }
 export function buyingBatchCommand(s: State, a: Actor, raw: unknown) {
   const request = input.parse(raw);
-  const { token } = z.object({ token: z.string().length(64) }).parse(raw);
-  const review = prepare(s, a, request);
-  if (review.token !== token)
+  const { token } = z.object({ token: z.string().max(128) }).parse(raw);
+  const review = prepare(s, a, request, token);
+  if (!reviewTokenMatches(token, review.token))
     fail(409, "These gifts changed. Review the batch again before saving.");
   if (review.rows.some((r) => r.blocker))
     fail(409, "Remove or resolve the gifts that need individual review.");
