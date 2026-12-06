@@ -8,6 +8,27 @@ import {
   vi,
 } from "vitest";
 const mail = vi.hoisted(() => vi.fn());
+const sessionInsert = vi.hoisted(() => ({
+  pause: undefined as undefined | (() => Promise<void>),
+}));
+vi.mock("better-auth/adapters/drizzle", async (original) => {
+  const actual =
+    await original<typeof import("better-auth/adapters/drizzle")>();
+  return {
+    ...actual,
+    drizzleAdapter: (...args: Parameters<typeof actual.drizzleAdapter>) => {
+      const factory = actual.drizzleAdapter(...args);
+      return (...options: Parameters<typeof factory>) => {
+        const adapter = factory(...options);
+        const create: typeof adapter.create = async (input) => {
+          if (input.model === "session") await sessionInsert.pause?.();
+          return adapter.create(input);
+        };
+        return { ...adapter, create };
+      };
+    },
+  };
+});
 vi.mock("../src/server/notifications", async (original) => ({
   ...(await original<typeof import("../src/server/notifications")>()),
   sendEmail: (...args: unknown[]) => mail(...args),
@@ -366,5 +387,71 @@ describe.skipIf(!url)("verified account email change", () => {
       "",
     );
     expect(mail).toHaveBeenCalledTimes(sent);
+  });
+  it("rejects an old-mailbox login inserted after email-change revocation", async () => {
+    const finalEmail = "race-change@example.test";
+    await post(
+      "email-otp/send-verification-otp",
+      { email: nextEmail, type: "sign-in" },
+      "",
+    );
+    const loginCode = code();
+    await post("email-otp/send-verification-otp", {
+      email: nextEmail,
+      type: "email-verification",
+    });
+    expect(
+      (
+        await post("email-otp/request-email-change", {
+          newEmail: finalEmail,
+          otp: code(),
+        })
+      ).statusCode,
+    ).toBe(200);
+    const changeCode = code();
+    function deferred() {
+      let resolve!: () => void;
+      const promise = new Promise<void>((done) => {
+        resolve = done;
+      });
+      return { promise, resolve };
+    }
+    const entered = deferred();
+    const release = deferred();
+    sessionInsert.pause = async () => {
+      entered.resolve();
+      await release.promise;
+    };
+    const login = post(
+      "sign-in/email-otp",
+      { email: nextEmail, otp: loginCode },
+      "",
+    ).then((r) => r);
+    try {
+      await entered.promise;
+      const changed = await post("email-otp/change-email", {
+        newEmail: finalEmail,
+        otp: changeCode,
+      });
+      expect(changed.statusCode, changed.body).toBe(200);
+    } finally {
+      sessionInsert.pause = undefined;
+      release.resolve();
+    }
+    const denied = await login;
+    expect(denied.statusCode, denied.body).toBe(403);
+    expect(denied.json()).not.toHaveProperty("token");
+    expect(
+      (
+        await storage.pool.query("SELECT id FROM session WHERE user_id=$1", [
+          "email-member",
+        ])
+      ).rowCount,
+    ).toBe(0);
+    const fresh = await signIn(finalEmail);
+    expect(
+      (await app.inject({ url: "/api/v1/world", headers: { cookie: fresh } }))
+        .statusCode,
+    ).toBe(200);
   });
 });
