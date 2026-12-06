@@ -14,6 +14,7 @@ import { sendEmail } from "./notifications";
 import { accountFingerprint } from "./closed-accounts";
 import {
   closurePlan,
+  closureReviewBlockers,
   closeAccountData,
   requestHandoff,
   acceptHandoff,
@@ -45,7 +46,7 @@ export function registerAccountClosure(
     const s = await readState();
     reply.header("Cache-Control", "no-store");
     return {
-      blockers: closurePlan(s, a).blockers,
+      blockers: closureReviewBlockers(s, a),
       candidates: handoffCandidates(s, a),
       requests: s.links
         .filter(

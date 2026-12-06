@@ -1,7 +1,7 @@
 import { noteVisible } from "./discussion-access";
 import { listCanManagePolicy } from "./co-management";
 import { groupInvitationAuthorized, selfRecipient } from "./domain-access";
-import { buyingDestination } from "./gift-lifecycle";
+import { buyingDestination, canReadContributionPlan } from "./gift-lifecycle";
 import { protectedReservation, reservationNeedsReview } from "./privacy-review";
 import type { Comment } from "../shared/model";
 import {
@@ -306,6 +306,7 @@ export function activityAllowed(s: State, n: Notice): boolean {
     const item = s.items.find((i) => i.id === r?.itemId);
     return (
       !!r &&
+      canReadContributionPlan(s, a, r) &&
       !selfRecipient(s, a, [
         ...(r.sourceRecipientIds ?? []),
         ...(item?.recipientIds ?? []),
@@ -363,8 +364,16 @@ export function activityAllowed(s: State, n: Notice): boolean {
   }
   if (n.event === "contribution" && n.reservationId) {
     const r = s.reservations.find((r) => r.id === n.reservationId);
+    const ownSettlement = s.contributions.some(
+      (c) =>
+        c.reservationId === r?.id &&
+        (c.userId === a.id || r?.buyerId === a.id) &&
+        (n.contributionId === c.id ||
+          (n.action === "pool-cancelled" && c.status === "cancelled")),
+    );
     return (
       !!r &&
+      (ownSettlement || canReadContributionPlan(s, a, r)) &&
       (r.buyerId === a.id ||
         s.contributions.some(
           (c) =>

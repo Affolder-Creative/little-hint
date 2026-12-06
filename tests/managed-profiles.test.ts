@@ -44,6 +44,58 @@ function setup(shared = true) {
   return { ...f, guardian, shopper, group, child, list, item };
 }
 describe("managed profiles", () => {
+  it("names a private profile in its valid handoff invitation only while the owner still authorizes it", () => {
+    const f = setup(false);
+    const incoming = f.actors[4];
+    command(f.state, f.guardian, "people.link", {
+      id: f.child.id,
+      email: incoming.email,
+    });
+    const link = f.state.links.at(-1)!;
+    expect(personVisible(f.state, incoming, f.child)).toBe(false);
+    expect(
+      world(f.state, incoming).links.find((l) => l.id === link.id)?.targetName,
+    ).toBe(f.child.name);
+    f.child.managedOwnerId = f.shopper.id;
+    f.child.guardians = [f.shopper.id];
+    expect(
+      world(f.state, incoming).links.find((l) => l.id === link.id)?.targetName,
+    ).toBeUndefined();
+  });
+  it("does not resolve private names through retained takeover and ownership invitations", () => {
+    const f = setup();
+    command(f.state, f.guardian, "people.link", {
+      id: f.child.id,
+      email: f.actors[4].email,
+    });
+    const link = f.state.links.find(
+      (l) => l.kind === "profile" && l.targetId === f.child.id,
+    )!;
+    link.cancelled = true;
+    f.child.guardians = [];
+    delete f.child.managedOwnerId;
+    f.child.managedGroupIds = [];
+    f.child.name = "Private renamed profile";
+    f.group.memberIds = f.group.memberIds.filter((id) => id !== f.guardian.id);
+    f.group.ownerId = f.shopper.id;
+    f.group.name = "Private renamed group";
+    f.state.links.push({
+      ...stamp(),
+      kind: "ownership",
+      targetId: f.group.id,
+      userId: f.guardian.id,
+      requestedBy: f.shopper.id,
+      tokenHash: "test-only",
+      consumed: false,
+      expiresAt: new Date(Date.now() + 60000).toISOString(),
+    });
+    const view = world(f.state, f.guardian);
+    expect(view.profileTakeovers?.find((l) => l.id === link.id)?.name).toBe(
+      "Profile",
+    );
+    expect(JSON.stringify(view.links)).not.toContain(f.group.name);
+    expect(JSON.stringify(view.links)).not.toContain(f.child.name);
+  });
   it("starts private and only selected groups can discover or enroll the profile", () => {
     const f = setup(false);
     expect(personVisible(f.state, f.shopper, f.child)).toBe(false);

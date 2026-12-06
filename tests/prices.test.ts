@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { priceConfig, priceDay } from "../src/server/price-config";
 import { parsePrice } from "../src/server/price-products";
+import { priceIdentity } from "../src/server/price-identity";
 import {
   meaningfulDrop,
   schedulePrices,
@@ -77,6 +78,44 @@ it("requires both percentage and absolute thresholds", () => {
 });
 const html = (patch = {}) =>
   `<script type="application/ld+json">${JSON.stringify({ "@type": "Product", sku: "blue", offers: { "@type": "Offer", price: "25.00", priceCurrency: "USD", availability: "InStock" }, ...patch })}</script>`;
+it("stores a fixed-size identity compatible with an existing price baseline", () => {
+  const result = parsePrice(html(), "https://shop.example/p");
+  expect(result.identity).toMatch(/^sha256:[a-f0-9]{64}$/);
+  expect(result.identity).toBe(
+    priceIdentity(
+      JSON.stringify(["https://shop.example", "/p", "blue", "", "", ""]),
+    ),
+  );
+  expect(
+    parsePrice(html({ sku: "red" }), "https://shop.example/p").identity,
+  ).not.toBe(result.identity);
+});
+it.each(["sku", "size", "color"])(
+  "rejects oversized or structured %s identity fields",
+  (field) => {
+    for (const value of [
+      "x".repeat(100_000),
+      { nested: "x".repeat(100_000) },
+      ["blue"],
+    ]) {
+      expect(() =>
+        parsePrice(html({ [field]: value }), "https://shop.example/p"),
+      ).toThrow("Product identity cannot be verified");
+    }
+  },
+);
+it("rejects oversized seller identities", () => {
+  const offers = {
+    "@type": "Offer",
+    price: "25.00",
+    priceCurrency: "USD",
+    availability: "InStock",
+    seller: { name: "x".repeat(100_000) },
+  };
+  expect(() => parsePrice(html({ offers }), "https://shop.example/p")).toThrow(
+    "Product identity cannot be verified",
+  );
+});
 it("accepts an exact USD offer and rejects ambiguous or conditional offers", () => {
   expect(
     parsePrice(html(), "https://shop.example/p?variant=blue").priceCents,
