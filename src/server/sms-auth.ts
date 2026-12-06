@@ -2,7 +2,7 @@ import { APIError } from "better-auth";
 import { createAuthEndpoint } from "better-auth/api";
 import { setSessionCookie } from "better-auth/cookies";
 import { z } from "zod";
-import { startSms, verifySms } from "./sms";
+import { requestSmsLogin, verifySms } from "./sms";
 // A deliberately small Better Auth plugin: no phone signup, password reset,
 // profile update, or implicit account creation endpoints are registered.
 export function smsAuth() {
@@ -13,7 +13,7 @@ export function smsAuth() {
         "/sms/send-code",
         { method: "POST", body: z.object({ phone: z.string().max(40) }) },
         async (ctx) => {
-          const challenge = await startSms(undefined, ctx.body.phone, "login");
+          const challenge = await requestSmsLogin(ctx.body.phone);
           return ctx.json({
             challenge,
             message:

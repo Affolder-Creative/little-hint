@@ -140,10 +140,23 @@ describe.skipIf(!url)("SMS HTTP and PostgreSQL integration", () => {
   it("issues a real Better Auth session for an existing enabled phone and rejects replay", async () => {
     const sent = await post("/api/auth/sms/send-code", { phone }, false);
     expect(sent.statusCode).toBe(200);
+    expect(fetchMock).not.toHaveBeenCalled();
     const { challenge } = sent.json();
+    expect(
+      (await storage.readState()).smsChallenges.find(
+        (ch) => ch.id === challenge,
+      )?.state,
+    ).toBe("queued");
+    const { processSmsLogin } = await import("../src/server/sms");
+    await processSmsLogin(challenge);
+    const loginCode = JSON.parse(
+      fetchMock.mock.calls.findLast(([url]) =>
+        String(url).endsWith("/text"),
+      )![1].body,
+    ).message.match(/code is (\d{6})/)[1];
     const results = await Promise.all([
-      post("/api/auth/sms/sign-in", { challenge, code: "123456" }, false),
-      post("/api/auth/sms/sign-in", { challenge, code: "123456" }, false),
+      post("/api/auth/sms/sign-in", { challenge, code: loginCode }, false),
+      post("/api/auth/sms/sign-in", { challenge, code: loginCode }, false),
     ]);
     expect(results.map((r) => r.statusCode).sort()).toEqual([200, 400]);
     const cookies = results.find((r) => r.statusCode === 200)!.headers[
@@ -354,6 +367,13 @@ describe.skipIf(!url)("SMS HTTP and PostgreSQL integration", () => {
     const sent = await post("/api/auth/sms/send-code", { phone }, false);
     expect(sent.statusCode).toBe(200);
     const { challenge } = sent.json();
+    const { processSmsLogin } = await import("../src/server/sms");
+    await processSmsLogin(challenge);
+    const loginCode = JSON.parse(
+      fetchMock.mock.calls.findLast(([url]) =>
+        String(url).endsWith("/text"),
+      )![1].body,
+    ).message.match(/code is (\d{6})/)[1];
     const { stamp } = await import("../src/server/domain");
     const checking = await storage.transact((s) => {
       const pending = s.smsChallenges.find((ch) => ch.id === challenge)!;
@@ -387,7 +407,7 @@ describe.skipIf(!url)("SMS HTTP and PostgreSQL integration", () => {
     fetchMock.mockClear();
     const rejected = await post(
       "/api/auth/sms/sign-in",
-      { challenge, code: "123456" },
+      { challenge, code: loginCode },
       false,
     );
     expect(rejected.statusCode).toBe(400);
@@ -396,5 +416,49 @@ describe.skipIf(!url)("SMS HTTP and PostgreSQL integration", () => {
     expect((await storage.pool.query("SELECT id FROM session")).rows).toEqual(
       [],
     );
+  });
+  it("purges anonymous queue and retained phone records before rollback and cancels outstanding account login codes", async () => {
+    const { requestSmsLogin, startSms } = await import("../src/server/sms");
+    const { stamp } = await import("../src/server/domain");
+    const accountChallenge = await startSms(undefined, phone, "login");
+    await requestSmsLogin("+12025550199");
+    await storage.transact((s) => {
+      s.smsChallenges.push({
+        ...stamp(),
+        userId: "",
+        phone: "+12025550198",
+        purpose: "login",
+        account: "",
+        expiresAt: new Date().toISOString(),
+        attempts: 0,
+        state: "cancelled",
+      });
+    });
+    await app.close();
+    const purge = () =>
+      promisify(execFile)(
+        process.execPath,
+        [
+          "--import",
+          "tsx",
+          "src/server/cli.ts",
+          "purge-anonymous-sms-challenges",
+        ],
+        { timeout: 15000 },
+      );
+    const firstPurge = (await purge()).stdout;
+    expect(firstPurge).toContain("Removed 2 anonymous SMS challenge records.");
+    expect(firstPurge).toContain(
+      "Cancelled 1 account-linked SMS login challenges.",
+    );
+    const remaining = (await storage.readState()).smsChallenges;
+    expect(remaining).toHaveLength(1);
+    expect(remaining[0].id).toBe(accountChallenge);
+    expect(remaining[0].state).toBe("cancelled");
+    expect(remaining[0].codeHash).toBeUndefined();
+    expect((await purge()).stdout).toContain(
+      "Removed 0 anonymous SMS challenge records.",
+    );
+    app = await (await import("../src/server/app")).makeApp();
   });
 });

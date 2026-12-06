@@ -215,14 +215,17 @@ export function challengeRateLimited(
 ) {
   const history = s.smsChallenges.filter(
     (ch) =>
+      !!ch.userId &&
       ch.purpose !== "reauth" &&
       (ch.phone === phone || (userId && ch.userId === userId)),
   );
   return (
-    history.some((ch) => now - Date.parse(ch.createdAt) < 60000) ||
-    history.filter((ch) => now - Date.parse(ch.createdAt) < 3600000).length >=
-      3 ||
-    history.filter((ch) => now - Date.parse(ch.createdAt) < 86400000).length >=
-      5
+    history.some((ch) => now - Date.parse(ch.issuedAt ?? ch.createdAt) < 60000) ||
+    history.filter(
+      (ch) => now - Date.parse(ch.issuedAt ?? ch.createdAt) < 3600000,
+    ).length >= 3 ||
+    history.filter(
+      (ch) => now - Date.parse(ch.issuedAt ?? ch.createdAt) < 86400000,
+    ).length >= 5
   );
 }

@@ -704,8 +704,9 @@ export interface SmsChallenge extends Base {
   sessionId?: string;
   expiresAt: string;
   attempts: number;
-  state: "pending" | "checking" | "used" | "cancelled";
+  state: "queued" | "pending" | "checking" | "used" | "cancelled";
   codeHash?: string;
+  issuedAt?: string;
 }
 export interface SmsConsent extends Base {
   sequence: number;

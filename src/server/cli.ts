@@ -162,6 +162,27 @@ try {
     console.log(
       "Illustrative demo data created. Sign in as alex@example.test; development email is saved under .local/mail.",
     );
+  } else if (cmd === "purge-anonymous-sms-challenges") {
+    const { removed, cancelled } = await transact((s) => {
+      const before = s.smsChallenges.length;
+      s.smsChallenges = s.smsChallenges.filter(
+        (ch) => ch.purpose !== "login" || !!ch.userId,
+      );
+      let cancelled = 0;
+      for (const ch of s.smsChallenges) {
+        if (
+          ch.purpose === "login" &&
+          ["pending", "checking"].includes(ch.state)
+        ) {
+          ch.state = "cancelled";
+          delete ch.codeHash;
+          cancelled++;
+        }
+      }
+      return { removed: before - s.smsChallenges.length, cancelled };
+    });
+    console.log(`Removed ${removed} anonymous SMS challenge records.`);
+    console.log(`Cancelled ${cancelled} account-linked SMS login challenges.`);
   } else if (cmd === "invalidate-sessions") {
     // The restore procedure stops app and worker before invalidation so no
     // request can finish issuing a session after this transaction commits.
@@ -169,7 +190,7 @@ try {
       await tx.delete(session);
       await tx.delete(verification);
       for (const challenge of s.smsChallenges)
-        if (challenge.state === "pending" || challenge.state === "checking")
+        if (["queued", "pending", "checking"].includes(challenge.state))
           challenge.state = "cancelled";
       s.invitations.forEach((i) => {
         i.revoked = true;
@@ -195,7 +216,7 @@ try {
     );
   } else
     throw new Error(
-      "Commands: migrate, bootstrap <email>, demo, seed-preview, ensure-preview, seed-staging, seed-households, invalidate-sessions",
+      "Commands: migrate, bootstrap <email>, demo, seed-preview, ensure-preview, seed-staging, seed-households, invalidate-sessions, purge-anonymous-sms-challenges",
     );
 } finally {
   await pool.end();

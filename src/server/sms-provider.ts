@@ -117,11 +117,16 @@ export async function providerSend(
   phone: string,
   id: string,
   purpose: "activity" | "login" | "verification",
+  loginCode?: string,
 ) {
+  const message = loginCode
+    ? `Little Hint: Your sign-in code is ${loginCode}. It expires in 5 minutes. Do not share this code.`
+    : smsActivityMessage;
+  const plainMessage = purpose === "activity" || !!loginCode;
   const origin = process.env.APP_URL ?? "http://localhost:5173";
   if (c.SMS_PROVIDER === "textbelt") {
     const data = await json(
-      `https://textbelt.com/${purpose === "activity" ? "text" : "otp/generate"}`,
+      `https://textbelt.com/${plainMessage ? "text" : "otp/generate"}`,
       {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -129,9 +134,9 @@ export async function providerSend(
           key: c.TEXTBELT_API_KEY,
           phone,
           sender: "Little Hint",
-          ...(purpose === "activity"
+          ...(plainMessage
             ? {
-                message: smsActivityMessage,
+                message,
                 replyWebhookUrl: `${origin}/api/hooks/textbelt`,
                 webhookData: id,
               }
@@ -158,28 +163,31 @@ export async function providerSend(
       remaining: quotaValue(data.quotaRemaining),
       providerError: data.success
         ? undefined
-        : textbeltError(data, c.TEXTBELT_API_KEY, phone),
+        : textbeltError(
+            { ...data, otp: loginCode ?? data.otp },
+            c.TEXTBELT_API_KEY,
+            phone,
+          ),
     };
   }
   if (c.SMS_PROVIDER !== "twilio") throw new Error("SMS is not configured.");
-  const data =
-    purpose === "activity"
-      ? await twilio(
-          c,
-          `/2010-04-01/Accounts/${c.TWILIO_ACCOUNT_SID}/Messages.json`,
-          {
-            To: phone,
-            From: c.TWILIO_FROM,
-            Body: smsActivityMessage,
-            StatusCallback: `${origin}/api/hooks/twilio/status?sms=${id}`,
-          },
-        )
-      : await twilio(
-          c,
-          `/v2/Services/${c.TWILIO_VERIFY_SERVICE_SID}/Verifications`,
-          { To: phone, Channel: "sms", Locale: "en" },
-          true,
-        );
+  const data = plainMessage
+    ? await twilio(
+        c,
+        `/2010-04-01/Accounts/${c.TWILIO_ACCOUNT_SID}/Messages.json`,
+        {
+          To: phone,
+          From: c.TWILIO_FROM,
+          Body: message,
+          StatusCallback: `${origin}/api/hooks/twilio/status?sms=${id}`,
+        },
+      )
+    : await twilio(
+        c,
+        `/v2/Services/${c.TWILIO_VERIFY_SERVICE_SID}/Verifications`,
+        { To: phone, Channel: "sms", Locale: "en" },
+        true,
+      );
   if (typeof data.sid !== "string")
     throw new Error("SMS provider unavailable.");
   return {
