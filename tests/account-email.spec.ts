@@ -117,6 +117,7 @@ test("email change verifies both addresses and keeps failed codes recoverable", 
 async function deviceFixture(page: Page) {
   const f = stagingFixtures();
   const state = {
+    accountId: f.actors[0].id,
     signedOut: false,
     lookupUnavailable: false,
     lookupUrls: [] as string[],
@@ -148,6 +149,8 @@ async function deviceFixture(page: Page) {
       return route.fulfill({
         json: { publicKey: null, devices: state.pushDevices },
       });
+    if (path.endsWith("/push/subscribe"))
+      return route.fulfill({ json: { id: state.pushDevices[0]?.id } });
     if (path.endsWith("/get-session")) {
       state.lookupUrls.push(route.request().url());
       return route.fulfill(
@@ -458,3 +461,48 @@ for (const replaceSession of [false, true])
     }
     await blocker.close();
   });
+
+test("sign-out prevents a pending worker binding read from publishing a new binding", async ({ page }) => {
+  const state = await deviceFixture(page);
+  state.pushDevices = [{ id: "old-device", label: "This device", current: true }];
+  await page.context().grantPermissions(["notifications"]);
+  await page.addInitScript(({ accountId }) => {
+    if (!localStorage.getItem("test:push-initialized")) {
+      localStorage.setItem("test:push-initialized", "yes");
+      localStorage.setItem("little-hint:push-device", "old-device");
+      localStorage.setItem("little-hint:push-account", accountId);
+      localStorage.setItem("little-hint:push-binding", "old-binding");
+      localStorage.setItem("little-hint:push-session", "current-test-session");
+    }
+    Object.defineProperty(navigator.serviceWorker, "getRegistration", {
+      value: async () => ({
+        active: {
+          postMessage(data: { type: string }, ports: MessagePort[]) {
+            const messages = JSON.parse(localStorage.getItem("test:push-messages") || "[]");
+            messages.push(data.type);
+            localStorage.setItem("test:push-messages", JSON.stringify(messages));
+            if (data.type === "GET_PUSH_BINDING")
+              (window as any).releaseBindingRead = () => ports[0].postMessage({ ok: true, bindingId: "old-binding" });
+            else ports[0].postMessage({ ok: true });
+          },
+        },
+        pushManager: { getSubscription: async () => ({ toJSON: () => ({}), unsubscribe: async () => true }) },
+      }),
+    });
+  }, { accountId: state.accountId });
+  await page.goto("/settings?section=security");
+  await page.waitForFunction(() => typeof (window as any).releaseBindingRead === "function");
+  await page.evaluate(() => localStorage.setItem("little-hint:drafts:pending-bind", "private"));
+  await page.getByRole("button", { name: /Sign out .* on this device/ }).click();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("little-hint:drafts:pending-bind"))).toBeNull();
+  const navigated = page.waitForURL((url) => url.pathname === "/");
+  await page.evaluate(() => (window as any).releaseBindingRead());
+  await navigated;
+  const result = await page.evaluate(() => ({
+    messages: JSON.parse(localStorage.getItem("test:push-messages") || "[]"),
+    binding: localStorage.getItem("little-hint:push-binding"),
+  }));
+  expect(result.messages).toContain("CLEAR_PUSH");
+  expect(result.messages).not.toContain("BIND_PUSH");
+  expect(result.binding).toBeNull();
+});

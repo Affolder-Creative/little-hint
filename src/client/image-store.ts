@@ -120,15 +120,21 @@ async function transaction<T>(
     tx.onerror = tx.onabort = () => reject(tx.error);
   });
 }
+const imageStorageLock = <T,>(task: () => Promise<T>): Promise<T> =>
+  navigator.locks
+    ? navigator.locks.request("little-hint:image-storage", task)
+    : task();
 async function updateStores(
   run: (images: IDBObjectStore, usage: IDBObjectStore) => void,
 ) {
-  const database = await db();
-  return new Promise<void>((resolve, reject) => {
-    const tx = database.transaction(["images", "usage"], "readwrite");
-    run(tx.objectStore("images"), tx.objectStore("usage"));
-    tx.oncomplete = () => resolve();
-    tx.onerror = tx.onabort = () => reject(tx.error);
+  return imageStorageLock(async () => {
+    const database = await db();
+    return new Promise<void>((resolve, reject) => {
+      const tx = database.transaction(["images", "usage"], "readwrite");
+      run(tx.objectStore("images"), tx.objectStore("usage"));
+      tx.oncomplete = () => resolve();
+      tx.onerror = tx.onabort = () => reject(tx.error);
+    });
   });
 }
 const removeEntry = (key: string) =>
@@ -179,11 +185,8 @@ function cancel(speculativeOnly = false) {
   }
 }
 export function captureProductImages() {
-  // A delayed IndexedDB read must not capture writes from a later session.
-  const before = Date.now();
-  return writes.then(entries)
-    .then((rows) => rows.filter((row) => row.used < before))
-    .catch(() => [] as Usage[]);
+  // Queue the cross-tab lock synchronously, before any auth request can begin.
+  return imageStorageLock(entries).catch(() => [] as Usage[]);
 }
 export async function clearProductImages(
   broadcast = true,
@@ -269,7 +272,8 @@ export function configureProductImages(world: World | null | undefined) {
     if (account) void clearProductImages(true, browserSessionId);
     return;
   }
-  const nextEnabled = world.imageDelivery?.cacheEnabled === true;
+  // Without cross-tab ordering, use network photos rather than persist private bytes.
+  const nextEnabled = world.imageDelivery?.cacheEnabled === true && !!navigator.locks;
   if (
     (account &&
       (account !== world.me.id ||

@@ -15,7 +15,7 @@ import {
   useSearchParams,
 } from "react-router-dom";
 import { Bell, BellOff, Check, CheckCheck } from "lucide-react";
-import { api } from "./api";
+import { api, captureAccountWork, currentBrowserSession } from "./api";
 import { useApp } from "./context";
 import { Empty, Header } from "./components";
 import { actionError } from "./copy";
@@ -84,9 +84,13 @@ async function bindPush(
   accountId: string,
   sessionId?: string,
 ) {
+  const work = captureAccountWork(accountId);
   const bindingId = crypto.randomUUID();
   if (!registration.active) throw new Error("Reload and try again.");
   const previous = await pushMessage(registration.active, { type: "GET_PUSH_BINDING" });
+  work.assertCurrent();
+  if (currentBrowserSession() !== (sessionId ?? null))
+    throw new Error("Your sign-in changed. Reopen this page to continue.");
   if (previous.bindingId) localStorage.setItem(previousBindingKey, previous.bindingId);
   else localStorage.removeItem(previousBindingKey);
   localStorage.setItem(deviceKey, deviceId);

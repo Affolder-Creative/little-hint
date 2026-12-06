@@ -369,12 +369,14 @@ for (const [name, engine] of Object.entries({ chromium, webkit })) {
     // A fresh page can retain authorized photos tagged by an expired session.
     await boot(page, "returning-owner");
     await page.evaluate(async () => {
+      Date.now = () => 1800000000000;
       store.configureProductImages({ ...fixture, browserSessionId: "expired" });
       await store.loadProductImage("/api/v1/media/photo");
       await store.flushImageWrites();
     });
     await boot(page, "returning-owner");
     await page.evaluate(async () => {
+      Date.now = () => 1800000000000;
       store.configureProductImages({ ...fixture, browserSessionId: "current" });
       const captured = await store.captureProductImages();
       if (!captured.some((row) => row.sessionId === "expired"))
@@ -386,22 +388,28 @@ for (const [name, engine] of Object.entries({ chromium, webkit })) {
     // Delay the snapshot's database open until another tab writes a new session's photo.
     const replacementTab = await context.newPage();
     await boot(replacementTab, "snapshot-owner", true, false, "replacement-session");
+    await replacementTab.evaluate(() => store.flushImageWrites());
     await boot(page, "snapshot-owner", true, false, "old-session", true);
     await page.evaluate(() => {
       window.pendingSnapshot = store.captureProductImages();
     });
     await page.waitForFunction(() => typeof window.releaseImageDatabase === "function");
-    await replacementTab.evaluate(async () => {
-      await store.loadProductImage("/api/v1/media/photo");
-      await store.flushImageWrites();
+    await replacementTab.evaluate(() => {
+      Date.now = () => 1000; // Clock rollback must not affect snapshot ordering.
+      window.replacementWrite = (async () => {
+        await store.loadProductImage("/api/v1/media/photo");
+        await store.flushImageWrites();
+      })();
     });
     await page.evaluate(async () => {
       window.releaseImageDatabase();
       const captured = await window.pendingSnapshot;
       if (captured.some((row) => row.sessionId === "replacement-session"))
         throw new Error("delayed snapshot included a later-session write");
-      await store.clearProductImages(false, "old-session", captured);
+      window.capturedBeforeReplacement = captured;
     });
+    await replacementTab.evaluate(() => window.replacementWrite);
+    await page.evaluate(() => store.clearProductImages(false, "old-session", window.capturedBeforeReplacement));
     await replacementTab.evaluate(async () => {
       if (!(await store.captureProductImages()).some((row) => row.sessionId === "replacement-session"))
         throw new Error("delayed snapshot cleanup deleted the replacement photo");
