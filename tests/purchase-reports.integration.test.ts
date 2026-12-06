@@ -11,7 +11,7 @@ import { fixture } from "./privacy-fixture";
 import { command, giftView, idempotent, world } from "../src/server/domain";
 import { coverageConflict } from "../src/server/gift-coverage";
 import { contributionHistory } from "../src/server/buying-history";
-import type { Actor, State } from "../src/shared/model";
+import type { Actor, Contribution, State } from "../src/shared/model";
 
 const url = process.env.TEST_DATABASE_URL;
 const mail = vi.hoisted(() => vi.fn());
@@ -184,6 +184,103 @@ describe.skipIf(!url)("persisted purchase reports", () => {
       }),
     );
     expect((await db.readState()).contributions[0].status).toBe("sent");
+  });
+
+  it("keeps settlement history but hides live gift signals after a contributor loses access", async () => {
+    const [owner, donor, buyer] = f.actors;
+    await db.transact((s) => {
+      const r = reserve(s, buyer);
+      const record = s.reservations.find((v) => v.id === r.id)!;
+      command(s, buyer, "reservations.update", {
+        ...record,
+        poolTargetCents: 2000,
+      });
+      const c = command(s, donor, "contributions.create", {
+        reservationId: r.id,
+        amountCents: 500,
+      }) as Contribution;
+      command(s, donor, "contributions.update", { ...c, status: "sent" });
+      command(s, buyer, "contributions.update", { ...c, status: "received" });
+      command(s, buyer, "contributions.return", {
+        id: c.id,
+        revision: c.revision,
+        amountCents: 200,
+        date: "2026-01-01",
+      });
+      save(s, { protected: true, buyerName: "Hidden buyer" });
+    });
+
+    const app = (await import("fastify")).default();
+    const { registerCollections } = await import("../src/server/collections");
+    registerCollections(app, async () => donor);
+    const before = await db.readBuyingState(donor.id);
+    const [c] = before.contributions;
+    const url = `/api/v1/buying/contribution/${c.id}`;
+    try {
+      const visible = await app.inject({ url });
+      expect(visible.statusCode, visible.body).toBe(200);
+      expect(visible.json().reservation).toMatchObject({
+        sourceState: "active",
+        sourceVersion: expect.any(Number),
+        coverageConflict: { reviewed: false },
+      });
+
+      await db.transact((s) => {
+        command(s, owner, "groups.remove", {
+          groupId: f.group.id,
+          userId: donor.id,
+        });
+        s.lists.find((l) => l.id === f.item.listId)!.archiveAfter =
+          "2020-01-01";
+      });
+      const partial = await db.readBuyingState(donor.id);
+      const full = await db.readState();
+      const [retained] = partial.contributions;
+      expect(retained).toMatchObject({
+        amountCents: 500,
+        status: "received",
+        returns: [{ amountCents: 200, status: "sent" }],
+      });
+      const expectedRow = {
+        contribution: retained,
+        title: f.item.title,
+        purchaser: false,
+        contributorName: donor.name,
+        purchaserName: buyer.name,
+      };
+      expect(contributionHistory(partial, donor, {}).rows).toEqual([
+        expectedRow,
+      ]);
+      expect(world(full, donor).contributionHistory).toEqual([expectedRow]);
+      expect(contributionHistory(full, buyer, {}).rows[0]).toMatchObject({
+        sourceState: "archived",
+        coverageConflict: { reviewed: false },
+      });
+      const hidden = await app.inject({ url });
+      expect(hidden.statusCode, hidden.body).toBe(200);
+      expect(hidden.json()).toEqual({
+        contribution: retained,
+        purchaser: false,
+        reservation: {
+          id: retained.reservationId,
+          titleSnapshot: f.item.title,
+          },
+      });
+      await db.transact((s) =>
+        command(s, donor, "contributions.return-update", {
+          id: retained.id,
+          revision: retained.revision,
+          returnId: retained.returns![0].id,
+          status: "received",
+          date: "2026-01-02",
+        }),
+      );
+      const settled = await app.inject({ url });
+      expect(settled.statusCode, settled.body).toBe(200);
+      expect(settled.json().contribution.returns[0].status).toBe("received");
+    } finally {
+      await app.close();
+    }
   });
 
   it("rejects a stale correction atomically and invalidates prior coverage review", async () => {
