@@ -1,4 +1,4 @@
-import { protectedReservation } from "./privacy-review";
+import { protectedReservation, reservationNeedsReview } from "./privacy-review";
 import { recordedGiftCost } from "./shared-cost";
 import {
   giftCoverage,
@@ -518,6 +518,7 @@ export function buyingCommand(
             r.id === p.reservationId &&
             r.quantity > 0 &&
             !protectedReservation(r) &&
+            !reservationNeedsReview(s, r) &&
             r.poolTargetCents,
         ) ?? fail(404, "Shared gift not found.");
       const i = getItem(s, a, r.itemId);
