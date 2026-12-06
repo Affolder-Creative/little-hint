@@ -848,7 +848,7 @@ export function world(
       .map((l) => ({
         id: l.id,
         personId: l.targetId!,
-        name: s.people.find((p) => p.id === l.targetId)?.name ?? "Profile",
+        name: people.find((p) => p.id === l.targetId)?.name ?? "Profile",
         email: l.email!,
         invitationId: l.invitationId,
         status: l.cancelled
@@ -1043,11 +1043,13 @@ export function world(
         ...l,
         targetName:
           l.kind === "profile"
-            ? s.people.find((p) => p.id === l.targetId)?.name
+            ? people.find((p) => p.id === l.targetId)?.name
             : l.kind === "ownership"
-              ? s.groups.find((g) => g.id === l.targetId)?.name
+              ? s.groups.find(
+                  (g) => g.id === l.targetId && groupAccess(s, a, g.id),
+                )?.name
               : undefined,
-        requesterName: s.people.find(
+        requesterName: people.find(
           (p) => p.userId === (l.requestedBy ?? l.userId),
         )?.name,
       })),

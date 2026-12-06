@@ -12,6 +12,7 @@ import type { Actor, State } from "../shared/model";
 import { noteVisible } from "./activity";
 import {
   draftAccess,
+  groupAccess,
   controllers,
   canShop,
   isAdmin,
@@ -23,6 +24,29 @@ import { fail, setItemArchived, stamp, touch } from "./domain-common";
 
 const active = (e: State["exchanges"][number]) =>
   !e.archived && !e.deletedAt && e.status !== "cancelled";
+/** Present only currently accessible responsibilities; retain internal blockers. */
+export function closureReviewBlockers(s: State, a: Actor) {
+  let hidden = false;
+  const visible = closurePlan(s, a).blockers.filter((b) => {
+    if (
+      b.kind !== "exchange" ||
+      s.exchanges.some((e) => e.id === b.id && groupAccess(s, a, e.groupId))
+    )
+      return true;
+    hidden = true;
+    return false;
+  });
+  if (hidden)
+    visible.push({
+      kind: "private-responsibilities",
+      id: "private-responsibilities",
+      title: "Resolve a private group responsibility",
+      detail:
+        "Contact your former group organizer before closing your account.",
+      href: "/settings?section=security",
+    });
+  return visible;
+}
 export function closurePlan(
   s: State,
   a: Actor,

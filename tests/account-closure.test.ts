@@ -3,6 +3,7 @@ import { emptyState, type Item } from "../src/shared/model";
 import { stamp } from "../src/server/domain-common";
 import {
   closurePlan,
+  closureReviewBlockers,
   closeAccountData,
   requestHandoff,
   acceptHandoff,
@@ -425,6 +426,16 @@ describe("account closure policy", () => {
         [other.id, person.id],
       ],
     });
+    expect(closurePlan(s, a).blockers.some((b) => b.kind === "exchange")).toBe(
+      true,
+    );
+    expect(JSON.stringify(closureReviewBlockers(s, a))).toContain("Exchange");
+    group.memberIds = [other.userId];
+    s.exchanges[0].name = "New private exchange name";
+    const review = JSON.stringify(closureReviewBlockers(s, a));
+    expect(review).not.toContain(s.exchanges[0].name);
+    expect(review).not.toContain(s.exchanges[0].id);
+    expect(review).toContain("private-responsibilities");
     expect(closurePlan(s, a).blockers.some((b) => b.kind === "exchange")).toBe(
       true,
     );
