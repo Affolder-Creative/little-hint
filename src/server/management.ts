@@ -1,6 +1,11 @@
 import { assertRemovalAllowed, protection } from "./purchase-protection";
 import { buyingSorts } from "../shared/buying-sort";
-import { canManageTrashedItem, isAdmin, groupAccess } from "./domain-access";
+import {
+  canManageTrashedItem,
+  isAdmin,
+  groupAccess,
+  reconcileAccess,
+} from "./domain-access";
 import { listCanEdit, recoverDraft } from "./co-management";
 import { itemPhotos } from "../shared/item-photos";
 import { z } from "zod";
@@ -294,6 +299,17 @@ export function managementCommand(
   } else if (operation === "restore") {
     if (!row.deletedAt) fail(409, "This entry is not in Trash.");
     delete row.deletedAt;
+    if (kind === "items" || kind === "lists") {
+      // Clear stale commitments left by access changes made before this restore.
+      reconcileAccess(
+        s,
+        (i) =>
+          !itemTrashed(s, i) &&
+          (kind === "lists"
+            ? i.listId === row.id
+            : i.id === row.id || i.parentItemId === row.id),
+      );
+    }
   } else {
     if (!row.deletedAt)
       fail(409, "Move this entry to Trash before deleting it permanently.");
