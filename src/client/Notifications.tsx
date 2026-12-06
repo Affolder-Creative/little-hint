@@ -51,19 +51,46 @@ const pushLock = <T,>(task: () => Promise<T>): Promise<T> =>
   navigator.locks
     ? navigator.locks.request("little-hint:push-binding", task)
     : task();
-function bindPush(
+function pushMessage(worker: ServiceWorker, data: Record<string, unknown>) {
+  return new Promise<void>((resolve, reject) => {
+    const channel = new MessageChannel();
+    const finish = (error?: Error) => {
+      clearTimeout(timeout);
+      channel.port1.close();
+      if (error) reject(error);
+      else resolve();
+    };
+    const timeout = setTimeout(
+      () => finish(new Error("Notification setup did not finish. Reload and try again.")),
+      5000,
+    );
+    channel.port1.onmessage = (event) => finish(
+      event.data?.ok ? undefined :
+        new Error("Notification storage is unavailable. Try again."),
+    );
+    try {
+      worker.postMessage(data, [channel.port2]);
+    } catch (error) {
+      finish(error instanceof Error ? error : new Error(String(error)));
+    }
+  });
+}
+async function bindPush(
   registration: ServiceWorkerRegistration,
   deviceId: string,
   accountId: string,
   sessionId?: string,
 ) {
   const bindingId = crypto.randomUUID();
+  if (!registration.active) throw new Error("Reload and try again.");
+  await pushMessage(registration.active, {
+    type: "BIND_PUSH", deviceId, bindingId,
+  });
   localStorage.setItem(deviceKey, deviceId);
   localStorage.setItem(accountKey, accountId);
   localStorage.setItem(bindingKey, bindingId);
   if (sessionId) localStorage.setItem(sessionKey, sessionId);
   else localStorage.removeItem(sessionKey);
-  registration.active?.postMessage({ type: "BIND_PUSH", deviceId, bindingId });
 }
 export async function clearPushBinding(expected = capturePushBinding()) {
   await pushLock(async () => {
@@ -81,14 +108,15 @@ export async function clearPushBinding(expected = capturePushBinding()) {
       current.bindingId !== expected.bindingId
     )
       return;
+    if (registration?.active)
+      await pushMessage(registration.active, {
+        type: "CLEAR_PUSH",
+        bindingId: expected.bindingId,
+      });
     localStorage.removeItem(deviceKey);
     localStorage.removeItem(accountKey);
     localStorage.removeItem(bindingKey);
     localStorage.removeItem(sessionKey);
-    registration?.active?.postMessage({
-      type: "CLEAR_PUSH",
-      bindingId: expected.bindingId,
-    });
     await subscription?.unsubscribe();
   });
 }
@@ -630,7 +658,7 @@ export function PushSetup() {
         "push/subscribe",
         subscription.toJSON(),
       );
-      bindPush(registration, saved.id, world.me.id, world.browserSessionId);
+      await bindPush(registration, saved.id, world.me.id, world.browserSessionId);
     });
     await client.invalidateQueries({ queryKey: ["push"] });
     toast("Push notifications enabled on this device.");
@@ -767,7 +795,7 @@ export function PushLifecycle() {
           subscription.toJSON(),
         );
         if (cancelled) return;
-        bindPush(registration, saved.id, world.me.id, world.browserSessionId);
+        await bindPush(registration, saved.id, world.me.id, world.browserSessionId);
       });
       client.invalidateQueries({ queryKey: ["push"] });
     })()

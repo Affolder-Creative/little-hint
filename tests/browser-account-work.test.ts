@@ -1,12 +1,13 @@
 import { beforeEach, afterEach, expect, it, vi } from "vitest";
 vi.mock("../src/client/image-store", () => ({
+  captureProductImages: vi.fn(async () => []),
   clearProductImages: vi.fn(async () => {}),
 }));
 vi.mock("better-auth/react", () => ({ createAuthClient: () => ({}) }));
 import {
   captureAccountWork,
   currentBrowserSession,
-  capturePersonalDrafts,
+  capturePersonalDataSnapshot,
   clearPersonalData,
   setApiAccount,
 } from "../src/client/api";
@@ -142,11 +143,11 @@ it("preserves drafts and opt-in changed after sign-out began", async () => {
   vi.stubGlobal("localStorage", storage);
   vi.stubGlobal("sessionStorage", { removeItem: vi.fn() });
   setApiAccount("alice", "old");
-  const drafts = capturePersonalDrafts();
+  const snapshot = capturePersonalDataSnapshot();
   storage["little-hint:drafts:alice"] = "replacement draft";
   storage["little-hint:drafts:new"] = "new account draft";
   setApiAccount("alice", "replacement");
-  await clearPersonalData("old", drafts);
+  await clearPersonalData("old", snapshot);
   expect(storage["little-hint:drafts:alice"]).toBe("replacement draft");
   expect(storage["little-hint:draft-optin:alice"]).toBe("yes");
   expect(storage["little-hint:drafts:new"]).toBe("new account draft");

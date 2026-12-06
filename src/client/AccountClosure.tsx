@@ -7,7 +7,7 @@ import {
   api,
   clearPersonalData,
   currentBrowserSession,
-  capturePersonalDrafts,
+  capturePersonalDataSnapshot,
 } from "./api";
 import { clearPushBinding, capturePushBinding } from "./Notifications";
 import { useApp } from "./context";
@@ -182,7 +182,7 @@ function ClosureReview() {
       }
       onSubmit={async () => {
         const sessionId = currentBrowserSession();
-        const drafts = capturePersonalDrafts();
+        const snapshot = capturePersonalDataSnapshot();
         const pushBinding = capturePushBinding();
         if (!challenge) {
           const r = await api<{ challenge: string }>(
@@ -193,9 +193,9 @@ function ClosureReview() {
           return;
         }
         await api("account/closure/confirm", { challenge, code, confirmation });
-        const cleared = clearPersonalData(sessionId, drafts);
+        const cleared = clearPersonalData(sessionId, snapshot);
         await clearPushBinding(pushBinding).catch(() => {});
-        if (await cleared) {
+        if ((await cleared) && currentBrowserSession() === null) {
           client.clear();
           location.assign("/");
         } else await client.invalidateQueries({ queryKey: ["world"] });

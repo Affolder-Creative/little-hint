@@ -396,44 +396,65 @@ test("ordinary sign-out captures the old session before a replacement world arri
   expect(state.signedOut).toBe(false);
 });
 
-test("confirmed sign-out clears private state while push setup holds the lock", async ({
-  page,
-}) => {
-  await deviceFixture(page);
-  await page.goto("/settings?section=security");
-  const blocker = await page.context().newPage();
-  await blocker.goto(page.url());
-  await blocker.evaluate(async () => {
-    let acquired!: () => void;
-    const ready = new Promise<void>((resolve) => {
-      acquired = resolve;
+for (const replaceSession of [false, true])
+  test(`confirmed sign-out clears before the push lock; replacement=${replaceSession}`, async ({
+    page,
+  }) => {
+    const state = await deviceFixture(page);
+    await page.clock.install();
+    await page.goto("/settings?section=security");
+    const blocker = await page.context().newPage();
+    await blocker.goto(page.url());
+    await blocker.evaluate(async () => {
+      let acquired!: () => void;
+      const ready = new Promise<void>((resolve) => {
+        acquired = resolve;
+      });
+      void navigator.locks.request(
+        "little-hint:push-binding",
+        () =>
+          new Promise<void>((resolve) => {
+            (window as any).releasePush = resolve;
+            acquired();
+          }),
+      );
+      await ready;
+      localStorage.setItem("little-hint:drafts:locked", "private draft");
     });
-    void navigator.locks.request(
-      "little-hint:push-binding",
-      () =>
-        new Promise<void>((resolve) => {
-          (window as any).releasePush = resolve;
-          acquired();
-        }),
-    );
-    await ready;
-    localStorage.setItem("little-hint:drafts:locked", "private draft");
+
+    await page
+      .getByRole("button", { name: /Sign out .* on this device/ })
+      .click();
+    await expect
+      .poll(() =>
+        page.evaluate(() => localStorage.getItem("little-hint:drafts:locked")),
+      )
+      .toBeNull();
+    await expect(
+      blocker.getByRole("button", { name: "Add item", exact: true }),
+    ).toHaveCount(0);
+    if (replaceSession) {
+      state.signedOut = false;
+      state.session = { ...state.session, id: "replacement-session", token: "replacement-token" };
+      await page.clock.fastForward(21000);
+      await page.evaluate(() => {
+        window.dispatchEvent(new Event("offline"));
+        window.dispatchEvent(new Event("online"));
+      });
+      await page.getByRole("button", { name: "Add item", exact: true }).click();
+      await expect(page.getByRole("dialog")).toBeVisible();
+      const refreshed = page.waitForResponse((response) =>
+        new URL(response.url()).pathname.endsWith("/world"),
+      );
+      await blocker.evaluate(() => (window as any).releasePush());
+      await refreshed;
+      await expect(page.getByRole("dialog")).toBeVisible();
+    } else {
+      const navigated = page.waitForURL((url) => url.pathname === "/", {
+        waitUntil: "domcontentloaded",
+      });
+      await blocker.evaluate(() => (window as any).releasePush());
+      await navigated;
+    }
+    await blocker.close();
   });
-  const navigated = page.waitForURL((url) => url.pathname === "/", {
-    waitUntil: "domcontentloaded",
-  });
-  await page
-    .getByRole("button", { name: /Sign out .* on this device/ })
-    .click();
-  await expect
-    .poll(() =>
-      page.evaluate(() => localStorage.getItem("little-hint:drafts:locked")),
-    )
-    .toBeNull();
-  await expect(
-    blocker.getByRole("button", { name: "Add item", exact: true }),
-  ).toHaveCount(0);
-  await blocker.evaluate(() => (window as any).releasePush());
-  await navigated;
-  await blocker.close();
-});

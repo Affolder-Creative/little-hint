@@ -178,9 +178,13 @@ function cancel(speculativeOnly = false) {
     }
   }
 }
+export function captureProductImages() {
+  return writes.then(entries).catch(() => [] as Usage[]);
+}
 export async function clearProductImages(
   broadcast = true,
   expectedSessionId?: string | null,
+  captured: Usage[] = [],
 ) {
   const clearView =
     expectedSessionId === undefined || expectedSessionId === browserSessionId;
@@ -201,6 +205,7 @@ export async function clearProductImages(
     try {
       const message = {
         sessionId: expectedSessionId,
+        captured,
         nonce: crypto.randomUUID(),
       };
       if (channel) channel.postMessage(message);
@@ -221,7 +226,12 @@ export async function clearProductImages(
         const row = cursor.result;
         if (!row) return;
         const entry = row.value as Usage;
-        if (!entry.sessionId || entry.sessionId === expectedSessionId) {
+        const prior = captured.find((item) => item.key === entry.key);
+        if (
+          !entry.sessionId ||
+          entry.sessionId === expectedSessionId ||
+          (prior && JSON.stringify(prior) === JSON.stringify(entry))
+        ) {
           images.delete(entry.key);
           row.delete();
         }
@@ -232,13 +242,14 @@ export async function clearProductImages(
 }
 if (channel)
   channel.onmessage = (event) => {
-    void clearProductImages(false, event.data?.sessionId);
+    void clearProductImages(false, event.data?.sessionId, event.data?.captured);
   };
 if (typeof window !== "undefined")
   window.addEventListener("storage", (event) => {
     if (event.key === SIGNAL && event.newValue) {
       try {
-        void clearProductImages(false, JSON.parse(event.newValue).sessionId);
+        const data = JSON.parse(event.newValue);
+        void clearProductImages(false, data.sessionId, data.captured);
       } catch {}
     }
   });

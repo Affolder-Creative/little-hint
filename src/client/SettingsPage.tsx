@@ -66,7 +66,7 @@ import {
   authClient,
   clearPersonalData,
   currentBrowserSession,
-  capturePersonalDrafts,
+  capturePersonalDataSnapshot,
 } from "./api";
 import { useApp } from "./context";
 import { Avatar, Form, Field, Header, Logo } from "./components";
@@ -954,16 +954,16 @@ export default function SettingsPage({
               secondary
               onClick={async () => {
                 const sessionId = currentBrowserSession();
-                const drafts = capturePersonalDrafts();
+                const snapshot = capturePersonalDataSnapshot();
                 const pushBinding = capturePushBinding();
                 const result = await authClient.signOut();
                 if (result.error)
                   throw new Error(
                     "We could not complete this account action. Check your connection and try again.",
                   );
-                const cleared = clearPersonalData(sessionId, drafts);
+                const cleared = clearPersonalData(sessionId, snapshot);
                 await clearPushBinding(pushBinding).catch(() => {});
-                if (await cleared) {
+                if ((await cleared) && currentBrowserSession() === null) {
                   client.clear();
                   location.assign("/");
                 } else await client.invalidateQueries({ queryKey: ["world"] });
@@ -1308,7 +1308,7 @@ function Security() {
             secondary
             label={`Sign out ${sessionName(s.userAgent)}, signed in ${formatDateTime(s.createdAt)}${s.id === current.data?.session.id ? " on this device" : ""}`}
             onClick={async () => {
-              const drafts = capturePersonalDrafts();
+              const snapshot = capturePersonalDataSnapshot();
               const pushBinding = capturePushBinding();
               const active = await authClient.getSession({
                 query: { disableCookieCache: true },
@@ -1323,9 +1323,9 @@ function Security() {
                   "We could not update your sign-in settings. Check your connection and try again.",
                 );
               if (s.id === active.data.session.id) {
-                const cleared = clearPersonalData(s.id, drafts);
+                const cleared = clearPersonalData(s.id, snapshot);
                 await clearPushBinding(pushBinding).catch(() => {});
-                if (await cleared) {
+                if ((await cleared) && currentBrowserSession() === null) {
                   client.clear();
                   location.assign("/");
                 } else await client.invalidateQueries({ queryKey: ["world"] });

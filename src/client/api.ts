@@ -1,4 +1,4 @@
-import { clearProductImages } from "./image-store";
+import { clearProductImages, captureProductImages } from "./image-store";
 import { createAuthClient } from "better-auth/react";
 import { emailOTPClient } from "better-auth/client/plugins";
 import { passkeyClient } from "@better-auth/passkey/client";
@@ -227,8 +227,8 @@ export function captureAccountWork(id: string, live = () => true) {
     },
   };
 }
-export function capturePersonalDrafts() {
-  return Object.fromEntries(
+export function capturePersonalDataSnapshot() {
+  const drafts = Object.fromEntries(
     Object.keys(localStorage)
       .filter(
         (k) =>
@@ -236,13 +236,15 @@ export function capturePersonalDrafts() {
       )
       .map((k) => [k, localStorage.getItem(k)]),
   );
+  return { drafts, images: captureProductImages() };
 }
 export async function clearPersonalData(
   expectedSessionId: string | null = browserSessionId,
-  drafts = capturePersonalDrafts(),
+  snapshot = capturePersonalDataSnapshot(),
 ) {
   const cleared = invalidateLocalAccount(expectedSessionId);
   const clearedGeneration = generation;
+  const { drafts } = snapshot;
   const removable = Object.entries(drafts).filter(([key, value]) => {
     if (localStorage.getItem(key) !== value) return false;
     if (key.startsWith("little-hint:draft-optin:")) {
@@ -265,7 +267,7 @@ export async function clearPersonalData(
   } catch {
     /* Other tabs still reject writes against the authenticated actor. */
   }
-  await clearProductImages(true, expectedSessionId);
+  await clearProductImages(true, expectedSessionId, await snapshot.images);
   return cleared && clearedGeneration === generation;
 }
 export const dollars = (cents: number | null | undefined) =>

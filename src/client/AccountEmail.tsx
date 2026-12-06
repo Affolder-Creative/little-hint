@@ -5,7 +5,7 @@ import {
   authClient,
   clearPersonalData,
   currentBrowserSession,
-  capturePersonalDrafts,
+  capturePersonalDataSnapshot,
 } from "./api";
 import { clearPushBinding, capturePushBinding } from "./Notifications";
 import { useApp } from "./context";
@@ -65,7 +65,7 @@ function EmailChange() {
       cancel={close}
       onSubmit={async (data) => {
         const sessionId = currentBrowserSession();
-        const drafts = capturePersonalDrafts();
+        const snapshot = capturePersonalDataSnapshot();
         const pushBinding = capturePushBinding();
         const otp = String(data.get("code") ?? "").trim();
         if (step === "address") {
@@ -92,9 +92,9 @@ function EmailChange() {
           check(
             await authClient.emailOtp.changeEmail({ newEmail: email, otp }),
           );
-          const cleared = clearPersonalData(sessionId, drafts);
+          const cleared = clearPersonalData(sessionId, snapshot);
           await clearPushBinding(pushBinding).catch(() => {});
-          if (await cleared) {
+          if ((await cleared) && currentBrowserSession() === null) {
             client.clear();
             location.assign("/");
           } else await client.invalidateQueries({ queryKey: ["world"] });

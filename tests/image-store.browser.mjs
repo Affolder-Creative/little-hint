@@ -346,6 +346,23 @@ for (const [name, engine] of Object.entries({ chromium, webkit })) {
         throw new Error("older collection cancelled a newer denial");
       window.fetch = originalFetch;
     });
+    // A fresh page can retain authorized photos tagged by an expired session.
+    await boot(page, "returning-owner");
+    await page.evaluate(async () => {
+      store.configureProductImages({ ...fixture, browserSessionId: "expired" });
+      await store.loadProductImage("/api/v1/media/photo");
+      await store.flushImageWrites();
+    });
+    await boot(page, "returning-owner");
+    await page.evaluate(async () => {
+      store.configureProductImages({ ...fixture, browserSessionId: "current" });
+      const captured = await store.captureProductImages();
+      if (!captured.some((row) => row.sessionId === "expired"))
+        throw new Error("fixture did not retain the expired-session photo");
+      await store.clearProductImages(false, "current", captured);
+      if ((await store.captureProductImages()).length)
+        throw new Error("sign-out kept an unchanged photo from an earlier session");
+    });
     // Old-session cleanup must preserve a replacement session's persisted photo.
     await boot(page, "replacement-owner");
     await page.evaluate(async () => {
@@ -355,7 +372,8 @@ for (const [name, engine] of Object.entries({ chromium, webkit })) {
       });
       await store.loadProductImage("/api/v1/media/photo");
       await store.flushImageWrites();
-      await store.clearProductImages(false, "old-session");
+      const captured = [{ ...(await store.captureProductImages())[0], sessionId: "old-session" }];
+      await store.clearProductImages(false, "old-session", captured);
       const request = indexedDB.open("little-hint-product-images-v1", 1);
       const db = await new Promise((resolve, reject) => {
         request.onsuccess = () => resolve(request.result);

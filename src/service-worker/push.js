@@ -42,9 +42,6 @@ async function updateAppBadge(count) {
   }
 }
 let pushTasks = Promise.resolve();
-// Remember the most recent bind received even if its storage write fails.
-// A later scoped clear must still be able to close this worker's notifications.
-let observedBindingId;
 function serializePush(task) {
   const result = pushTasks.then(task);
   pushTasks = result.catch(() => {});
@@ -64,11 +61,11 @@ self.addEventListener("message", (event) => {
       if (data.type === "CLEAR_PUSH") {
         if (
           data.bindingId !== undefined &&
-          data.bindingId !== (observedBindingId ?? binding.bindingId ?? null)
+          data.bindingId !== (binding.bindingId ?? null)
         )
           return;
-        observedBindingId = undefined;
-        await pushBinding({});
+        // Retain the ID so a failed notification cleanup can be retried after restart.
+        await pushBinding({ bindingId: binding.bindingId });
         for (const notification of await self.registration.getNotifications())
           notification.close();
         await updateAppBadge(0);
@@ -76,7 +73,6 @@ self.addEventListener("message", (event) => {
         data.type === "BIND_PUSH" &&
         typeof data.deviceId === "string"
       ) {
-        observedBindingId = data.bindingId;
         if (
           binding.deviceId !== data.deviceId ||
           binding.bindingId !== data.bindingId
@@ -98,7 +94,13 @@ self.addEventListener("message", (event) => {
         await pushBinding({ ...binding, timestamp: data.timestamp });
         await updateAppBadge(data.count);
       }
-    }),
+    }).then(
+      () => event.ports?.[0]?.postMessage({ ok: true }),
+      (error) => {
+        event.ports?.[0]?.postMessage({ ok: false });
+        throw error;
+      },
+    ),
   );
 });
 // Only wish-list summaries may carry an explicitly opted-in, versioned preview.
