@@ -24,6 +24,8 @@ import { canOffer, giftOffers, reconcileOffers } from "./contribution-offers";
 import { isPriceRange, priceBounds } from "../shared/price";
 import {
   administersGroup,
+  canInviteToGroup,
+  groupInvitationAuthorized,
   administersAudience,
   managedGroup,
   ordinaryItemEditor,
@@ -207,10 +209,11 @@ import {
 } from "./purchase-reports";
 import {
   isAccountInvitation,
+  isFamilyAdmin,
   invitationIsPending,
 } from "../shared/invitations";
 
-import { activeInvitation, canInviteToGroup } from "./group-invitations";
+import { activeInvitation } from "./group-invitations";
 
 const eventInput = z.object({
   eventDate: z
@@ -703,7 +706,7 @@ export function noticeAllowed(s: State, n: Notice): boolean {
         !!s.friendEntries.find(
           (f) => f.id === inv.friendEntryId && !f.archived && !f.connectedAt,
         ) ||
-        !!s.groups.find((g) => g.id === inv.groupId))
+        groupInvitationAuthorized(s, inv))
     );
   }
   const p = s.people.find((p) => p.userId === n.userId);
@@ -1889,10 +1892,8 @@ function commandCore(
         .object({ groupId: id, email: z.string().trim().pipe(z.email()) })
         .parse(b);
       const group =
-        s.groups.find(
-          (g) =>
-            g.id === p.groupId && (member(g, a) || administersGroup(s, a, g)),
-        ) ?? fail(404, "Family group not found.");
+        s.groups.find((g) => g.id === p.groupId && member(g, a)) ??
+        fail(404, "Family group not found.");
       const email = normalizedEmail(p.email);
       if (
         s.groupInviteRequests.some(
@@ -1938,7 +1939,8 @@ function commandCore(
           fail(403, "Only the requester can withdraw this request.");
         request.status = "withdrawn";
       } else {
-        managedGroup(s, a, group.id);
+        if (!isFamilyAdmin(group, a.id))
+          fail(403, "Only a family admin can review this request.");
         if (!group.memberIds.includes(request.requestedBy))
           fail(409, "The requester has left this family group.");
         if (p.decision === "approve")
@@ -2058,6 +2060,8 @@ function commandCore(
       const g =
         s.groups.find((g) => g.id === inv.groupId) ??
         fail(404, "Family group not found.");
+      if (!groupInvitationAuthorized(s, inv))
+        fail(404, "Invitation not found.");
       g.memberIds = [...new Set([...g.memberIds, a.id])];
       inv.acceptedBy = a.id;
       touch(inv);

@@ -1,3 +1,4 @@
+import { isFamilyAdmin } from "../shared/invitations";
 import type { Group } from "../shared/model";
 import { useApp } from "./context";
 import { Form, Field } from "./components";
@@ -5,7 +6,7 @@ import { InviteDialog, InvitationShare } from "./InvitationShare";
 import { Action } from "./Action";
 export function GroupInvitationRequests({ group }: { group: Group }) {
   const { world, open, close, mutate, toast } = useApp();
-  const owner = !!group.canAdminister;
+  const owner = isFamilyAdmin(group, world.me.id);
   const requests = (world.groupInviteRequests ?? []).filter(
     (r) => r.groupId === group.id,
   );

@@ -1,3 +1,4 @@
+import { isFamilyAdmin } from "../shared/invitations";
 import { Gift } from "lucide-react";
 import { AdminGroupDetail } from "./AdminGroupDetail";
 import {
@@ -557,7 +558,7 @@ export default function SettingsPage({
                       );
                     })}
                   </div>
-                  {g.canAdminister ? (
+                  {isFamilyAdmin(g, world.me.id) ? (
                     <>
                       <button
                         className="button secondary small"

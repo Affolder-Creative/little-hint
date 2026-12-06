@@ -1,14 +1,6 @@
-import type { Group, Invitation, State } from "../shared/model";
+import type { Invitation, State } from "../shared/model";
 import { invitationIsPending } from "../shared/invitations";
-import { administersGroup } from "./domain-access";
-import { memberInvitationsEnabled } from "./settings";
-
-export function canInviteToGroup(s: State, group: Group, userId: string) {
-  return (
-    administersGroup(s, { id: userId, email: "", name: "" }, group) ||
-    (group.memberIds.includes(userId) && memberInvitationsEnabled(s))
-  );
-}
+import { canInviteToGroup } from "./domain-access";
 
 export function activeInvitation(
   s: State,
