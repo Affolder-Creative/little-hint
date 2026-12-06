@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.17.3](https://github.com/Affolder-Creative/little-hint/compare/v1.17.2...v1.17.3) (2026-12-06)
+
+
+### Fixes
+
+* close remaining gift review privacy leaks ([#379](https://github.com/Affolder-Creative/little-hint/issues/379)) ([ecec475](https://github.com/Affolder-Creative/little-hint/commit/ecec475a736ec80bb569012f408ad5af1abb0624))
+
 ## [1.17.2](https://github.com/Affolder-Creative/little-hint/compare/v1.17.1...v1.17.2) (2026-12-06)
 
 
