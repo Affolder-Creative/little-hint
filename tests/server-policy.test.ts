@@ -1,9 +1,14 @@
-import { readState, readBuyingState } from "../src/server/db";
+import {
+  readState,
+  readBuyingState,
+  readCollectionState,
+} from "../src/server/db";
 import { emptyState } from "../src/shared/model";
 import { stamp } from "../src/server/domain";
 import { z } from "zod";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { FastifyServerOptions } from "fastify";
+import { fixture } from "./privacy-fixture";
 
 const mocks = vi.hoisted(() => ({
   query: vi.fn(),
@@ -14,6 +19,7 @@ vi.mock("../src/server/db", () => ({
   pool: { query: mocks.query },
   readState: vi.fn(),
   readBuyingState: vi.fn(),
+  readCollectionState: vi.fn(),
   transact: vi.fn(),
 }));
 vi.mock("../src/server/auth", () => ({
@@ -332,4 +338,84 @@ it("authenticates history, passes the current actor to narrow reads, and rejects
   expect(
     (await app.inject("/api/v1/buying/contributions?cursor=bad")).statusCode,
   ).toBe(400);
+});
+
+it("limits contribution detail to payment history and authorized purchase progress", async () => {
+  const {
+    state,
+    actors: [, buyer, contributor, outsider],
+    group,
+    item,
+  } = fixture();
+  const reservation = {
+    ...stamp(),
+    itemId: item.id,
+    buyerId: buyer.id,
+    titleSnapshot: item.title,
+    quantity: 2,
+    purchased: 1,
+    purchasedAt: "2026-01-03T12:00:00.000Z",
+    former: false,
+    ordinary: true,
+    privacyReview: false,
+    inHandQuantity: 1,
+  };
+  const contribution = {
+    ...stamp(),
+    reservationId: reservation.id,
+    userId: contributor.id,
+    amountCents: 1000,
+    status: "received" as const,
+    returns: [
+      {
+        ...stamp(),
+        recordedBy: buyer.id,
+        amountCents: 500,
+        status: "sent" as const,
+        date: "2026-01-04",
+      },
+    ],
+  };
+  state.reservations.push(reservation);
+  state.contributions.push(contribution);
+  vi.mocked(readCollectionState).mockResolvedValue(state);
+  app = await makeApp();
+  const detail = () =>
+    app!.inject(`/api/v1/buying/contribution/${contribution.id}`);
+
+  mocks.user = outsider.id;
+  expect((await detail()).statusCode).toBe(404);
+  mocks.user = contributor.id;
+  expect((await detail()).json().reservation).toMatchObject({
+    purchased: 1,
+    purchasedAt: reservation.purchasedAt,
+  });
+
+  const history = {
+    id: reservation.id,
+    titleSnapshot: item.title,
+    sourceState: "active",
+    sourceVersion: 1,
+    sourceReviewedBy: {},
+  };
+  reservation.privacyReview = true;
+  expect((await detail()).json().reservation).toEqual(history);
+  reservation.privacyReview = false;
+  item.recipientIds.push(state.people[2].id);
+  expect((await detail()).json().reservation).toEqual(history);
+  item.recipientIds.pop();
+
+  group.memberIds = group.memberIds.filter((id) => id !== contributor.id);
+  const retained = await detail();
+  expect(retained.statusCode).toBe(200);
+  expect(retained.json()).toEqual({
+    contribution,
+    reservation: history,
+    purchaser: false,
+  });
+  mocks.user = buyer.id;
+  expect((await detail()).json()).toMatchObject({
+    reservation: { purchased: 1, inHandQuantity: 1 },
+    purchaser: true,
+  });
 });
