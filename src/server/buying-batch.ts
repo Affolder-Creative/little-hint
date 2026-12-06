@@ -10,7 +10,7 @@ import {
 } from "../shared/buying-batch";
 import { id, revision, fail } from "./domain-common";
 import { command } from "./domain";
-import { givingContext } from "./giving";
+import { givingContext, givingRecipientNames } from "./giving";
 import { standaloneBuying } from "./buying-purchases";
 import { syncSpending } from "./spending";
 
@@ -85,13 +85,11 @@ function prepare(s: State, a: Actor, request: BatchRequest) {
       recipients:
         c?.recipientNames ??
         standalone?.standalonePurchase?.recipientNames ??
-        r.sourceRecipientIds?.map(
-          (id) => s.people.find((p) => p.id === id)?.name ?? "Recipient",
-        ) ??
-        item?.recipientIds.map(
-          (id) => s.people.find((p) => p.id === id)?.name ?? "Recipient",
-        ) ??
-        [],
+        givingRecipientNames(
+          s,
+          a,
+          r.sourceRecipientIds ?? item?.recipientIds ?? [],
+        ),
       maximum,
       quantity,
       before,
