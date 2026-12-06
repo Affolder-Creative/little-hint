@@ -16,6 +16,7 @@ import type {
   List,
   Item,
   Reservation,
+  Contribution,
   GroupInviteRequest,
 } from "../src/shared/model";
 afterEach(() => vi.unstubAllEnvs());
@@ -136,6 +137,10 @@ describe("managed profiles", () => {
   it("takeover invites signup, preserves list identity and leaves one account profile", () => {
     const f = setup();
     const incoming = f.actors[4];
+    const reservation = command(f.state, f.guardian, "reservations.create", {
+      itemId: f.item.id,
+      quantity: 1,
+    }) as Reservation;
     command(f.state, f.guardian, "people.link", {
       id: f.child.id,
       email: incoming.email,
@@ -155,6 +160,60 @@ describe("managed profiles", () => {
     expect(f.child.mergedIntoId).toBe(primary.id);
     expect(f.group.memberIds).not.toContain(incoming.id);
     expect(giftView(f.state, incoming, f.item).available).toBeUndefined();
+    expect(
+      f.state.reservations.find((r) => r.id === reservation.id),
+    ).toMatchObject({
+      quantity: 1,
+      former: false,
+    });
+  });
+  it("releases unpurchased units and pledges on takeover after final access loss", () => {
+    const f = setup();
+    const outgoing = f.actors[4],
+      incoming = f.actors[3];
+    command(f.state, f.guardian, "people.update", {
+      id: f.child.id,
+      revision: f.child.revision,
+      name: f.child.name,
+      managerUserIds: [f.guardian.id, outgoing.id],
+    });
+    const reservation = command(f.state, outgoing, "reservations.create", {
+      itemId: f.item.id,
+      quantity: 2,
+      poolTotalCents: 5000,
+      poolOwnContributionCents: 2000,
+    }) as Reservation;
+    const stored = f.state.reservations.find((r) => r.id === reservation.id)!;
+    command(f.state, outgoing, "reservations.update", {
+      ...stored,
+      purchased: 1,
+    });
+    const contribute = () =>
+      command(f.state, f.shopper, "contributions.create", {
+        reservationId: stored.id,
+        amountCents: 500,
+      }) as Contribution;
+    const payment = contribute();
+    command(f.state, f.shopper, "contributions.update", {
+      ...payment,
+      status: "sent",
+    });
+    const pledge = contribute();
+
+    command(f.state, f.guardian, "people.link", {
+      id: f.child.id,
+      email: incoming.email,
+    });
+    const link = f.state.links.find(
+      (l) => l.kind === "profile" && l.targetId === f.child.id,
+    )!;
+    command(f.state, incoming, "links.accept", { id: link.id });
+
+    expect(itemVisible(f.state, outgoing, f.item)).toBe(false);
+    expect(stored).toMatchObject({ quantity: 1, purchased: 1, former: true });
+    expect(pledge.status).toBe("cancelled");
+    expect(payment).toMatchObject({ status: "sent", amountCents: 500 });
+    expect(giftView(f.state, f.shopper, f.item).available).toBe(1);
   });
   it("keeps independent signup grants when cancelling or replacing a takeover", () => {
     const f = setup();
