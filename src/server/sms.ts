@@ -1,6 +1,6 @@
 import { randomInt, randomUUID, createHmac, createHash } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
-import { pool, readState, transact } from "./db";
+import { pool, readState, smsAndImportLockPool, transact } from "./db";
 import { config } from "./settings";
 import { stamp, fail, preferences, noticeAllowed } from "./domain";
 import { sendEmail } from "./notifications";
@@ -25,16 +25,21 @@ import {
 // One connection-level lock serializes quota reads and submissions across API and
 // worker. Network I/O never holds the application's state transaction lock.
 export async function withSmsLock<T>(fn: () => Promise<T>) {
-  const connection = await pool.connect();
+  const connection = await smsAndImportLockPool.connect();
+  let unlocked = false;
   try {
     await connection.query("SELECT pg_advisory_lock(742903120)");
-    return await fn();
-  } finally {
     try {
-      await connection.query("SELECT pg_advisory_unlock(742903120)");
+      return await fn();
     } finally {
-      connection.release();
+      const { rows } = await connection.query<{ unlocked: boolean }>(
+        "SELECT pg_advisory_unlock(742903120) AS unlocked",
+      );
+      unlocked = rows[0]?.unlocked === true;
     }
+  } finally {
+    // Do not reuse a session if its lock state could not be confirmed.
+    connection.release(!unlocked);
   }
 }
 async function syncProviderLocked(c: SmsConfig) {

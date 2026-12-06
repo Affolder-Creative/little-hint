@@ -132,6 +132,7 @@ describe.skipIf(!url)("SMS HTTP and PostgreSQL integration", () => {
   });
   afterAll(async () => {
     await app?.close();
+    await storage?.smsAndImportLockPool.end();
     await storage?.pool.end();
     vi.unstubAllGlobals();
     vi.unstubAllEnvs();
@@ -304,6 +305,21 @@ describe.skipIf(!url)("SMS HTTP and PostgreSQL integration", () => {
     });
     expect(response.statusCode).toBe(200);
     expect((await storage.readState()).smsAttempts[0].status).toBe("delivered");
+  });
+  it("keeps SMS lock ownership outside the application pool", async () => {
+    const { withSmsLock } = await import("../src/server/sms");
+    await withSmsLock(async () => {
+      const { pool, smsAndImportLockPool } = storage;
+      expect(
+        smsAndImportLockPool.totalCount - smsAndImportLockPool.idleCount,
+      ).toBe(1);
+      expect(pool.totalCount - pool.idleCount).toBe(0);
+      const { rows } = await pool.query<{ acquired: boolean }>(
+        "SELECT pg_try_advisory_xact_lock(742903120) AS acquired",
+      );
+      expect(rows[0]?.acquired).toBe(false);
+      expect((await storage.readState()).people[0].userId).toBe("member");
+    });
   });
   it("uses the PostgreSQL advisory lock to prevent duplicate paid submissions", async () => {
     const { stamp } = await import("../src/server/domain"),

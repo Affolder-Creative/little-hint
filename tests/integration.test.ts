@@ -72,6 +72,7 @@ describe.skipIf(!url)("PostgreSQL transaction integrity", () => {
     });
   });
   afterAll(async () => {
+    await storage?.smsAndImportLockPool.end();
     await storage?.pool.end();
   });
   it("saves idea descriptions after a PostgreSQL JSONB round trip", async () => {
