@@ -1,3 +1,4 @@
+import { priceIdentity } from "./price-identity";
 import type { State, Item, PriceCheck } from "../shared/model";
 import { bestShoppingOffer } from "../shared/shopping-offers";
 import { recordPriceFailure } from "./price-diagnostics";
@@ -133,6 +134,7 @@ export async function processPrice(id: string) {
       !!job.providerState,
     );
     await guard();
+    const identity = priceIdentity(result.identity);
     await transact((s) => {
       const j = s.priceChecks.find((j) => j.id === id);
       if (!j || j.token !== token) return;
@@ -145,13 +147,13 @@ export async function processPrice(id: string) {
           ? i.shoppingOffers!.find((o) => o.id === t.offerId)!
           : undefined;
         const p = offer?.pricing ?? i.pricing!;
-        if (p.identity && p.identity !== result.identity) {
+        if (p.identity && priceIdentity(p.identity) !== identity) {
           p.status = "unavailable";
           if (offer) bumpPriceRevision(s, i);
           continue;
         }
         accepted++;
-        p.identity = result.identity;
+        p.identity = identity;
         p.checkedAt = checkedAt;
         p.status = "verified";
         const old = offer ? offer.priceCents : i.priceCents;

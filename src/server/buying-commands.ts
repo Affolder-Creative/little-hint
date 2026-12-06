@@ -1,4 +1,4 @@
-import { protectedReservation } from "./privacy-review";
+import { protectedReservation, reservationNeedsReview } from "./privacy-review";
 import { recordedGiftCost } from "./shared-cost";
 import {
   giftCoverage,
@@ -476,32 +476,27 @@ export function buyingCommand(
           ],
           { itemId: r.itemId, reservationId: r.id, action: "funded" },
         );
-      if (!r.quantity && r.poolTargetCents)
-        emitActivity(
-          s,
-          "contribution",
-          [
-            r.buyerId,
-            ...s.contributions
-              .filter(
-                (c) => c.reservationId === r.id && c.status !== "cancelled",
-              )
-              .map((c) => c.userId),
-          ],
-          {
-            itemId: r.itemId,
-            reservationId: r.id,
-            actorId: a.id,
-            action: "pool-cancelled",
-          },
+      if (!r.quantity) {
+        const participants = s.contributions.filter(
+          (c) => c.reservationId === r.id && c.status !== "cancelled",
         );
-      if (!r.quantity)
-        for (const c of s.contributions.filter(
-          (c) => c.reservationId === r.id && c.status === "pledged",
-        )) {
+        for (const c of participants.filter((c) => c.status === "pledged")) {
           c.status = "cancelled";
           touch(c);
         }
+        if (r.poolTargetCents)
+          emitActivity(
+            s,
+            "contribution",
+            [r.buyerId, ...participants.map((c) => c.userId)],
+            {
+              itemId: r.itemId,
+              reservationId: r.id,
+              actorId: a.id,
+              action: "pool-cancelled",
+            },
+          );
+      }
       if (!protectedReservation(r) && i && !itemTrashed(s, i))
         emitGiftActivity(s, a, i, increased ? "purchase" : "reservation", {
           reservationId: r.id,
@@ -523,6 +518,7 @@ export function buyingCommand(
             r.id === p.reservationId &&
             r.quantity > 0 &&
             !protectedReservation(r) &&
+            !reservationNeedsReview(s, r) &&
             r.poolTargetCents,
         ) ?? fail(404, "Shared gift not found.");
       const i = getItem(s, a, r.itemId);

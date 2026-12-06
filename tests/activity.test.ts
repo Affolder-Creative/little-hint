@@ -276,6 +276,39 @@ describe("notification inbox and audiences", () => {
     expect(noticeAllowed(f.s, notice)).toBe(false);
     expect(inbox(f.s, f.actors[2]).unreadCount).toBe(0);
   });
+  it("delivers a pledge cancellation after the item becomes inaccessible", () => {
+    const f = fixture();
+    const created = command(f.s, f.actors[1], "reservations.create", {
+      itemId: f.item.id,
+      quantity: 1,
+    }) as Reservation;
+    const r = f.s.reservations.find((r) => r.id === created.id)!;
+    command(f.s, f.actors[1], "reservations.update", {
+      ...r,
+      poolTargetCents: 1000,
+    });
+    const c = command(f.s, f.actors[2], "contributions.create", {
+      reservationId: r.id,
+      amountCents: 500,
+    }) as Contribution;
+    command(f.s, f.actors[0], "items.trash", {
+      id: f.item.id,
+      revision: f.item.revision,
+    });
+    f.s.notices = [];
+    command(f.s, f.actors[1], "reservations.update", {
+      ...r,
+      quantity: 0,
+      purchased: 0,
+    });
+    expect(f.s.contributions.find((entry) => entry.id === c.id)?.status).toBe(
+      "cancelled",
+    );
+    const notices = f.s.notices.filter((n) => n.action === "pool-cancelled");
+    expect(notices.map((n) => n.userId)).toEqual([f.actors[2].id]);
+    expect(noticeAllowed(f.s, notices[0])).toBe(true);
+    expect(inbox(f.s, f.actors[2]).unreadCount).toBe(1);
+  });
   it("notifies the affected cost-sharing party and all participants when a goal is reached", () => {
     const f = fixture();
     const result = command(f.s, f.actors[1], "reservations.create", {
