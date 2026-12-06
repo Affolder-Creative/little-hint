@@ -69,8 +69,9 @@ describe("staging boundaries", () => {
       SCRAPING_PROVIDER: "auto",
       PAID_DAILY_LIMIT: "0",
     });
+    const { actors } = stagingFixtures();
     await expect(
-      saveSetting("SMTP_HOST", "real-mail.example.com"),
+      saveSetting(actors[0], "SMTP_HOST", "real-mail.example.com"),
     ).rejects.toThrow("set on the server");
   });
 });

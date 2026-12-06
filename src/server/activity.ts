@@ -1,6 +1,6 @@
 import { noteVisible } from "./discussion-access";
 import { listCanManagePolicy } from "./co-management";
-import { selfRecipient } from "./domain-access";
+import { groupInvitationAuthorized, selfRecipient } from "./domain-access";
 import { buyingDestination } from "./gift-lifecycle";
 import { protectedReservation, reservationNeedsReview } from "./privacy-review";
 import type { Comment } from "../shared/model";
@@ -9,7 +9,7 @@ import {
   type ShoppingContext,
 } from "./shopping-context";
 import { priceAlertAllowed } from "./prices";
-import { invitationIsPending } from "../shared/invitations";
+import { activeInvitation } from "./group-invitations";
 import { effectiveConfig } from "./runtime-config";
 import { unavailableChannels } from "./channel-availability";
 import { z } from "zod";
@@ -384,7 +384,7 @@ export function activityAllowed(s: State, n: Notice): boolean {
     // Account binding is established when the invitation is created, not inferred from a client ID.
     return (
       !!inv &&
-      invitationIsPending(inv) &&
+      activeInvitation(s, inv, a.id) &&
       (inv.friendEntryId
         ? s.friendEntries.some(
             (entry) =>
@@ -392,7 +392,7 @@ export function activityAllowed(s: State, n: Notice): boolean {
               !entry.archived &&
               !entry.connectedAt,
           )
-        : !!s.groups.find((g) => g.id === inv.groupId))
+        : groupInvitationAuthorized(s, inv))
     );
   }
   if (n.linkId) {

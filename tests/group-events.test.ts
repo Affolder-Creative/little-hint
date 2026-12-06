@@ -122,6 +122,22 @@ describe("event leadership", () => {
     expect(() => f.create({}, f.actors[4])).toThrow();
     expect(() => f.create({}, f.actors[2])).toThrow();
   });
+  it("keeps event leadership appointments with the current owner", () => {
+    const f = fixture();
+    f.group.adminIds = [f.actors[2].id];
+    f.people[4].admin = true;
+    f.leaders([f.actors[1].id]);
+    const revision = f.group.revision;
+
+    for (const admin of [f.actors[2], f.actors[4]]) {
+      expect(() => f.leaders([], admin)).toThrow("Family group not found.");
+    }
+    expect(f.group.eventLeaderIds).toEqual([f.actors[1].id]);
+    expect(f.group.revision).toBe(revision);
+
+    f.leaders([]);
+    expect(f.group.eventLeaderIds).toEqual([]);
+  });
   it("transfers event authority with accepted group ownership and revokes it on departure", () => {
     const f = fixture();
     const event = f.create();

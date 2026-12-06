@@ -84,7 +84,7 @@ describe("preview boundaries", () => {
       SCRAPING_PROVIDER: "none",
       GIFT_DISCOVERY_MODE: "off",
     });
-    const { state } = stagingFixtures();
+    const { state, actors } = stagingFixtures();
     state.settings.push({
       id: "old",
       revision: 1,
@@ -99,9 +99,9 @@ describe("preview boundaries", () => {
         CLOUDFLARE_WEB_ANALYTICS: "true",
       }),
     ).toBe(false);
-    await expect(saveSetting("SMTP_HOST", "real.example.com")).rejects.toThrow(
-      "set on the server",
-    );
+    await expect(
+      saveSetting(actors[0], "SMTP_HOST", "real.example.com"),
+    ).rejects.toThrow("set on the server");
   });
   it("reuses household and staging fixtures without losing scenarios", () => {
     const { state, actors } = stagingFixtures();

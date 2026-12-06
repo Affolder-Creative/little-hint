@@ -8,9 +8,8 @@ import {
   closurePlan,
   closeAccountData,
   handoffCandidates,
-  requestHandoff,
 } from "./account-closure-domain";
-import { isAdmin } from "./domain-access";
+import { groupAccess, isAdmin } from "./domain-access";
 import { fail, touch } from "./domain-common";
 import { command } from "./domain";
 import { accountFingerprint } from "./closed-accounts";
@@ -24,7 +23,7 @@ function authorize(s: State, actor: Actor, target: Actor) {
   if (!s.people.some((p) => p.userId === target.id))
     fail(404, "Account not found.");
 }
-export function deletionReview(s: State, target: Actor) {
+export function deletionReview(s: State, reviewer: Actor, target: Actor) {
   const plan = closurePlan(s, target, { removeAuthoredContent: true });
   const owned = s.lists.filter((l) =>
     l.ownerIds.some((id) => plan.own.has(id)),
@@ -58,18 +57,50 @@ export function deletionReview(s: State, target: Actor) {
       }),
     )
     .digest("hex");
+  const candidates = handoffCandidates(s, target);
+  let hasPrivateResponsibilities = false;
+  const blockers = plan.blockers.flatMap((b) => {
+    if (
+      b.kind === "exchange" &&
+      !s.exchanges.some(
+        (e) =>
+          e.id === b.id && !e.deletedAt && groupAccess(s, reviewer, e.groupId),
+      )
+    ) {
+      hasPrivateResponsibilities = true;
+      return [];
+    }
+    return [
+      {
+        ...b,
+        detail:
+          b.kind === "guardian"
+            ? "Ask the current profile owner to request a handoff in Sign-in & security. The recipient must accept before deletion."
+            : b.detail,
+        candidates: b.kind === "guardian" ? [] : candidates.filter(
+          (p) =>
+            b.kind !== "group" ||
+            s.groups.some((g) => g.id === b.id && g.memberIds.includes(p.id)),
+        ),
+      },
+    ];
+  });
   return {
-    blockers: plan.blockers.map((b) => ({
-      ...b,
-      candidates: handoffCandidates(s, target).filter(
-        (p) =>
-          b.kind !== "group" ||
-          s.groups.some((g) => g.id === b.id && g.memberIds.includes(p.id)),
-      ),
-    })),
+    blockers: hasPrivateResponsibilities
+      ? [
+          ...blockers,
+          {
+            kind: "private-responsibilities",
+            id: "private-responsibilities",
+            title: "Resolve private responsibilities",
+            detail:
+              "Ask the account holder to resolve their remaining responsibilities before deletion.",
+          },
+        ]
+      : blockers,
     counts,
     token,
-    candidates: handoffCandidates(s, target),
+    candidates,
   };
 }
 export function registerAdminAccounts(
@@ -91,7 +122,7 @@ export function registerAdminAccounts(
       const user = await target(req.params.id);
       authorize(s, a, user);
       reply.header("Cache-Control", "no-store");
-      return deletionReview(s, user);
+      return deletionReview(s, a, user);
     },
   );
   app.post<{ Params: { id: string } }>(
@@ -112,8 +143,8 @@ export function registerAdminAccounts(
       await transact(async (s, tx) => {
         authorize(s, a, user);
         if (b.kind === "guardian")
-          requestHandoff(s, user, "guardian", b.targetId ?? "", b.userId ?? "");
-        else if (b.kind === "group") {
+          fail(403, "Only the current profile owner can request this handoff.");
+        if (b.kind === "group") {
           const next = await target(b.userId ?? "");
           command(s, user, "groups.transfer", {
             groupId: b.targetId,
@@ -182,7 +213,7 @@ export function registerAdminAccounts(
         if (!locked.rows[0]) fail(404, "Account not found.");
         user.email = String(locked.rows[0].email);
         user.name = String(locked.rows[0].name);
-        const review = deletionReview(s, user);
+        const review = deletionReview(s, a, user);
         if (review.token !== b.token)
           fail(
             409,

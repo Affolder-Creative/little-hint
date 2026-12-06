@@ -181,6 +181,7 @@ export function requestHandoff(
     kind,
     userId,
     requestedBy: a.id,
+    ...(kind === "guardian" ? { ownerAuthorized: true } : {}),
     keepPreviousOwner,
     targetId: personId,
     consumed: false,
@@ -194,7 +195,8 @@ export function acceptHandoff(s: State, a: Actor, id: string) {
       l.userId === a.id &&
       !l.consumed &&
       Date.parse(l.expiresAt) > Date.now() &&
-      ["guardian", "admin"].includes(l.kind),
+      (l.kind === "admin" ||
+        (l.kind === "guardian" && l.ownerAuthorized === true)),
   );
   if (!link) fail(404, "This handoff is no longer available.");
   const source = s.people.find((p) => p.id === link.targetId);
@@ -476,8 +478,10 @@ export function closeAccountData(
     (g) =>
       g.memberIds.includes(a.id) ||
       g.eventLeaderIds?.includes(a.id) ||
-      g.adminIds?.includes(a.id),
+      g.adminIds?.includes(a.id) ||
+      Object.hasOwn(g.invitationRemovals ?? {}, a.id),
   )) {
+    if (g.invitationRemovals) delete g.invitationRemovals[a.id];
     g.memberIds = g.memberIds.filter((id) => id !== a.id);
     g.eventLeaderIds = g.eventLeaderIds?.filter((id) => id !== a.id);
     g.adminIds = g.adminIds?.filter((id) => id !== a.id);

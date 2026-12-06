@@ -5,6 +5,7 @@ import {
   isAdmin,
   groupAccess,
   reconcileAccess,
+  managesGroupExchanges,
 } from "./domain-access";
 import { listCanEdit, recoverDraft } from "./co-management";
 import { itemPhotos } from "../shared/item-photos";
@@ -87,14 +88,7 @@ export function manages(
     );
   }
   return s.exchanges.some(
-    (e) =>
-      e.id === id &&
-      s.groups.some(
-        (g) =>
-          g.id === e.groupId &&
-          groupAccess(s, a, g.id) &&
-          (isAdmin(s, a) || canManageGroupEvents(g, a.id)),
-      ),
+    (e) => e.id === id && managesGroupExchanges(s, a, e.groupId),
   );
 }
 export function trash(s: State, a: Actor): TrashEntry[] {
