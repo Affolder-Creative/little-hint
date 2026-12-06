@@ -33,6 +33,7 @@ it("reviews without mutation and atomically receives eligible units", () => {
   const before = structuredClone(s);
   const q = request("in-hand");
   const review = buyingBatchReview(s, a, q);
+  expect(buyingBatchReview(s, a, q).token).not.toBe(review.token);
   expect(review.units).toBe(1);
   expect(review.rows[0].after.inHand).toBe(3);
   expect(s).toEqual(before);
