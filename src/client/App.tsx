@@ -126,6 +126,7 @@ import {
   clearPersonalData,
   dollars,
   setApiAccount,
+  captureAccountWork,
 } from "./api";
 import { AppContext, useApp, type ToastOptions } from "./context";
 import {
@@ -288,10 +289,11 @@ export function App() {
       });
     return () => titles.disconnect();
   }, [location.pathname, location.search, location.hash, !!query.data]);
+  const accountWork = captureAccountWork(query.data?.me.id ?? "");
   const mutate = async <T = any,>(path: string, body: unknown): Promise<T> => {
     if (!navigator.onLine)
       throw new Error("Go online to complete this action.");
-    const result = await api<T>(path, body);
+    const result = await accountWork.api<T>(path, body);
     if (["items", "reservations"].includes(path) && !(result as any)?.duplicate)
       localStorage.setItem("little-hint:engaged", "yes");
     await Promise.all([
@@ -304,6 +306,7 @@ export function App() {
       client.invalidateQueries({ queryKey: ["trash"] }),
       client.invalidateQueries({ queryKey: ["gift-summary"] }),
     ]);
+    accountWork.assertCurrent();
     return result;
   };
   if (!online && query.data === undefined)

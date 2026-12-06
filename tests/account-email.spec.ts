@@ -111,3 +111,65 @@ test("email change verifies both addresses and keeps failed codes recoverable", 
     page.getByRole("button", { name: "Change email", exact: true }),
   ).toBeFocused();
 });
+
+test("signing out this device clears private browser drafts", async ({
+  page,
+}) => {
+  const f = stagingFixtures();
+  let signedOut = false;
+  const session = {
+    id: "current-test-session",
+    token: "isolated-test-token",
+    userAgent: "Test browser",
+    createdAt: new Date().toISOString(),
+    expiresAt: new Date(Date.now() + 60000).toISOString(),
+  };
+  await page.route("**/api/**", (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith("/world"))
+      return route.fulfill(
+        signedOut
+          ? { status: 401, json: { error: "Sign in" } }
+          : { json: world(f.state, f.actors[0]) },
+      );
+    if (path.endsWith("/push"))
+      return route.fulfill({ json: { publicKey: null, devices: [] } });
+    if (path.endsWith("/get-session"))
+      return route.fulfill({ json: { session, user: { id: f.actors[0].id } } });
+    if (path.endsWith("/list-sessions"))
+      return route.fulfill({ json: [session] });
+    if (path.endsWith("/revoke-session")) {
+      signedOut = true;
+      return route.fulfill({ json: { status: true } });
+    }
+    if (path.includes("list-user-passkeys")) return route.fulfill({ json: [] });
+    return route.fulfill({
+      status: 404,
+      json: { error: "Unavailable in fixture" },
+    });
+  });
+  await page.goto("/settings?section=security");
+  await page.evaluate(() => {
+    localStorage.setItem("little-hint:draft:private", "private draft");
+    localStorage.setItem("little-hint:draft-optin:private", "yes");
+    sessionStorage.setItem("little-hint:scroll", "private location");
+  });
+  await page
+    .getByRole("button", { name: /Sign out .* on this device/ })
+    .click();
+  await expect.poll(() => signedOut).toBe(true);
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        Object.keys(localStorage).filter((key) =>
+          key.startsWith("little-hint:draft"),
+        ),
+      ),
+    )
+    .toEqual([]);
+  await expect
+    .poll(() =>
+      page.evaluate(() => sessionStorage.getItem("little-hint:scroll")),
+    )
+    .toBeNull();
+});

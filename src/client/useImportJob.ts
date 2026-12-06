@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ImportJob } from "../shared/model";
-import { api } from "./api";
+import { useAccountWork } from "./useAccountWork";
 
 export function useImportJob(accountId: string, initial?: ImportJob) {
+  const { api } = useAccountWork(accountId);
   const client = useQueryClient();
   const [id, setId] = useState(initial?.id ?? "");
   const [creating, setCreating] = useState(false);

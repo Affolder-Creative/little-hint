@@ -341,6 +341,16 @@ try {
   await expect
     .poll(() => directPhoto.getAttribute("src"))
     .toBe("/api/v1/media/test-0?size=card");
+  // A different tab signs out while this page cannot refresh its world.
+  const sender = await directContext.newPage();
+  await sender.goto("https://ui.test/");
+  await directContext.setOffline(true);
+  await sender.evaluate(() => {
+    const channel = new BroadcastChannel("little-hint:image-clear");
+    channel.postMessage("clear");
+    channel.close();
+  });
+  await expect.poll(() => directPhoto.getAttribute("src")).toBeNull();
   await directContext.close();
 } finally {
   await browser.close();

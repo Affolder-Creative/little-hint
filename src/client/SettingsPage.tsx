@@ -1301,6 +1301,13 @@ function Security() {
                 throw new Error(
                   "We could not update your sign-in settings. Check your connection and try again.",
                 );
+              if (s.id === current.data?.session.id) {
+                await clearPushBinding().catch(() => {});
+                await clearPersonalData();
+                client.clear();
+                location.assign("/");
+                return;
+              }
               await client.invalidateQueries({ queryKey: ["sessions"] });
               await client.invalidateQueries({ queryKey: ["world"] });
               await client.invalidateQueries({ queryKey: ["current-session"] });

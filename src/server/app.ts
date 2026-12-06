@@ -325,6 +325,9 @@ export async function makeApp(options: { browserTest?: boolean } = {}) {
     });
     if (!session || !session.user.emailVerified)
       fail(401, "Sign in to continue.");
+    const expectedAccount = req.headers["x-little-hint-account"];
+    if (expectedAccount !== undefined && expectedAccount !== session.user.id)
+      fail(409, "Your account changed. Reopen this page to continue.");
     return {
       id: session.user.id,
       email: session.user.email,

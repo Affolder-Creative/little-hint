@@ -26,11 +26,14 @@ export const isConnectionError = (error: unknown) =>
 let pendingWrites = 0;
 let accountId: string | null = null;
 let generation = 0;
+let accountRequests = new AbortController();
 const uncertain = new Map<string, string>();
 export function setApiAccount(id: string | null) {
   if (id === accountId) return;
   accountId = id;
   generation++;
+  accountRequests.abort();
+  accountRequests = new AbortController();
   uncertain.clear();
 }
 export const hasPendingWrites = () => pendingWrites > 0;
@@ -41,9 +44,12 @@ export async function api<T = any>(
     signal?: AbortSignal;
     idempotencyKey?: string;
     timeoutMs?: number;
+    expectedAccount?: string;
   },
 ): Promise<T> {
   const epoch = generation;
+  if (options?.expectedAccount && options.expectedAccount !== accountId)
+    throw new Error("Your account changed. Reopen this page to continue.");
   const operation =
     body === undefined ? undefined : JSON.stringify([path, body]);
   const key =
@@ -72,6 +78,12 @@ export async function api<T = any>(
             : {
                 "Content-Type": "application/json",
                 "Idempotency-Key": key!,
+                ...(accountId
+                  ? {
+                      "X-Little-Hint-Account":
+                        options?.expectedAccount ?? accountId,
+                    }
+                  : {}),
               },
         body: body === undefined ? undefined : JSON.stringify(body),
       });
@@ -112,8 +124,56 @@ export async function api<T = any>(
     if (body !== undefined) pendingWrites--;
   }
 }
+// Keep continuations bound to the account that started the work, including an
+// A -> B -> A transition. The server also checks the actor if cookies changed
+// in another tab before this tab has refreshed its world.
+export function captureAccountWork(id: string, live = () => true) {
+  const epoch = generation;
+  const signal = accountRequests.signal;
+  const isCurrent = () => live() && id === accountId && epoch === generation;
+  const assertCurrent = () => {
+    if (!isCurrent())
+      throw new Error("Your account changed. Reopen this page to continue.");
+  };
+  return {
+    isCurrent,
+    assertCurrent,
+    async api<T = any>(
+      path: string,
+      body?: unknown,
+      options?: Parameters<typeof api>[2],
+    ): Promise<T> {
+      assertCurrent();
+      const result = await api<T>(path, body, {
+        ...options,
+        expectedAccount: id,
+        signal: options?.signal
+          ? AbortSignal.any([signal, options.signal])
+          : signal,
+      });
+      assertCurrent();
+      return result;
+    },
+    async upload(file: File): Promise<{ url: string }> {
+      assertCurrent();
+      const response = await fetch("/api/v1/media", {
+        method: "POST",
+        signal,
+        headers: {
+          "Content-Type": "application/octet-stream",
+          "X-Little-Hint-Account": id,
+        },
+        body: file,
+      });
+      const result = await response.json();
+      assertCurrent();
+      if (!response.ok) throw new ApiError(response.status, result.error);
+      return result;
+    },
+  };
+}
 export async function clearPersonalData() {
-  await clearProductImages();
+  setApiAccount(null);
   try {
     sessionStorage.removeItem("little-hint:scroll");
   } catch {
@@ -122,6 +182,7 @@ export async function clearPersonalData() {
   for (const k of Object.keys(localStorage))
     if (k.startsWith("little-hint:draft") || k === "little-hint:last-account")
       localStorage.removeItem(k);
+  await clearProductImages();
 }
 export const dollars = (cents: number | null | undefined) =>
   cents == null
