@@ -160,6 +160,42 @@ describe("discussion audiences", () => {
     expect(noteVisible(f.s, f.actors[0], item, undefined, secret)).toBe(false);
   });
 
+  it.each(["private", "hidden"] as const)(
+    "keeps the restrictions reviewed when editing a note on a %s idea",
+    (visibility) => {
+      const f = fixture();
+      const [recipient, author, member] = f.actors;
+      const item = f.idea("visible");
+      const note = f.post(item);
+
+      f.visibility(item, visibility);
+      const audience = discussionAudience(f.s, author, item.id, note.id);
+      expect(audience.readers.map((reader) => reader.userId)).not.toContain(
+        recipient.id,
+      );
+      command(f.s, author, "comments.update", {
+        id: note.id,
+        revision: note.revision,
+        audienceToken: audience.token,
+        body: "Edited note",
+      });
+      expect(note).toMatchObject({
+        authorOnly: visibility === "private",
+        excludeRecipients: true,
+      });
+
+      f.visibility(item, "visible");
+      const shared = f.post(item);
+      expect(giftView(f.s, recipient, item).comments?.map((c) => c.id)).toEqual([
+        shared.id,
+      ]);
+      expect(giftView(f.s, member, item).comments?.map((c) => c.id)).toEqual(
+        visibility === "private" ? [shared.id] : [note.id, shared.id],
+      );
+      expect(giftView(f.s, author, item).comments?.[0].body).toBe("Edited note");
+    },
+  );
+
   it("keeps Only me history author-only after sharing and disallows forged mentions", () => {
     const f = fixture();
     const item = f.idea("private");
