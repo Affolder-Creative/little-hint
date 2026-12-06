@@ -1,5 +1,6 @@
 import { commandWithAudience as command } from "./discussion-command";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import Fastify from "fastify";
 import { fixture } from "./privacy-fixture";
 
 import { sourceView } from "../src/server/gift-lifecycle";
@@ -104,5 +105,52 @@ describe.skipIf(!url)("gift lifecycle transactions", () => {
     expect(
       saved.reservations.filter((r) => r.itemId === f.item.id),
     ).toHaveLength(2);
+  });
+  it("serves settlement details and omits live planning after sharing is revoked", async () => {
+    const { registerCollections } = await import("../src/server/collections");
+    const app = Fastify();
+    registerCollections(app, async () => donor);
+    try {
+      await db.transact((state) => {
+        state.lists.find((l) => l.id === f.item.listId)!.archiveAfter =
+          undefined;
+      });
+      const url = `/api/v1/buying/contribution/${contributionId}`;
+      const before = await app.inject({ method: "GET", url });
+      expect(before.statusCode).toBe(200);
+      expect(before.json().reservation).toMatchObject({
+        quantity: 1,
+        poolTargetCents: 4000,
+        sourceState: "active",
+      });
+      await db.transact((state) => {
+        const group = state.groups.find((g) => g.id === f.group.id)!;
+        group.memberIds = group.memberIds.filter((id) => id !== donor.id);
+      });
+      const after = await app.inject({ method: "GET", url });
+      expect(after.statusCode).toBe(200);
+      expect(after.json().reservation).toEqual({
+        id: before.json().reservation.id,
+        titleSnapshot: f.item.title,
+      });
+      expect(after.json().contribution).toMatchObject({
+        id: contributionId,
+        status: "received",
+        amountCents: 4000,
+      });
+      const history = contributionHistory(
+        await db.readBuyingState(donor.id),
+        donor,
+        {},
+      );
+      const entry = history.rows.find(
+        (row) => row.contribution.id === contributionId,
+      );
+      expect(entry).toBeDefined();
+      expect(entry).not.toHaveProperty("sourceState");
+      expect(entry).not.toHaveProperty("coverageConflict");
+    } finally {
+      await app.close();
+    }
   });
 });

@@ -10,7 +10,11 @@ import { groupProducts } from "./item-groups";
 import { visibilityScope } from "./visibility";
 import { listCanEdit } from "./co-management";
 import { itemPhotos } from "../shared/item-photos";
-import { sourceView } from "./gift-lifecycle";
+import {
+  canReadContributionPlan,
+  contributionReservationView,
+  sourceView,
+} from "./gift-lifecycle";
 import { canShop } from "./domain-access";
 import { z } from "zod";
 import type { Actor, State, Reservation, World } from "../shared/model";
@@ -410,8 +414,7 @@ export function registerCollections(
             (c) => c.reservationId === r.id && c.userId === a.id,
           )),
     );
-    if (!r || !s.items.some((i) => i.id === r.itemId && itemVisible(s, a, i)))
-      return null;
+    if (!r || !canReadContributionPlan(s, a, r)) return null;
     return giftView(s, a, getItem(s, a, r.itemId));
   });
   app.get("/api/v1/items", async (req: any) => {
@@ -499,7 +502,7 @@ export function registerCollections(
       fail(404, "Contribution not found.");
     return {
       contribution: c,
-      reservation: sourceView(s, r, a),
+      reservation: contributionReservationView(s, a, r),
       purchaser: r.buyerId === a.id,
     };
   });

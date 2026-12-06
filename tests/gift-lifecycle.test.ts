@@ -1,7 +1,10 @@
 import { commandWithAudience as command } from "./discussion-command";
 import { describe, it, expect } from "vitest";
 import { fixture } from "./privacy-fixture";
-import { world, archiveDueLists } from "../src/server/domain";
+import { world, archiveDueLists, stamp } from "../src/server/domain";
+import { contributionHistory } from "../src/server/buying-history";
+import { contributionReservationView } from "../src/server/gift-lifecycle";
+import { takeOverProfile } from "../src/server/profile-takeover";
 import { activityAllowed, inbox } from "../src/server/activity";
 import { syncContributions, spendingView } from "../src/server/spending";
 import { spendingTotals } from "../src/shared/spending";
@@ -51,11 +54,11 @@ describe("private gift lifecycle", () => {
     expect(() =>
       command(f.s, f.donor, "contributions.update", { ...f.c, status: "sent" }),
     ).toThrow("Review");
-    command(f.s, f.donor, "reservations.review", {
-      id: f.r.id,
-      sourceVersion: f.r.sourceVersion,
+    command(f.s, f.donor, "contributions.update", {
+      ...f.c,
+      status: "sent",
+      acknowledgeHiddenSource: true,
     });
-    command(f.s, f.donor, "contributions.update", { ...f.c, status: "sent" });
     expect(
       f.s.notices.some((n) => n.action === "sent" && activityAllowed(f.s, n)),
     ).toBe(true);
@@ -293,3 +296,93 @@ it("does not resume lifecycle updates for a contributor whose sharing was revoke
     f.buyer.id,
   ]);
 });
+
+it.each(["sharing revoked", "recipient takeover"] as const)(
+  "keeps settlement history private after %s",
+  (scenario) => {
+    const f = setup();
+    const managed = {
+      ...stamp(),
+      name: "Managed recipient",
+      guardians: [f.owner.id],
+    };
+    if (scenario === "recipient takeover") {
+      f.s.people.push(managed);
+      f.item.recipientIds = [managed.id];
+      f.lists[0].ownerIds = [managed.id];
+      f.r.sourceRecipientIds = [managed.id];
+    }
+    command(f.s, f.donor, "contributions.update", { ...f.c, status: "sent" });
+    command(f.s, f.buyer, "contributions.update", {
+      ...f.c,
+      status: "received",
+    });
+    command(f.s, f.buyer, "reservations.update", { ...f.r, purchased: 1 });
+    command(f.s, f.buyer, "contributions.return", {
+      id: f.c.id,
+      revision: f.c.revision,
+      amountCents: 1000,
+      date: "2025-12-31",
+    });
+    f.item.quantity = 1;
+    f.s.purchaseReports.push({
+      ...stamp(),
+      itemId: f.item.id,
+      reporterId: f.actors[3].id,
+      quantity: 1,
+      protected: false,
+      status: "active",
+      titleSnapshot: f.item.title,
+      recipientIds: f.item.recipientIds,
+      sourceState: "active",
+      history: [],
+    });
+    const history = () => [
+      contributionHistory(f.s, f.donor, {}).rows[0],
+      world(f.s, f.donor).contributionHistory[0],
+    ];
+    expect(contributionReservationView(f.s, f.donor, f.r)).toMatchObject({
+      purchased: 1,
+      poolTargetCents: 10000,
+      sourceState: "active",
+      coverageConflict: { token: expect.any(String) },
+    });
+    for (const row of history())
+      expect(row).toMatchObject({
+        sourceState: "active",
+        coverageConflict: { token: expect.any(String) },
+      });
+
+    if (scenario === "recipient takeover")
+      takeOverProfile(f.s, f.donor, managed, "account");
+    else
+      f.group.memberIds = f.group.memberIds.filter((id) => id !== f.donor.id);
+    f.item.archived = true;
+    expect(contributionReservationView(f.s, f.donor, f.r)).toEqual({
+      id: f.r.id,
+      titleSnapshot: f.r.titleSnapshot,
+    });
+    for (const row of history()) {
+      expect(row).not.toHaveProperty("sourceState");
+      expect(row).not.toHaveProperty("coverageConflict");
+      expect(row.contribution).toMatchObject({
+        id: f.c.id,
+        amountCents: 4000,
+        status: "received",
+        returns: [{ id: f.c.returns![0].id, amountCents: 1000 }],
+      });
+    }
+    expect(contributionReservationView(f.s, f.buyer, f.r)).toHaveProperty(
+      "purchased",
+      1,
+    );
+    command(f.s, f.donor, "contributions.return-update", {
+      id: f.c.id,
+      revision: f.c.revision,
+      returnId: f.c.returns![0].id,
+      status: "received",
+      date: "2026-01-01",
+    });
+    expect(f.c.returns![0].status).toBe("received");
+  },
+);

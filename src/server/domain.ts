@@ -61,9 +61,9 @@ import { netContribution } from "../shared/contribution-money";
 import {
   lifecycleBaseline,
   reconcileGiftLifecycle,
-  sourceState,
   sourceView,
 } from "./gift-lifecycle";
+import { contributionHistoryRow } from "./buying-history";
 import { takeOverProfile } from "./profile-takeover";
 import {
   hideArchivedItemsForState,
@@ -940,21 +940,7 @@ export function world(
           );
           if (!r || (contribution.userId !== a.id && r.buyerId !== a.id))
             return [];
-          return [
-            {
-              contribution: { ...contribution },
-              sourceState: sourceState(s, r),
-              coverageConflict: coverageConflict(s, a, r),
-              title: r.titleSnapshot,
-              purchaser: r.buyerId === a.id,
-              contributorName:
-                s.people.find((p) => p.userId === contribution.userId)?.name ??
-                "Former member",
-              purchaserName:
-                s.people.find((p) => p.userId === r.buyerId)?.name ??
-                "Former member",
-            },
-          ];
+          return [contributionHistoryRow(s, a, contribution, r)];
         }),
     buying: paged
       ? []
