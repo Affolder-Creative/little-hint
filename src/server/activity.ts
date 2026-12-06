@@ -1,6 +1,6 @@
 import { noteVisible } from "./discussion-access";
 import { listCanManagePolicy } from "./co-management";
-import { selfRecipient } from "./domain-access";
+import { groupInvitationAuthorized, selfRecipient } from "./domain-access";
 import { buyingDestination } from "./gift-lifecycle";
 import { protectedReservation, reservationNeedsReview } from "./privacy-review";
 import type { Comment } from "../shared/model";
@@ -392,7 +392,7 @@ export function activityAllowed(s: State, n: Notice): boolean {
               !entry.archived &&
               !entry.connectedAt,
           )
-        : !!s.groups.find((g) => g.id === inv.groupId))
+        : groupInvitationAuthorized(s, inv))
     );
   }
   if (n.linkId) {

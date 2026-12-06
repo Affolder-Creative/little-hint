@@ -20,6 +20,8 @@ import { canOffer, giftOffers, reconcileOffers } from "./contribution-offers";
 import { isPriceRange, priceBounds } from "../shared/price";
 import {
   administersGroup,
+  canInviteToGroup,
+  groupInvitationAuthorized,
   administersAudience,
   managedGroup,
   ordinaryItemEditor,
@@ -203,6 +205,7 @@ import {
 } from "./purchase-reports";
 import {
   isAccountInvitation,
+  isFamilyAdmin,
   invitationIsPending,
 } from "../shared/invitations";
 
@@ -697,7 +700,7 @@ export function noticeAllowed(s: State, n: Notice): boolean {
         !!s.friendEntries.find(
           (f) => f.id === inv.friendEntryId && !f.archived && !f.connectedAt,
         ) ||
-        !!s.groups.find((g) => g.id === inv.groupId))
+        groupInvitationAuthorized(s, inv))
     );
   }
   const p = s.people.find((p) => p.userId === n.userId);
@@ -881,6 +884,7 @@ export function world(
       .filter(
         (i) =>
           invitationIsPending(i) &&
+          (!i.groupId || groupInvitationAuthorized(s, i)) &&
           (normalizedEmail(i.email) === normalizedEmail(a.email) ||
             ((isAccountInvitation(i) || !!i.friendEntryId) &&
               i.invitedById === a.id) ||
@@ -1059,7 +1063,8 @@ export function activateAccount(
   const grants = s.invitations.filter(
     (i) =>
       normalizedEmail(i.email) === normalizedEmail(a.email) &&
-      invitationIsPending(i),
+      invitationIsPending(i) &&
+      (!i.groupId || groupInvitationAuthorized(s, i)),
   );
   if (!p) {
     const grant = grants[0];
@@ -1098,7 +1103,8 @@ export function signupAllowed(s: State, email: string) {
   return s.invitations.some(
     (i) =>
       normalizedEmail(i.email) === normalizedEmail(email) &&
-      invitationIsPending(i),
+      invitationIsPending(i) &&
+      (!i.groupId || groupInvitationAuthorized(s, i)),
   );
 }
 function checkImage(s: State, a: Actor, url: string) {
@@ -1863,10 +1869,8 @@ function commandCore(
         .object({ groupId: id, email: z.string().trim().pipe(z.email()) })
         .parse(b);
       const group =
-        s.groups.find(
-          (g) =>
-            g.id === p.groupId && (member(g, a) || administersGroup(s, a, g)),
-        ) ?? fail(404, "Family group not found.");
+        s.groups.find((g) => g.id === p.groupId && member(g, a)) ??
+        fail(404, "Family group not found.");
       const email = normalizedEmail(p.email);
       if (
         s.groupInviteRequests.some(
@@ -1912,7 +1916,8 @@ function commandCore(
           fail(403, "Only the requester can withdraw this request.");
         request.status = "withdrawn";
       } else {
-        managedGroup(s, a, group.id);
+        if (!isFamilyAdmin(group, a.id))
+          fail(403, "Only a family admin can review this request.");
         if (!group.memberIds.includes(request.requestedBy))
           fail(409, "The requester has left this family group.");
         if (p.decision === "approve")
@@ -1943,14 +1948,15 @@ function commandCore(
             (g) =>
               g.id === groupId && (member(g, a) || administersGroup(s, a, g)),
           ) ?? fail(404, "Family group not found.");
-        if (!administersGroup(s, a, group) && !memberInvitationsEnabled(s))
+        if (!canInviteToGroup(s, group, a.id))
           fail(403, "Ask the group owner to approve an invitation.");
         if (
           s.invitations.some(
             (i) =>
               i.groupId === groupId &&
               i.email === normalizedEmail(p.email) &&
-              invitationIsPending(i),
+              invitationIsPending(i) &&
+              groupInvitationAuthorized(s, i),
           )
         )
           fail(409, "An invitation is already pending for this email.");
@@ -2017,6 +2023,8 @@ function commandCore(
       const g =
         s.groups.find((g) => g.id === inv.groupId) ??
         fail(404, "Family group not found.");
+      if (!groupInvitationAuthorized(s, inv))
+        fail(404, "Invitation not found.");
       g.memberIds = [...new Set([...g.memberIds, a.id])];
       inv.acceptedBy = a.id;
       touch(inv);
