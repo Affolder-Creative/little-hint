@@ -18,6 +18,7 @@ import {
 import {
   controllers,
   managesGroupExchanges,
+  visibleExchangeAssignments,
   archived,
   name,
   mode,
@@ -220,11 +221,15 @@ export function exchangeCommand(
           400,
           "Each person needs a wish list set to Keep it a surprise and shared with this family group.",
         );
+      const previous = s.exchanges.find(
+        (p) => p.id === e.previousId && p.groupId === e.groupId,
+      );
+      // Hidden history must never influence a result the drawing account can see.
       e.assignments = matchExchange(
         e,
         s.people,
         s,
-        s.exchanges.find((p) => p.id === e.previousId)?.assignments,
+        previous ? visibleExchangeAssignments(s, a, previous) : [],
       );
       e.status = "drawn";
       e.drawnAt = new Date().toISOString();

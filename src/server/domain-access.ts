@@ -13,6 +13,7 @@ import type {
   Item,
   List,
   Invitation,
+  Exchange,
 } from "../shared/model";
 import { canManageGroupEvents } from "../shared/group-events";
 import { itemTrashed } from "../shared/organization";
@@ -28,6 +29,12 @@ export const ownIds = (s: State, a: Actor) =>
 export const member = (g: Group, a: Actor) => g.memberIds.includes(a.id);
 export const groupAccess = (s: State, a: Actor, groupId: string) =>
   !!s.groups.find((g) => g.id === groupId && member(g, a));
+export function visibleExchangeAssignments(s: State, a: Actor, e: Exchange) {
+  if (e.deletedAt || e.status !== "drawn" || !groupAccess(s, a, e.groupId))
+    return [];
+  const givers = ownIds(s, a);
+  return e.assignments.filter(([giver]) => givers.includes(giver));
+}
 export const managesGroupExchanges = (s: State, a: Actor, groupId: string) =>
   s.groups.some(
     (g) =>
