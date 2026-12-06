@@ -13,6 +13,7 @@ import { command } from "./domain";
 import { givingContext, givingRecipientNames } from "./giving";
 import { standaloneBuying } from "./buying-purchases";
 import { syncSpending } from "./spending";
+import { canShop } from "./domain-access";
 
 const input = z.object({
   operation: z.enum(batchOperations),
@@ -57,12 +58,17 @@ function prepare(
             (r) => r.id === entry.id && r.buyerId === a.id && r.quantity > 0,
           )
         : standalone;
-    if (!r)
+    const item = r && s.items.find((i) => i.id === r.itemId);
+    // Batch previews bind live source state. Historical ownership alone cannot
+    // authorize that state, even when the requested quantity is zero.
+    if (
+      !r ||
+      (entry.source === "reservation" && (!item || !canShop(s, a, item)))
+    )
       fail(
         404,
         "A selected gift is no longer available. Return to Buying and select it again.",
       );
-    const item = s.items.find((i) => i.id === r.itemId);
     const before = {
       purchased: r.purchased,
       inHand: r.inHandQuantity ?? 0,

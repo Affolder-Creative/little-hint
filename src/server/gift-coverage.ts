@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { privateStateFingerprint } from "./review-token";
 import type {
   Actor,
   CoverageConflict,
@@ -54,17 +54,13 @@ export function coverageConflict(
     coverage.total <= coverage.requested
   )
     return;
-  const token = createHash("sha256")
-    .update(
-      JSON.stringify([
-        a.id,
-        r.id,
-        coverage.requested,
-        coverage.reservationQuantities.map((v) => [v.id, v.quantity]).sort(),
-        coverage.reports.map((v) => [v.id, v.quantity]).sort(),
-      ]),
-    )
-    .digest("hex");
+  const token = privateStateFingerprint("coverage-review", [
+    a.id,
+    r.id,
+    coverage.requested,
+    coverage.reservationQuantities.map((v) => [v.id, v.quantity]).sort(),
+    coverage.reports.map((v) => [v.id, v.quantity]).sort(),
+  ]);
   return {
     token,
     reviewed: r.coverageReviewed?.[a.id] === token,
