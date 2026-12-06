@@ -192,20 +192,22 @@ function GroupTasks({ group: g, tab }: { group: DirectoryGroup; tab: string }) {
                     ? "Remove family admin role"
                     : "Make family admin"}
                 </Action>
-                <Action
-                  secondary
-                  onClick={() =>
-                    changeRole(
-                      m.userId,
-                      "event-leaders",
-                      g.eventLeaderIds ?? [],
-                    )
-                  }
-                >
-                  {g.eventLeaderIds?.includes(m.userId)
-                    ? "Remove event leader role"
-                    : "Make event leader"}
-                </Action>
+                {g.ownerId === world.me.id && (
+                  <Action
+                    secondary
+                    onClick={() =>
+                      changeRole(
+                        m.userId,
+                        "event-leaders",
+                        g.eventLeaderIds ?? [],
+                      )
+                    }
+                  >
+                    {g.eventLeaderIds?.includes(m.userId)
+                      ? "Remove event leader role"
+                      : "Make event leader"}
+                  </Action>
+                )}
                 {m.admin && (
                   <p className="muted">
                     App administrator access remains. Manage it under App
