@@ -16,7 +16,7 @@ import {
   spendingTotals,
 } from "../shared/spending";
 import { z } from "zod";
-import type { Actor, Item, State } from "../shared/model";
+import type { Actor, Item, Reservation, State } from "../shared/model";
 import type {
   SpendingRecord,
   SpendingConnection,
@@ -156,10 +156,8 @@ function autoShare(s: State, a: Actor, r: SpendingRecord) {
     r.rule = match;
   }
 }
-function snapshot(s: State, a: Actor, reservationId: string): SpendingRecord {
-  const r =
-    s.reservations.find((r) => r.id === reservationId && r.buyerId === a.id) ??
-    fail(404, "Reservation not found.");
+// Callers establish the ledger relationship. Live metadata is scoped to its owner.
+function snapshot(s: State, a: Actor, r: Reservation): SpendingRecord {
   const i = s.items.find((i) => i.id === r.itemId && itemVisible(s, a, i));
   const sourceListId =
     i?.listId ?? (i?.creatorId === a.id ? i.spendingListId : undefined);
@@ -244,8 +242,11 @@ export function recordClaimPurchase(
   amountCents: number | null,
   date: string | null,
 ) {
+  const reservation =
+    s.reservations.find((r) => r.id === reservationId && r.buyerId === a.id) ??
+    fail(404, "Reservation not found.");
   const purchase: SpendingRecord = {
-    ...snapshot(s, a, reservationId),
+    ...snapshot(s, a, reservation),
     kind: "purchase",
     quantity,
     amountCents,
@@ -621,7 +622,7 @@ export function syncSpending(s: State, a: Actor) {
         p.ownerId === a.id,
     );
     if (!plan) {
-      plan = snapshot(s, a, r.id);
+      plan = snapshot(s, a, r);
       s.spendingRecords.push(plan);
     }
     const remaining = r.quantity - r.purchased;
@@ -727,15 +728,8 @@ export function syncContributions(
       );
       if (receiving && c.status !== "received") continue;
       if (!entry) {
-        const source = snapshot(
-          s,
-          { ...actor, id: reservation.buyerId },
-          reservation.id,
-        );
         entry = {
-          ...source,
-          ...stamp(),
-          ownerId: owner,
+          ...snapshot(s, actor, reservation),
           sourceId: c.id,
           quantity: 0,
           amountCents: c.amountCents,
