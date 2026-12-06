@@ -18,10 +18,7 @@ export const groupAccess = (s: State, a: Actor, groupId: string) =>
   !!s.groups.find((g) => g.id === groupId && member(g, a));
 export const managesGroupExchanges = (s: State, a: Actor, groupId: string) =>
   s.groups.some(
-    (g) =>
-      g.id === groupId &&
-      member(g, a) &&
-      (isAdmin(s, a) || canManageGroupEvents(g, a.id)),
+    (g) => g.id === groupId && canManageGroupEvents(g, a.id),
   );
 export const isAdmin = (s: State, a: Actor) =>
   s.people.some((p) => p.userId === a.id && p.admin && !p.mergedIntoId);
