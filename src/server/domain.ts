@@ -1272,27 +1272,46 @@ function itemPriceChanged(
   );
 }
 
+function prepareGroupProductEdits(
+  s: State,
+  a: Actor,
+  parent: Item,
+  products: z.infer<typeof productInput>[],
+) {
+  const ids = products.flatMap((p) => (p.id ? [p.id] : []));
+  if (new Set(ids).size !== ids.length)
+    fail(400, "Choose each product once.");
+  const editable = new Map(
+    groupProducts(s, parent)
+      .filter((child) => itemVisible(s, a, child) && canEdit(s, a, child))
+      .map((child) => [child.id, child]),
+  );
+  for (const id of ids)
+    if (!editable.has(id)) fail(404, "Product not found in this group.");
+  const removed = [...editable.values()].filter(
+    (child) => !ids.includes(child.id),
+  );
+  for (const child of removed) assertRemovalAllowed(s, a, "items", child.id);
+  return { editable, removed };
+}
+
 function saveGroupProducts(
   s: State,
   a: Actor,
   parent: Item,
   products: z.infer<typeof productInput>[] | undefined,
+  edits?: ReturnType<typeof prepareGroupProductEdits>,
 ) {
   if (parent.kind !== "group") {
     if (products) fail(400, "Add a group before adding products.");
     return;
   }
   if (products) {
-    const ids = products.flatMap((p) => (p.id ? [p.id] : []));
-    if (new Set(ids).size !== ids.length)
-      fail(400, "Choose each product once.");
-    const previous = groupProducts(s, parent).filter((i) => !i.deletedAt);
-    for (const child of previous.filter((i) => !ids.includes(i.id)))
-      assertRemovalAllowed(s, a, "items", child.id);
+    const { editable, removed } =
+      edits ?? prepareGroupProductEdits(s, a, parent, products);
     for (const [position, input] of products.entries()) {
       const { id: childId, revision: childRevision, ...fields } = input;
-      let child = childId ? previous.find((i) => i.id === childId) : undefined;
-      if (childId && !child) fail(404, "Product not found in this group.");
+      let child = childId ? editable.get(childId) : undefined;
       if (child && childRevision !== undefined)
         checkRevision(child, childRevision);
       const before = child ? structuredClone(child) : undefined;
@@ -1345,7 +1364,7 @@ function saveGroupProducts(
       inheritGroupContext(parent, child);
       reconcileShoppingOffers(child, before);
     }
-    for (const child of previous.filter((i) => !ids.includes(i.id))) {
+    for (const child of removed) {
       child.deletedAt = new Date().toISOString();
       touch(child);
     }
@@ -2611,13 +2630,11 @@ function commandCore(
       if (!canEdit(s, a, i)) fail(403, "You cannot edit this item.");
       checkRevision(i, p.revision);
       if (p.archived && !i.archived) assertRemovalAllowed(s, a, "items", i.id);
-      if (i.kind === "group" && p.products) {
-        const retained = new Set(p.products.map((product) => product.id));
-        for (const child of groupProducts(s, i).filter(
-          (child) => !child.deletedAt && !retained.has(child.id),
-        ))
-          assertRemovalAllowed(s, a, "items", child.id);
-      }
+      // Authorize against the current group before changing inherited context.
+      const productEdits =
+        i.kind === "group" && p.products
+          ? prepareGroupProductEdits(s, a, i, p.products)
+          : undefined;
       normalizeItemPrice(p, i);
       if (i.kind !== "group" && p.kind === "group") {
         if (i.parentItemId) fail(400, "Groups cannot contain other groups.");
@@ -2830,7 +2847,7 @@ function commandCore(
       if (itemPriceChanged(previousItem, i))
         for (const watch of s.priceWatches.filter((w) => w.itemId === i.id))
           watch.reference = null;
-      saveGroupProducts(s, a, i, products);
+      saveGroupProducts(s, a, i, products, productEdits);
       touch(i);
       reconcileAccess(s);
       notify(
