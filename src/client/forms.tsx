@@ -2389,7 +2389,7 @@ export function ExchangeForm({
 }) {
   const { world, mutate, close } = useApp();
   const groups = world.groups.filter(
-    (g) => world.me.admin || canManageGroupEvents(g, world.me.id),
+    (g) => canManageGroupEvents(g, world.me.id),
   );
   const [groupId, setGroupId] = useState(
     exchange?.groupId ?? groups[0]?.id ?? "",
