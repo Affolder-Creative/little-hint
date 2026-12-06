@@ -1,4 +1,5 @@
 import { beforeEach, afterEach, expect, it, vi } from "vitest";
+import type { CollectionHydrator } from "../src/server/db";
 import type { Actor, State } from "../src/shared/model";
 const mocks = vi.hoisted(() => ({
   state: {} as State,
@@ -10,7 +11,9 @@ vi.mock("../src/server/db", () => ({
   readSettings: async () => mocks.state.settings,
   readState: async () => structuredClone(mocks.state),
   readCollectionState: async () => structuredClone(mocks.state),
-  hydrateCollectionItems: async () => {},
+  withCollectionSnapshot: async (
+    project: (state: State, hydrate: CollectionHydrator) => unknown,
+  ) => project(structuredClone(mocks.state), async () => {}),
   transact: async (
     run: (s: State, tx: { execute: ReturnType<typeof vi.fn> }) => unknown,
   ) => {

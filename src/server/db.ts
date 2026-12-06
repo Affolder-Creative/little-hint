@@ -10,7 +10,7 @@ import { reconcileSpendingPrivacy } from "./spending-privacy";
 import { rejectClosedAccountReferences } from "./closed-accounts";
 import { databaseMetrics } from "./metrics";
 import "dotenv/config";
-import { Pool } from "pg";
+import { Pool, type PoolClient } from "pg";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { sql, eq } from "drizzle-orm";
 import * as schema from "./schema";
@@ -491,8 +491,10 @@ export async function readBuyingState(userId: string): Promise<State> {
 }
 
 /** Read lightweight browse metadata; full descriptions and discussions are hydrated only on demand. */
-export async function readCollectionState(): Promise<State> {
-  const { rows } = await pool.query(`SELECT kind, CASE
+export async function readCollectionState(
+  source: Pick<Pool, "query"> = pool,
+): Promise<State> {
+  const { rows } = await source.query(`SELECT kind, CASE
     WHEN kind = 'items' THEN data - ARRAY['description','descriptionRich','productSources','purchaseOffers','recommendationEvidence']
     WHEN kind = 'comments' THEN data - ARRAY['body']
     WHEN kind = 'imports' AND data->'draft'->>'state' IS DISTINCT FROM 'active' AND data->>'status' NOT IN ('pending','running') THEN data - ARRAY['result','providerState','error']
@@ -504,13 +506,14 @@ export async function readCollectionState(): Promise<State> {
       (state[row.kind as Kind] as unknown[]).push(row.data);
   return state;
 }
-export async function hydrateCollectionItems(
+async function hydrateCollectionItems(
+  client: PoolClient,
   state: State,
   ids: string[],
   details = false,
 ) {
   if (!ids.length) return;
-  const { rows } = await pool.query(
+  const { rows } = await client.query(
     `SELECT kind, data FROM app_record WHERE
     (kind = 'items' AND (id = ANY($1::text[]) OR data->>'parentItemId' = ANY($1::text[]) OR id IN (SELECT data->>'parentItemId' FROM app_record WHERE kind='items' AND id = ANY($1::text[])))) OR
     ($2 AND kind = 'comments' AND data->>'itemId' = ANY($1::text[]))`,
@@ -525,4 +528,35 @@ export async function hydrateCollectionItems(
     }
   }
   state.items = [...items.values()];
+}
+
+export type CollectionHydrator = (
+  ids: string[],
+  details?: boolean,
+) => Promise<void>;
+
+/** Authorize and hydrate against the same snapshot, even if a writer commits between reads. */
+export async function withCollectionSnapshot<T>(
+  project: (state: State, hydrate: CollectionHydrator) => T | Promise<T>,
+): Promise<T> {
+  const client = await pool.connect();
+  let discard = false;
+  try {
+    await client.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
+    const state = await readCollectionState(client);
+    const result = await project(state, (ids, details) =>
+      hydrateCollectionItems(client, state, ids, details),
+    );
+    await client.query("COMMIT");
+    return result;
+  } catch (error) {
+    try {
+      await client.query("ROLLBACK");
+    } catch {
+      discard = true;
+    }
+    throw error;
+  } finally {
+    client.release(discard);
+  }
 }
