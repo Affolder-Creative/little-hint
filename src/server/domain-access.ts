@@ -1,7 +1,20 @@
 import { coManages, listCanEdit, listCanManagePolicy } from "./co-management";
 import { profileOwner } from "./profile-management";
-import { hideArchivedItemsForState } from "./settings";
-import type { State, Actor, Person, Group, Item, List } from "../shared/model";
+import {
+  hideArchivedItemsForState,
+  memberInvitationsEnabled,
+} from "./settings";
+import { isFamilyAdmin } from "../shared/invitations";
+import type {
+  State,
+  Actor,
+  Person,
+  Group,
+  Item,
+  List,
+  Invitation,
+  Exchange,
+} from "../shared/model";
 import { canManageGroupEvents } from "../shared/group-events";
 import { itemTrashed } from "../shared/organization";
 import { listIsArchived } from "../shared/list-dates";
@@ -16,18 +29,33 @@ export const ownIds = (s: State, a: Actor) =>
 export const member = (g: Group, a: Actor) => g.memberIds.includes(a.id);
 export const groupAccess = (s: State, a: Actor, groupId: string) =>
   !!s.groups.find((g) => g.id === groupId && member(g, a));
+export function visibleExchangeAssignments(s: State, a: Actor, e: Exchange) {
+  if (e.deletedAt || e.status !== "drawn" || !groupAccess(s, a, e.groupId))
+    return [];
+  const givers = ownIds(s, a);
+  return e.assignments.filter(([giver]) => givers.includes(giver));
+}
 export const managesGroupExchanges = (s: State, a: Actor, groupId: string) =>
   s.groups.some(
-    (g) =>
-      g.id === groupId &&
-      member(g, a) &&
-      (isAdmin(s, a) || canManageGroupEvents(g, a.id)),
+    (g) => g.id === groupId && canManageGroupEvents(g, a.id),
   );
 export const isAdmin = (s: State, a: Actor) =>
   s.people.some((p) => p.userId === a.id && p.admin && !p.mergedIntoId);
 export const administersGroup = (s: State, a: Actor, g: Group) =>
-  isAdmin(s, a) ||
-  (member(g, a) && (g.ownerId === a.id || !!g.adminIds?.includes(a.id)));
+  isAdmin(s, a) || isFamilyAdmin(g, a.id);
+
+// Issuing a grant of membership requires family authority, even for app admins.
+export const canInviteToGroup = (s: State, g: Group, userId: string) =>
+  isFamilyAdmin(g, userId) ||
+  (g.memberIds.includes(userId) && memberInvitationsEnabled(s));
+
+export const groupInvitationAuthorized = (s: State, i: Invitation) => {
+  const sender = i.invitedById;
+  return (
+    !!sender &&
+    s.groups.some((g) => g.id === i.groupId && canInviteToGroup(s, g, sender))
+  );
+};
 export const administersAudience = (s: State, a: Actor, groups: string[]) =>
   isAdmin(s, a) ||
   s.groups.some((g) => groups.includes(g.id) && administersGroup(s, a, g));

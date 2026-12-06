@@ -8,6 +8,7 @@ import {
   vi,
 } from "vitest";
 import { stamp } from "../src/server/domain-common";
+import type { Exchange } from "../src/shared/model";
 import { sql } from "drizzle-orm";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -367,6 +368,73 @@ describe.skipIf(!url)("atomic account closure", () => {
       headers: { cookie: auth },
     });
   }
+  it("keeps exchange responsibilities private unless the reviewing admin belongs to the family group", async () => {
+    const { auth, adminId } = await adminSession();
+    const group = {
+      ...stamp(),
+      name: "Family",
+      ownerId: id,
+      memberIds: [id],
+    };
+    const exchanges = ["Winter exchange", "Summer exchange"].map<Exchange>(
+      (name) => ({
+        ...stamp(),
+        name,
+        groupId: group.id,
+        organizerId: id,
+        participantIds: [personId],
+        count: 1,
+        excludeHousehold: false,
+        exclusions: [],
+        status: "draft",
+        assignments: [],
+      }),
+    );
+    await storage.transact((s) => {
+      s.groups.push(group);
+      s.exchanges.push(...exchanges);
+    });
+
+    const outside = await review(auth);
+    expect(outside.statusCode, outside.body).toBe(200);
+    const { blockers, token } = outside.json();
+    expect(blockers).toEqual([
+      {
+        kind: "private-responsibilities",
+        id: "private-responsibilities",
+        title: "Resolve private responsibilities",
+        detail:
+          "Ask the account holder to resolve their remaining responsibilities before deletion.",
+      },
+    ]);
+    const deletion = await post(
+      `/api/v1/admin/accounts/${id}/delete`,
+      { token, mode: "remove-content", confirmation: "DELETE" },
+      auth,
+    );
+    expect(deletion.statusCode, deletion.body).toBe(409);
+    expect(deletion.body).toContain("Resolve the listed responsibilities");
+    expect(await exists()).toBe(1);
+
+    await storage.transact((s) => {
+      s.groups.find((g) => g.id === group.id)!.memberIds.push(adminId);
+    });
+    const inside = await review(auth);
+    expect(inside.statusCode, inside.body).toBe(200);
+    const visible = inside.json().blockers;
+    expect(visible.map((b: { kind: string }) => b.kind)).not.toContain(
+      "private-responsibilities",
+    );
+    for (const e of exchanges)
+      expect(visible).toContainEqual(
+        expect.objectContaining({
+          kind: "exchange",
+          id: e.id,
+          title: `Resolve ${e.name}`,
+          href: `/exchanges/${e.id}`,
+        }),
+      );
+  });
   it("searches a large directory without listing everyone on arrival", async () => {
     const { auth } = await adminSession();
     await storage.transact((s) => {
@@ -483,6 +551,95 @@ describe.skipIf(!url)("atomic account closure", () => {
       expect(audit.target_hash).not.toBe(id);
     },
   );
+  it("requires the managed profile owner to initiate a handoff before admin deletion", async () => {
+    const { auth, adminId } = await adminSession();
+    const child = stamp();
+    const legacy = stamp();
+    await storage.transact((s) => {
+      s.groups.push({
+        ...stamp(),
+        name: "Family",
+        ownerId: adminId,
+        memberIds: [adminId, id],
+      });
+      s.people.push({
+        ...child,
+        name: "Private managed profile",
+        guardians: [id],
+        managedOwnerId: id,
+        managedGroupIds: [],
+      });
+      s.links.push({
+        ...legacy,
+        kind: "guardian",
+        targetId: child.id,
+        requestedBy: id,
+        userId: adminId,
+        expiresAt: new Date(Date.now() + 60_000).toISOString(),
+        consumed: false,
+      });
+    });
+
+    const route = `/api/v1/admin/accounts/${id}`;
+    const reviewed = (await review(auth)).json();
+    expect(reviewed.blockers).toEqual([
+      expect.objectContaining({
+        kind: "guardian",
+        candidates: [],
+        detail: expect.stringContaining("current profile owner"),
+      }),
+    ]);
+    const denied = await post(
+      `${route}/resolve`,
+      {
+        kind: "guardian",
+        targetId: child.id,
+        userId: adminId,
+        confirmation: "RESOLVE",
+      },
+      auth,
+    );
+    expect(denied.statusCode, denied.body).toBe(403);
+
+    const closure = async () =>
+      (
+        await app.inject({
+          url: "/api/v1/account/closure",
+          headers: { cookie: auth },
+        })
+      ).json();
+    const respond = (id: string) =>
+      post("/api/v1/account/handoff/respond", { id, accept: true }, auth);
+    expect((await closure()).requests).toEqual([]);
+    expect((await respond(legacy.id)).statusCode).toBe(404);
+    const unchanged = await storage.readState();
+    expect(unchanged.links.map((l) => l.id)).toEqual([legacy.id]);
+    expect(unchanged.people.find((p) => p.id === child.id)).toMatchObject({
+      managedOwnerId: id,
+      guardians: [id],
+    });
+    const deletion = await post(
+      `${route}/delete`,
+      { token: reviewed.token, mode: "keep-shared", confirmation: "DELETE" },
+      auth,
+    );
+    expect(deletion.statusCode, deletion.body).toBe(409);
+
+    const requested = await post("/api/v1/account/handoff", {
+      kind: "guardian",
+      personId: child.id,
+      userId: adminId,
+    });
+    expect(requested.statusCode, requested.body).toBe(200);
+    const [request] = (await closure()).requests;
+    expect(request).toMatchObject({ from: "Closing Member", incoming: true });
+    const accepted = await respond(request.id);
+    expect(accepted.statusCode, accepted.body).toBe(200);
+    expect(
+      (await storage.readState()).people.find((p) => p.id === child.id),
+    ).toMatchObject({ managedOwnerId: adminId, guardians: [adminId] });
+    expect((await review(auth)).json().blockers).toEqual([]);
+  });
   it("rejects a stale administrator review and resolves only unpurchased commitments", async () => {
     const { auth } = await adminSession();
     const token = (await review(auth)).json().token;

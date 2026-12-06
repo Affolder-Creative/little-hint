@@ -210,3 +210,199 @@ describe("standalone invitations", () => {
     expect(state.invitations[0].acceptedBy).toBe(friend.id);
   });
 });
+
+describe("family group invitation authorization", () => {
+  function family() {
+    const f = fixture();
+    const group = command(f.state, f.sender, "groups.create", {
+      name: "Family",
+    }) as Group;
+    group.memberIds.push(f.other.id);
+    group.adminIds = [f.other.id];
+    const invite = (email: string, by = f.sender, account?: Actor) =>
+      command(
+        f.state,
+        by,
+        "groups.invite",
+        { groupId: group.id, email },
+        account,
+      ) as Invitation;
+    const accept = (actor: Actor, invitation: Invitation) =>
+      command(f.state, actor, "invitations.accept", { id: invitation.id });
+    const deliverable = (invitation: Invitation) =>
+      noticeAllowed(
+        f.state,
+        f.state.notices.find((n) => n.invitationId === invitation.id)!,
+      );
+    return { ...f, group, invite, accept, deliverable };
+  }
+
+  it("rejects new invitations for existing members, including approved requests", () => {
+    const { state, group, sender, other, invite } = family();
+    expect(() => invite(other.email.toUpperCase(), sender, other)).toThrow(
+      "already belongs",
+    );
+    expect(() => invite(other.email, other)).toThrow("already belongs");
+    const request = command(state, other, "groups.request-invitation", {
+      groupId: group.id,
+      email: other.email,
+    }) as { id: string };
+    expect(() =>
+      command(
+        state,
+        sender,
+        "groups.respond-invitation",
+        {
+          id: request.id,
+          decision: "approve",
+        },
+        other,
+      ),
+    ).toThrow("already belongs");
+    expect(state.invitations).toEqual([]);
+  });
+
+  it("revokes grants to and from a removed member while preserving unrelated grants", () => {
+    const { state, group, sender, other, friend, invite, accept, deliverable } =
+      family();
+    const formerAddress = { ...other, email: "previous@example.test" };
+    const incoming = invite(other.email);
+    const alternate = invite(formerAddress.email);
+    const outgoing = invite(friend.email, other);
+    const unrelated = invite("newcomer@example.test");
+    command(
+      state,
+      sender,
+      "groups.remove",
+      { groupId: group.id, userId: other.id },
+      other,
+    );
+    expect(incoming.revoked).toBe(true);
+    expect(outgoing.revoked).toBe(true);
+    expect(deliverable(incoming)).toBe(false);
+    expect(deliverable(outgoing)).toBe(false);
+    expect(signupAllowed(state, outgoing.email)).toBe(false);
+    expect(deliverable(unrelated)).toBe(true);
+    expect(() => accept(other, incoming)).toThrow("Invitation not found");
+    expect(() => accept(formerAddress, alternate)).toThrow(
+      "Invitation not found",
+    );
+    expect(world(state, formerAddress).invitations).toEqual([]);
+    expect(group.memberIds).not.toContain(other.id);
+
+    const fresh = invite(formerAddress.email, sender, formerAddress);
+    accept(formerAddress, fresh);
+    expect(group.memberIds).toContain(other.id);
+    expect(group.adminIds).not.toContain(other.id);
+    expect(() => accept(friend, outgoing)).toThrow("Invitation not found");
+  });
+
+  it("rechecks current sender authority before delivery, signup and acceptance", () => {
+    const { state, group, other, friend, invite, accept, deliverable } =
+      family();
+    const invitation = invite(friend.email, other);
+    expect(deliverable(invitation)).toBe(true);
+    group.adminIds = []; // Sender is still a member, but member invitations are disabled.
+    expect(deliverable(invitation)).toBe(false);
+    expect(signupAllowed(state, friend.email)).toBe(false);
+    expect(world(state, friend).invitations).toEqual([]);
+    expect(() => accept(friend, invitation)).toThrow("Invitation not found");
+    expect(group.memberIds).not.toContain(friend.id);
+    accept(friend, invite(friend.email)); // An authorized sender can replace it.
+    expect(group.memberIds).toContain(friend.id);
+  });
+
+  it("requires reissuing legacy group grants without removal history", () => {
+    const { state, group, friend, invite, accept, deliverable } = family();
+    const legacy = invite(friend.email);
+    delete legacy.groupRevision;
+    expect(deliverable(legacy)).toBe(false);
+    expect(signupAllowed(state, friend.email)).toBe(false);
+    expect(() => accept(friend, legacy)).toThrow("Invitation not found");
+    accept(friend, invite(friend.email));
+    expect(group.memberIds).toContain(friend.id);
+  });
+});
+
+describe("family-group invitation authority", () => {
+  it("requires family authority to send or approve invitations", () => {
+    const { state, sender, other, friend } = fixture();
+    state.people[1].admin = true;
+    const group = command(state, sender, "groups.create", {
+      name: "Family",
+    }) as Group;
+
+    for (const email of [other.email, friend.email])
+      expect(() =>
+        command(state, other, "groups.invite", { groupId: group.id, email }),
+      ).toThrow("approve an invitation");
+    expect(state.invitations).toEqual([]);
+
+    const requester = {
+      id: "member",
+      name: "Member",
+      email: "member@example.test",
+    };
+    group.memberIds.push(requester.id);
+    const request = command(state, requester, "groups.request-invitation", {
+      groupId: group.id,
+      email: other.email,
+    }) as { id: string };
+    const approval = { id: request.id, decision: "approve" };
+    expect(() =>
+      command(state, other, "groups.respond-invitation", approval),
+    ).toThrow("Only a family admin");
+    expect(state.invitations).toEqual([]);
+    expect(request).toMatchObject({ status: "pending" });
+
+    group.adminIds = [requester.id];
+    command(state, requester, "groups.respond-invitation", approval);
+    expect(group.memberIds).not.toContain(other.id);
+    command(state, other, "invitations.accept", {
+      id: state.invitations[0].id,
+    });
+    expect(group.memberIds).toContain(other.id);
+
+    // App administration alone still does not make a joined member a family admin.
+    expect(() =>
+      command(state, other, "groups.invite", {
+        groupId: group.id,
+        email: friend.email,
+      }),
+    ).toThrow("approve an invitation");
+  });
+
+  it("blocks stale grants and lets a family admin replace them", () => {
+    const { state, sender, other, friend } = fixture();
+    state.people[1].admin = true;
+    const group = command(state, sender, "groups.create", {
+      name: "Family",
+    }) as Group;
+
+    // Existing records may have been created before family authority was required.
+    const oldInvitations = [other, friend].map((invitee) => ({
+      ...stamp(),
+      groupId: group.id,
+      email: invitee.email,
+      invitedById: other.id,
+      expiresAt: new Date(Date.now() + 86400000).toISOString(),
+    }));
+    state.invitations.push(...oldInvitations);
+    for (const [index, invitee] of [other, friend].entries()) {
+      const old = oldInvitations[index];
+      expect(signupAllowed(state, invitee.email)).toBe(false);
+      expect(() =>
+        command(state, invitee, "invitations.accept", { id: old.id }),
+      ).toThrow("Invitation not found");
+    }
+    expect(() => activateAccount(state, friend)).toThrow("active invitation");
+    expect(group.memberIds).toEqual([sender.id]);
+
+    const replacement = command(state, sender, "groups.invite", {
+      groupId: group.id,
+      email: other.email,
+    }) as Invitation;
+    command(state, other, "invitations.accept", { id: replacement.id });
+    expect(group.memberIds).toContain(other.id);
+  });
+});

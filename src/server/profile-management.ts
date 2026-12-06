@@ -32,6 +32,7 @@ export function managementDetails(s: State, a: Actor, id: string) {
       .filter(
         (l) =>
           l.kind === "guardian" &&
+          l.ownerAuthorized === true &&
           l.targetId === p.id &&
           !l.consumed &&
           Date.parse(l.expiresAt) > Date.now(),

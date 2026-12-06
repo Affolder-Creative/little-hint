@@ -1,3 +1,4 @@
+import { activeInvitation } from "./group-invitations";
 import { peopleForGroup } from "../shared/group-events";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
@@ -151,7 +152,10 @@ export function registerAdminRoles(
   });
 }
 
-function directoryGroup(s: Awaited<ReturnType<typeof readState>>, g: Group) {
+function directoryGroup(
+  s: Awaited<ReturnType<typeof readState>>,
+  { invitationRemovals, ...g }: Group,
+) {
   return {
     ...g,
     canAdminister: true,
@@ -171,14 +175,7 @@ function directoryGroup(s: Awaited<ReturnType<typeof readState>>, g: Group) {
         .map((m) => m.householdId),
     })),
     invitations: s.invitations
-      .filter(
-        (i) =>
-          i.groupId === g.id &&
-          !i.acceptedBy &&
-          !i.revoked &&
-          !i.declined &&
-          Date.parse(i.expiresAt) > Date.now(),
-      )
+      .filter((i) => i.groupId === g.id && activeInvitation(s, i))
       .map((i) => ({ id: i.id, email: i.email })),
     requests: s.groupInviteRequests
       .filter((r) => r.groupId === g.id && r.status === "pending")

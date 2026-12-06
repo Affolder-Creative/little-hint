@@ -2391,7 +2391,7 @@ export function ExchangeForm({
 }) {
   const { world, mutate, close } = useApp();
   const groups = world.groups.filter(
-    (g) => world.me.admin || canManageGroupEvents(g, world.me.id),
+    (g) => canManageGroupEvents(g, world.me.id),
   );
   const [groupId, setGroupId] = useState(
     exchange?.groupId ?? groups[0]?.id ?? "",
@@ -2671,7 +2671,10 @@ export function ExchangeForm({
               </div>
             ))}
           </fieldset>
-          <Field label="Prefer different matches from">
+          <Field
+            label="Prefer different matches from"
+            hint="Only previous matches visible to the person drawing names are considered."
+          >
             <select
               name="previousId"
               value={previousId}

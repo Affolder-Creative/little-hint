@@ -1866,7 +1866,7 @@ test("ordinary members see exchange guidance without creation or management cont
   await page.reload();
   await expect(
     page.getByText(
-      "A family-group owner or event leader can create a gift exchange for your group.",
+      "A family-group owner, family admin, or event leader can create a gift exchange for your group.",
     ),
   ).toBeVisible();
 });
@@ -6842,24 +6842,35 @@ test("people directory updates thresholds and clears hidden searches", async ({
   await expect(search).toHaveValue("");
 });
 
-test("app admins can create exchanges in their groups without an event-leader role", async ({
+test("app admins can manage exchanges only in groups where they have a leadership role", async ({
   page,
 }) => {
-  const { state, actors } = await preview(page);
+  const { state, actors, actor } = await preview(page);
   for (const group of state.groups) {
     group.ownerId = actors[2].id;
+    group.adminIds = [];
     group.eventLeaderIds = [];
   }
+  const create = page.getByRole("button", {
+    name: "Create exchange",
+    exact: true,
+  });
   await page.goto("/exchanges");
-  await page
-    .getByRole("button", { name: "Create exchange", exact: true })
-    .click();
   await expect(
-    page
-      .getByRole("dialog")
-      .getByLabel("Family group", { exact: true })
-      .locator("option"),
-  ).toHaveCount(2);
+    page.getByRole("heading", { name: "Family gift exchange", exact: true }),
+  ).toBeVisible();
+  await expect(create).toHaveCount(0);
+  await expect(page.locator(".exchange-panel .actions")).toHaveCount(0);
+
+  state.groups[0].adminIds = [actor.id];
+  await page.reload();
+  await create.click();
+  const options = page
+    .getByRole("dialog")
+    .getByLabel("Family group", { exact: true })
+    .locator("option");
+  await expect(options).toHaveCount(1);
+  await expect(options).toHaveAttribute("value", state.groups[0].id);
 });
 
 for (const idea of [false, true]) {
