@@ -175,6 +175,9 @@ test("focus group tasks, change roles independently, and preserve search and dra
     page.getByRole("heading", { name: "App administrators", exact: true }),
   ).not.toBeVisible();
   await detail.getByLabel(`Actions for ${f.members[1].name}`).click();
+  await expect(
+    detail.getByRole("button", { name: "Make event leader", exact: true }),
+  ).toHaveCount(0);
   await detail
     .getByRole("button", { name: "Make family admin", exact: true })
     .click();

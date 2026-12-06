@@ -434,7 +434,7 @@ export function GroupEventSettings({ group }: { group: Group }) {
       ) : (
         <p className="muted">No active events yet.</p>
       )}
-      {group.canAdminister && (
+      {group.ownerId === world.me.id && (
         <button
           className="text-button"
           onClick={() =>
