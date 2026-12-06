@@ -1,6 +1,8 @@
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { stagingFixtures } from "../src/server/staging-fixtures";
-import { command, stamp, world, giftView } from "../src/server/domain";
+import type { State } from "../src/shared/model";
+import type { CollectionHydrator } from "../src/server/db";
+import { command, stamp, world } from "../src/server/domain";
 
 const enabled = !!process.env.TEST_DATABASE_URL;
 let storage: typeof import("../src/server/db");
@@ -40,19 +42,48 @@ afterAll(async () => {
 });
 it.skipIf(!enabled)(
   "reads metadata and hydrates only the selected page from PostgreSQL",
+  () =>
+    storage.withCollectionSnapshot(async (state, hydrate) => {
+      expect(state.items).toHaveLength(49);
+      expect(state.items.every((i) => i.description === undefined)).toBe(true);
+      const page = await itemPage(state, fixture.actors[1], { page: 2 }, hydrate);
+      expect(page.rows).toHaveLength(24);
+      expect(page.total).toBe(49);
+      expect(
+        state.items.filter((i) => i.description === "Full detail content"),
+      ).toHaveLength(24);
+      expect(page.rows.every((i) => !i.description && !i.comments)).toBe(true);
+    }),
+);
+it.skipIf(!enabled)(
+  "hydrates from the metadata snapshot after a concurrent edit commits",
   async () => {
-    const state = await storage.readCollectionState();
-    expect(state.items).toHaveLength(49);
-    expect(state.items.every((i) => i.description === undefined)).toBe(true);
-    const page = await itemPage(state, fixture.actors[1], { page: 2 });
-    expect(page.rows).toHaveLength(24);
-    expect(page.total).toBe(49);
-    expect(
-      state.items.filter((i) => i.description === "Full detail content"),
-    ).toHaveLength(24);
-    expect(page.rows.every((i) => !i.description && !i.comments)).toBe(true);
+    const [item] = fixture.state.items;
+    const description = "Edited detail content";
+    const updateDescription = (value: string) =>
+      storage.pool.query(
+        "UPDATE app_record SET data = jsonb_set(data, '{description}', to_jsonb($2::text)) WHERE id = $1",
+        [item.id, value],
+      );
+    const readDetail = async (state: State, hydrate: CollectionHydrator) => {
+      await hydrate([item.id], true);
+      return state.items.find((i) => i.id === item.id)?.description;
+    };
+    try {
+      const beforeEdit = await storage.withCollectionSnapshot(
+        async (state, hydrate) => {
+          await updateDescription(description);
+          return readDetail(state, hydrate);
+        },
+      );
+      expect(beforeEdit).toBe(item.description);
+      expect(await storage.withCollectionSnapshot(readDetail)).toBe(description);
+    } finally {
+      await updateDescription(item.description!);
+    }
   },
 );
+
 it.skipIf(!enabled)(
   "preserves shell authorization and legacy item visibility",
   async () => {

@@ -1,8 +1,15 @@
 import { offerView } from "./contribution-offers";
 import { coverageConflict } from "./gift-coverage";
-import { sourceState } from "./gift-lifecycle";
+import { canReadContributionPlan, sourceState } from "./gift-lifecycle";
 import { z } from "zod";
-import type { Actor, Base, State, World } from "../shared/model";
+import type {
+  Actor,
+  Base,
+  Contribution,
+  Reservation,
+  State,
+  World,
+} from "../shared/model";
 import type { HistoryPage } from "../shared/world";
 const query = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(50),
@@ -75,7 +82,6 @@ export function contributionHistory(
   raw: unknown,
 ): HistoryPage<World["contributionHistory"][number]> {
   const reservations = new Map(s.reservations.map((r) => [r.id, r]));
-  const names = new Map(s.people.map((p) => [p.userId, p.name]));
   const selected = page(
     s.contributions.filter((c) => {
       const r = reservations.get(c.reservationId);
@@ -85,18 +91,32 @@ export function contributionHistory(
   );
   return {
     ...selected,
-    rows: selected.rows.map((c) => {
-      const r = reservations.get(c.reservationId)!;
-      return {
-        contribution: { ...c },
-        sourceState: sourceState(s, r),
-        coverageConflict: coverageConflict(s, a, r),
-        title: r.titleSnapshot,
-        purchaser: r.buyerId === a.id,
-        contributorName: names.get(c.userId) ?? "Former member",
-        purchaserName: names.get(r.buyerId) ?? "Former member",
-      };
-    }),
+    rows: selected.rows.map((c) =>
+      contributionHistoryRow(s, a, c, reservations.get(c.reservationId)!),
+    ),
+  };
+}
+
+export function contributionHistoryRow(
+  s: State,
+  a: Actor,
+  c: Contribution,
+  r: Reservation,
+): World["contributionHistory"][number] {
+  return {
+    contribution: { ...c },
+    ...(canReadContributionPlan(s, a, r)
+      ? {
+          sourceState: sourceState(s, r),
+          coverageConflict: coverageConflict(s, a, r),
+        }
+      : {}),
+    title: r.titleSnapshot,
+    purchaser: r.buyerId === a.id,
+    contributorName:
+      s.people.find((p) => p.userId === c.userId)?.name ?? "Former member",
+    purchaserName:
+      s.people.find((p) => p.userId === r.buyerId)?.name ?? "Former member",
   };
 }
 

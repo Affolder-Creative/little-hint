@@ -4,8 +4,9 @@ import type {
   State,
   ReceivedGift,
   ReceivedGiftView,
+  Reservation,
 } from "../shared/model";
-import { controls, name } from "./domain-access";
+import { controls, name, personVisible } from "./domain-access";
 import {
   checkRevision,
   fail,
@@ -20,36 +21,50 @@ import { netContribution } from "../shared/contribution-money";
 
 const count = z.number().int().min(0).max(999);
 const sourceKind = z.enum(["reservation", "purchase"]);
-function source(s: State, gift: ReceivedGift) {
-  return gift.source === "reservation"
-    ? s.reservations.find((r) => r.id === gift.sourceId)
-    : s.spendingRecords.find((r) => r.id === gift.sourceId);
+function exchangeReceiptMatches(gift: ReceivedGift, plan: Reservation) {
+  return (
+    gift.exchangeId === plan.exchangeId &&
+    !!plan.exchangeRecipientId &&
+    gift.recipientIds.length === 1 &&
+    gift.recipientIds[0] === plan.exchangeRecipientId
+  );
+}
+function exchangeDisclosure(s: State, exchangeId: string, snapshot?: boolean) {
+  return (
+    s.exchanges.find((e) => e.id === exchangeId)?.revealGivenGivers ??
+    snapshot ??
+    false
+  );
 }
 export function receivedGiftVisible(s: State, gift: ReceivedGift) {
-  const r = source(s, gift);
+  const plan =
+    gift.source === "reservation"
+      ? s.reservations.find((r) => r.id === gift.sourceId)
+      : undefined;
+  const purchase =
+    gift.source === "purchase"
+      ? s.spendingRecords.find((r) => r.id === gift.sourceId)
+      : undefined;
   if (
-    !(r?.givenQuantity ?? gift.givenQuantity) ||
-    (r && "voided" in r && r.voided)
+    !(plan?.givenQuantity ?? purchase?.givenQuantity ?? gift.givenQuantity) ||
+    purchase?.voided
   )
     return false;
+  if (plan && reservationNeedsReview(s, plan)) return false;
+  // A pre-review snapshot cannot establish the exchange audience or giver.
+  if (plan?.exchangeId && !exchangeReceiptMatches(gift, plan)) return false;
+  const exchangeId = plan?.exchangeId ?? gift.exchangeId;
   if (
-    gift.exchangeId &&
-    !(
-      s.exchanges.find((e) => e.id === gift.exchangeId)?.revealGivenGivers ??
-      gift.exchangeRevealGivenGivers ??
-      false
+    exchangeId &&
+    !exchangeDisclosure(
+      s,
+      exchangeId,
+      plan?.sourceExchangeRevealGivenGivers ?? gift.exchangeRevealGivenGivers,
     )
   )
     return false;
-  if (gift.source === "reservation") {
-    const plan = s.reservations.find((v) => v.id === gift.sourceId);
-    if (plan && reservationNeedsReview(s, plan)) return false;
-  }
   if (gift.protectedReport) {
     const list = s.lists.find((l) => l.id === gift.listId);
-    const plan = s.reservations.find(
-      (v) => gift.source === "reservation" && v.id === gift.sourceId,
-    );
     const policy =
       list ??
       (plan
@@ -73,6 +88,26 @@ export function receivedGiftVisible(s: State, gift: ReceivedGift) {
     policy.mode === "after-giving" ||
     dateHasElapsed(policy.revealAfter, policy.timeZone)
   );
+}
+function setExchangeReceipt(s: State, gift: ReceivedGift, plan: Reservation) {
+  if (!plan.exchangeId || !plan.exchangeRecipientId || !plan.giverId) return;
+  gift.exchangeId = plan.exchangeId;
+  gift.exchangeRevealGivenGivers = exchangeDisclosure(
+    s,
+    plan.exchangeId,
+    plan.sourceExchangeRevealGivenGivers,
+  );
+  gift.recipientIds = [plan.exchangeRecipientId];
+  gift.giverIds = [plan.giverId];
+}
+export function reconcileReviewedReceipt(s: State, plan: Reservation) {
+  if (!plan.exchangeId) return;
+  const gift = s.receivedGifts.find(
+    (g) => g.source === "reservation" && g.sourceId === plan.id,
+  );
+  if (!gift) return;
+  setExchangeReceipt(s, gift, plan);
+  touch(gift);
 }
 function names(s: State, gift: ReceivedGift) {
   const ids = [...gift.giverIds];
@@ -128,6 +163,15 @@ export function receivedGifts(s: State, a: Actor, raw: unknown = {}) {
     total: rows.length,
   };
 }
+function visibleRecipient(s: State, a: Actor, id: string) {
+  const person = s.people.find((p) => p.id === id);
+  return person && personVisible(s, a, person) ? person : undefined;
+}
+
+export function givingRecipientNames(s: State, a: Actor, ids: string[]) {
+  return ids.map((id) => visibleRecipient(s, a, id)?.name ?? "Recipient");
+}
+
 export function sharedGifts(s: State, a: Actor) {
   return (s.receivedGifts ?? [])
     .filter((g) => g.ownerId === a.id)
@@ -138,9 +182,7 @@ export function sharedGifts(s: State, a: Actor) {
       shared: g.shared,
       visible: receivedGiftVisible(s, g),
       automatic: g.automatic,
-      recipientNames: g.recipientIds.map(
-        (id) => s.people.find((p) => p.id === id)?.name ?? "Recipient",
-      ),
+      recipientNames: givingRecipientNames(s, a, g.recipientIds),
     }));
 }
 function context(
@@ -232,9 +274,7 @@ export function givingContext(s: State, a: Actor, raw: unknown) {
   ];
   const guardianIds = [
     ...new Set(
-      c.recipients.flatMap(
-        (id) => s.people.find((p) => p.id === id)?.guardians ?? [],
-      ),
+      c.recipients.flatMap((id) => visibleRecipient(s, a, id)?.guardians ?? []),
     ),
   ];
   return {
@@ -250,13 +290,14 @@ export function givingContext(s: State, a: Actor, raw: unknown) {
     shared: !!c.old?.shared,
     title:
       c.old?.title ?? ("titleSnapshot" in c.r ? c.r.titleSnapshot : c.r.title),
-    recipientNames: c.recipients.map(
-      (id) => s.people.find((p) => p.id === id)?.name ?? "Recipient",
-    ),
+    recipientNames: givingRecipientNames(s, a, c.recipients),
     giverNames: [...new Set(giverIds)].map(
       (id) => s.people.find((p) => p.id === id)?.name ?? name(s, id),
     ),
-    guardianNames: guardianIds.map((id) => name(s, id)),
+    guardianNames: guardianIds.flatMap((id) => {
+      const guardian = s.people.find((p) => p.userId === id && !p.mergedIntoId);
+      return guardian && personVisible(s, a, guardian) ? [guardian.name] : [];
+    }),
   };
 }
 export const givingActions = [
@@ -386,16 +427,23 @@ export function givingCommand(
         : {}),
       exchangeId: reservation?.exchangeId,
       exchangeRevealGivenGivers: reservation?.exchangeId
-        ? (s.exchanges.find((e) => e.id === reservation.exchangeId)
-            ?.revealGivenGivers ??
-          reservation.sourceExchangeRevealGivenGivers ??
-          false)
+        ? exchangeDisclosure(
+            s,
+            reservation.exchangeId,
+            reservation.sourceExchangeRevealGivenGivers,
+          )
         : undefined,
       mode: policy.mode,
       revealAfter: policy.revealAfter ?? undefined,
       timeZone: policy.timeZone,
     });
   } else if (old) {
+    if (
+      reservation?.exchangeId &&
+      !reservationNeedsReview(s, reservation) &&
+      !exchangeReceiptMatches(old, reservation)
+    )
+      setExchangeReceipt(s, old, reservation);
     if (!old.automatic) {
       old.shared = p.share;
       if (p.title) old.title = p.title;

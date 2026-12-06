@@ -988,6 +988,56 @@ describe("spending availability and linked entry", () => {
     ).toBe(false);
     expect(reconcileSpending(f.s, f.actors[0])).toBe(false);
   });
+  it("scopes a retained contribution's backfill to each ledger owner's visibility", () => {
+    const f = fixture();
+    const { reservation, gift } = reserved(f);
+    const [buyer, contributor] = f.actors;
+    f.s.groups[0].memberIds = f.s.groups[0].memberIds.filter(
+      (id) => id !== contributor.id,
+    );
+    const contribution = {
+      ...stamp(),
+      reservationId: reservation.id,
+      userId: contributor.id,
+      amountCents: 2500,
+      status: "received" as const,
+      sentAt: "2026-11-01T12:00:00Z",
+      receivedAt: "2026-11-02T12:00:00Z",
+    };
+    f.s.contributions.push(contribution);
+
+    reconcileSpending(f.s, contributor);
+    const history = spendingHistory(f.s, contributor, {});
+    expect(history.records).toHaveLength(1);
+    expect(history.records[0]).toMatchObject({
+      sourceId: contribution.id,
+      title: reservation.titleSnapshot,
+      kind: "contribution",
+      amountCents: 2500,
+      date: "2026-11-01",
+      recipientIds: [],
+      recipientNames: [],
+      listId: undefined,
+      listName: undefined,
+      listedPriceSnapshot: undefined,
+      unitEstimateCents: null,
+    });
+    expect(history.recipients).toEqual([]);
+    expect(history.lists).toEqual([]);
+    expect(history.events).toEqual([]);
+    expect(
+      spendingHistory(f.s, buyer, {}).records.find(
+        (r) => r.sourceId === contribution.id,
+      ),
+    ).toMatchObject({
+      kind: "refund",
+      amountCents: 2500,
+      date: "2026-11-02",
+      recipientIds: gift.recipientIds,
+      listId: gift.listId,
+      listedPriceSnapshot: { priceCents: gift.priceCents },
+    });
+  });
   it("does not duplicate a linked purchase when the same save is retried", () => {
     const f = fixture();
     const gift = reserved(f);
