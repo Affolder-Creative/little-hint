@@ -2,12 +2,14 @@ import { readState, readBuyingState } from "../src/server/db";
 import { emptyState } from "../src/shared/model";
 import { stamp } from "../src/server/domain";
 import { z } from "zod";
+import { isoBase64URL, isoCBOR } from "@simplewebauthn/server/helpers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { FastifyServerOptions } from "fastify";
 
 const mocks = vi.hoisted(() => ({
   query: vi.fn(),
   logs: [] as string[],
+  authHandler: vi.fn(),
   user: null as string | null,
 }));
 vi.mock("../src/server/db", () => ({
@@ -19,6 +21,7 @@ vi.mock("../src/server/db", () => ({
 vi.mock("../src/server/auth", () => ({
   appUrl: "https://littlehint.example.test",
   makeAuth: () => ({
+    handler: mocks.authHandler,
     api: {
       getSession: async () =>
         mocks.user
@@ -66,6 +69,31 @@ afterEach(async () => {
   app = undefined;
   vi.restoreAllMocks();
   vi.unstubAllEnvs();
+});
+
+it("forwards only none attestation to the passkey registration verifier", async () => {
+  app = await makeApp();
+  mocks.authHandler
+    .mockClear()
+    .mockImplementation(() => new Response(null, { status: 204 }));
+  const encode = (fmt: string) =>
+    isoBase64URL.fromBuffer(isoCBOR.encode(new Map([["fmt", fmt]])));
+  const register = (attestationObject: unknown) =>
+    app!.inject({
+      method: "POST",
+      url: "/api/auth/passkey/verify-registration?source=settings",
+      headers: { origin: "https://littlehint.example.test" },
+      payload: { response: { response: { attestationObject } } },
+    });
+
+  for (const value of [encode("apple"), encode("packed"), "_w", undefined]) {
+    expect((await register(value)).statusCode).toBe(400);
+  }
+  expect(mocks.authHandler).not.toHaveBeenCalled();
+
+  // Credential validation is still the handler's job.
+  expect((await register(encode("none"))).statusCode).toBe(204);
+  expect(mocks.authHandler).toHaveBeenCalledOnce();
 });
 
 describe("request limits", () => {

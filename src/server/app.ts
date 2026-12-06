@@ -79,6 +79,10 @@ import helmet from "@fastify/helmet";
 import rateLimit from "@fastify/rate-limit";
 import statics from "@fastify/static";
 import { fromNodeHeaders } from "better-auth/node";
+import {
+  decodeAttestationObject,
+  isoBase64URL,
+} from "@simplewebauthn/server/helpers";
 import { z, ZodError } from "zod";
 import { validationMessage } from "./validation-message";
 import { createReadStream, existsSync, readFileSync } from "node:fs";
@@ -264,14 +268,36 @@ export async function makeApp(options: { browserTest?: boolean } = {}) {
     url: "/api/auth/*",
     handler: async (req, reply) => {
       const authPath = new URL(req.url, appUrl).pathname;
-      if (
+      const registeringPasskey =
         req.method === "POST" &&
-        [
-          "/api/auth/passkey/verify-registration",
-          "/api/auth/passkey/update-passkey",
-        ].includes(authPath)
+        authPath === "/api/auth/passkey/verify-registration";
+      if (
+        registeringPasskey ||
+        (req.method === "POST" &&
+          authPath === "/api/auth/passkey/update-passkey")
       ) {
-        const body = req.body as Record<string, unknown> | undefined;
+        const body = req.body as
+          | {
+              name?: unknown;
+              response?: { response?: { attestationObject?: unknown } };
+            }
+          | undefined;
+        if (registeringPasskey) {
+          // Better Auth requests "none". Other formats can trigger certificate
+          // downloads in SimpleWebAuthn before the certificate chain is trusted.
+          const encoded = body?.response?.response?.attestationObject;
+          let format: unknown;
+          if (typeof encoded === "string") {
+            try {
+              format = decodeAttestationObject(
+                isoBase64URL.toBuffer(encoded),
+              ).get("fmt");
+            } catch {
+              fail(400, "Invalid passkey attestation.");
+            }
+          }
+          if (format !== "none") fail(400, "Invalid passkey attestation.");
+        }
         if (body?.name !== undefined)
           body.name = z.string().trim().min(1).max(80).parse(body.name);
       }
