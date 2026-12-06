@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.17.1](https://github.com/Affolder-Creative/little-hint/compare/v1.17.0...v1.17.1) (2026-12-06)
+
+
+### Fixes
+
+* enforce family authority and owner consent across admin actions ([#347](https://github.com/Affolder-Creative/little-hint/issues/347)) ([1e316ae](https://github.com/Affolder-Creative/little-hint/commit/1e316aef21c67f8740f62bef5113899126e29e5c))
+* harden sign-in recovery and authentication limits ([#340](https://github.com/Affolder-Creative/little-hint/issues/340)) ([8f0a9f8](https://github.com/Affolder-Creative/little-hint/commit/8f0a9f8e6de826bc0c2442ec11b7bd7015e0a867))
+* keep account-specific product imports out of shared caches ([#364](https://github.com/Affolder-Creative/little-hint/issues/364)) ([2691e83](https://github.com/Affolder-Creative/little-hint/commit/2691e834a1e08a90f3bfe87f888294596762260a))
+* preserve gift privacy across access changes and retained history ([#343](https://github.com/Affolder-Creative/little-hint/issues/343)) ([6a467f9](https://github.com/Affolder-Creative/little-hint/commit/6a467f91c11f1bdfaba496f0c8697f014572800c))
+* preserve note privacy when gift ideas are shared again ([#341](https://github.com/Affolder-Creative/little-hint/issues/341)) ([e3f8bca](https://github.com/Affolder-Creative/little-hint/commit/e3f8bca05ebe5ca9b0d675ee3a79b0e69a56f100))
+* preserve photos referenced by recovered products ([#345](https://github.com/Affolder-Creative/little-hint/issues/345)) ([db12df5](https://github.com/Affolder-Creative/little-hint/commit/db12df5bb8c5a5563b7461f965cd27c6e5b1db9f))
+* revoke mounted photos and reject stale image access ([#353](https://github.com/Affolder-Creative/little-hint/issues/353)) ([0b6fd14](https://github.com/Affolder-Creative/little-hint/commit/0b6fd1444f4d9e3d32d1606dfc2b63c3e8f0cbee))
+
 ## [1.17.0](https://github.com/Affolder-Creative/little-hint/compare/v1.16.0...v1.17.0) (2026-12-05)
 
 
