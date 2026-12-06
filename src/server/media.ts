@@ -1,4 +1,4 @@
-import { itemPhotos } from "../shared/item-photos";
+import { itemPhotos, recoveredDraftPhotos } from "../shared/item-photos";
 import { randomUUID } from "node:crypto";
 import { access, mkdir, rename, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -183,7 +183,7 @@ export async function removeDeletedMedia() {
       if (
         !media.purgeAfterAccountClosure &&
         (s.items.some((i) => itemPhotos(i).includes(url)) ||
-          s.recoveredDrafts.some((d) => itemPhotos(d).includes(url)) ||
+          s.recoveredDrafts.some((d) => recoveredDraftPhotos(d).includes(url)) ||
           s.imports.some(
             (i) =>
               i.result?.image === url ||
