@@ -227,14 +227,32 @@ export function captureAccountWork(id: string, live = () => true) {
     },
   };
 }
+export function capturePersonalDrafts() {
+  return Object.fromEntries(
+    Object.keys(localStorage)
+      .filter(
+        (k) =>
+          k.startsWith("little-hint:draft") || k === "little-hint:last-account",
+      )
+      .map((k) => [k, localStorage.getItem(k)]),
+  );
+}
 export async function clearPersonalData(
   expectedSessionId: string | null = browserSessionId,
+  drafts = capturePersonalDrafts(),
 ) {
   const cleared = invalidateLocalAccount(expectedSessionId);
   const clearedGeneration = generation;
-  for (const k of Object.keys(localStorage))
-    if (k.startsWith("little-hint:draft") || k === "little-hint:last-account")
-      localStorage.removeItem(k);
+  const removable = Object.entries(drafts).filter(([key, value]) => {
+    if (localStorage.getItem(key) !== value) return false;
+    if (key.startsWith("little-hint:draft-optin:")) {
+      const dataKey = key.replace("draft-optin:", "drafts:");
+      if (localStorage.getItem(dataKey) !== (drafts[dataKey] ?? null))
+        return false;
+    }
+    return true;
+  });
+  for (const [key] of removable) localStorage.removeItem(key);
   try {
     if (expectedSessionId) {
       const signal = {

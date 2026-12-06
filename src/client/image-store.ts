@@ -15,6 +15,7 @@ const AGE = 30 * 86400000;
 type Usage = {
   key: string;
   account: string;
+  sessionId?: string | null;
   url: string;
   used: number;
   size: number;
@@ -193,9 +194,9 @@ export async function clearProductImages(
     revocations.clear();
     accessRequests.clear();
     cancel();
+    memory.clear();
     window.dispatchEvent(new Event("product-images-cleared"));
   }
-  memory.clear();
   if (broadcast) {
     try {
       const message = {
@@ -210,8 +211,22 @@ export async function clearProductImages(
   }
   await write(() =>
     updateStores((images, usage) => {
-      images.clear();
-      usage.clear();
+      if (expectedSessionId === undefined) {
+        images.clear();
+        usage.clear();
+        return;
+      }
+      const cursor = usage.openCursor();
+      cursor.onsuccess = () => {
+        const row = cursor.result;
+        if (!row) return;
+        const entry = row.value as Usage;
+        if (!entry.sessionId || entry.sessionId === expectedSessionId) {
+          images.delete(entry.key);
+          row.delete();
+        }
+        row.continue();
+      };
     }),
   );
 }
@@ -240,8 +255,13 @@ export function configureProductImages(world: World | null | undefined) {
     return;
   }
   const nextEnabled = world.imageDelivery?.cacheEnabled === true;
-  if ((account && account !== world.me.id) || (enabled && !nextEnabled))
-    void clearProductImages();
+  if (
+    (account &&
+      (account !== world.me.id ||
+        browserSessionId !== (world.browserSessionId ?? null))) ||
+    (enabled && !nextEnabled)
+  )
+    void clearProductImages(true, browserSessionId);
   account = world.me.id;
   browserSessionId = world.browserSessionId ?? null;
   enabled = nextEnabled;
@@ -340,6 +360,7 @@ export async function loadProductImage(
   const prior = pending.get(url);
   if (prior) return prior.promise;
   const epoch = generation,
+    ownerSession = browserSessionId,
     owner = account;
   const photo = url.split("?")[0];
   const revocation = revocations.get(photo);
@@ -347,6 +368,7 @@ export async function loadProductImage(
   const controller = new AbortController();
   const valid = () =>
     generation === epoch &&
+    browserSessionId === ownerSession &&
     account === owner &&
     revocations.get(photo) === revocation &&
     permitted(url) &&
@@ -394,6 +416,7 @@ export async function loadProductImage(
       const usage: Usage = {
         key,
         account: owner,
+        sessionId: ownerSession,
         url,
         size: bytes.byteLength,
         used: Date.now(),

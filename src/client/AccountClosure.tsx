@@ -3,7 +3,12 @@ import "./account-closure.css";
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
-import { api, clearPersonalData, currentBrowserSession } from "./api";
+import {
+  api,
+  clearPersonalData,
+  currentBrowserSession,
+  capturePersonalDrafts,
+} from "./api";
 import { clearPushBinding, capturePushBinding } from "./Notifications";
 import { useApp } from "./context";
 import { Action } from "./Action";
@@ -177,6 +182,7 @@ function ClosureReview() {
       }
       onSubmit={async () => {
         const sessionId = currentBrowserSession();
+        const drafts = capturePersonalDrafts();
         const pushBinding = capturePushBinding();
         if (!challenge) {
           const r = await api<{ challenge: string }>(
@@ -187,8 +193,9 @@ function ClosureReview() {
           return;
         }
         await api("account/closure/confirm", { challenge, code, confirmation });
+        const cleared = clearPersonalData(sessionId, drafts);
         await clearPushBinding(pushBinding).catch(() => {});
-        if (await clearPersonalData(sessionId)) {
+        if (await cleared) {
           client.clear();
           location.assign("/");
         } else await client.invalidateQueries({ queryKey: ["world"] });

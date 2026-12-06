@@ -4,6 +4,7 @@ import {
   authClient,
   clearPersonalData,
   currentBrowserSession,
+  capturePersonalDrafts,
 } from "./api";
 import { useQueryClient } from "@tanstack/react-query";
 export function NameSetup({ dark }: { dark: boolean }) {
@@ -44,9 +45,10 @@ export function NameSetup({ dark }: { dark: boolean }) {
         className="text-button"
         onClick={async () => {
           const sessionId = currentBrowserSession();
+          const drafts = capturePersonalDrafts();
           const result = await authClient.signOut();
           if (result.error) return;
-          if (await clearPersonalData(sessionId)) location.reload();
+          if (await clearPersonalData(sessionId, drafts)) location.reload();
           else await client.invalidateQueries({ queryKey: ["world"] });
         }}
       >

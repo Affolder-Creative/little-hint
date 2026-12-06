@@ -346,6 +346,36 @@ for (const [name, engine] of Object.entries({ chromium, webkit })) {
         throw new Error("older collection cancelled a newer denial");
       window.fetch = originalFetch;
     });
+    // Old-session cleanup must preserve a replacement session's persisted photo.
+    await boot(page, "replacement-owner");
+    await page.evaluate(async () => {
+      store.configureProductImages({
+        ...fixture,
+        browserSessionId: "replacement-session",
+      });
+      await store.loadProductImage("/api/v1/media/photo");
+      await store.flushImageWrites();
+      await store.clearProductImages(false, "old-session");
+      const request = indexedDB.open("little-hint-product-images-v1", 1);
+      const db = await new Promise((resolve, reject) => {
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      const rows = await new Promise((resolve, reject) => {
+        const tx = db.transaction("usage", "readonly");
+        const read = tx.objectStore("usage").getAll();
+        tx.oncomplete = () => resolve(read.result);
+        tx.onerror = () => reject(tx.error);
+      });
+      db.close();
+      if (!rows.some((row) => row.sessionId === "replacement-session"))
+        throw new Error("old cleanup deleted replacement photo");
+      if (!store.cachedProductImage("/api/v1/media/photo"))
+        throw new Error("old cleanup cleared replacement memory");
+      await store.clearProductImages(false, "replacement-session");
+      if (store.cachedProductImage("/api/v1/media/photo"))
+        throw new Error("current cleanup kept revoked memory");
+    });
     console.log(
       `${name}: persistence, deduplication, revocation, account isolation, cross-tab cleanup, disabled policy passed`,
     );

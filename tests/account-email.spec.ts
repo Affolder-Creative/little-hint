@@ -20,7 +20,9 @@ test("email change verifies both addresses and keeps failed codes recoverable", 
         json: { ...world(f.state, f.actors[0]), environment: "test" },
       });
     if (path.endsWith("/push"))
-      return route.fulfill({ json: { publicKey: null, devices: [] } });
+      return route.fulfill({
+        json: { publicKey: null, devices: [] },
+      });
     if (path.includes("list-sessions") || path.includes("list-user-passkeys"))
       return route.fulfill({ json: [] });
     if (path.includes("/email-otp/")) {
@@ -118,6 +120,7 @@ async function deviceFixture(page: Page) {
     signedOut: false,
     lookupUnavailable: false,
     lookupUrls: [] as string[],
+    pushDevices: [] as { id: string; label: string; current: boolean }[],
     revocations: 0,
     beforeRevoke: async () => {},
     session: {
@@ -142,7 +145,9 @@ async function deviceFixture(page: Page) {
             },
       );
     if (path.endsWith("/push"))
-      return route.fulfill({ json: { publicKey: null, devices: [] } });
+      return route.fulfill({
+        json: { publicKey: null, devices: state.pushDevices },
+      });
     if (path.endsWith("/get-session")) {
       state.lookupUrls.push(route.request().url());
       return route.fulfill(
@@ -269,6 +274,7 @@ test("device revocation requires a fresh current-session identification", async 
 test("a delayed device sign-out does not reset a replacement session in another tab", async ({
   page,
 }) => {
+  await page.context().grantPermissions(["notifications"]);
   const state = await deviceFixture(page);
   let release!: () => void;
   state.beforeRevoke = () =>
@@ -276,6 +282,10 @@ test("a delayed device sign-out does not reset a replacement session in another 
       release = resolve;
     });
   await page.goto("/settings?section=security");
+  await page.evaluate(() => {
+    localStorage.setItem("little-hint:drafts:fixture", "old draft");
+    localStorage.setItem("little-hint:draft-optin:fixture", "yes");
+  });
   await page
     .getByRole("button", { name: /Sign out .* on this device/ })
     .click();
@@ -296,10 +306,17 @@ test("a delayed device sign-out does not reset a replacement session in another 
   await replacement.evaluate(() => {
     sessionStorage.setItem("little-hint:scroll", "replacement session marker");
     localStorage.setItem("little-hint:push-device", "replacement-device");
-    localStorage.setItem("little-hint:push-account", "replacement-account");
+    localStorage.setItem(
+      "little-hint:push-account",
+      localStorage.getItem("little-hint:last-account")!,
+    );
     localStorage.setItem("little-hint:push-binding", "replacement-binding");
     localStorage.setItem("little-hint:push-session", "replacement-session");
+    localStorage.setItem("little-hint:drafts:fixture", "replacement draft");
   });
+  state.pushDevices = [
+    { id: "replacement-device", label: "Replacement device", current: true },
+  ];
   const oldPageDone = page.waitForURL((url) => url.pathname === "/", {
     waitUntil: "domcontentloaded",
   });
@@ -316,6 +333,16 @@ test("a delayed device sign-out does not reset a replacement session in another 
       localStorage.getItem("little-hint:push-binding"),
     ),
   ).toBe("replacement-binding");
+  expect(
+    await replacement.evaluate(() =>
+      localStorage.getItem("little-hint:drafts:fixture"),
+    ),
+  ).toBe("replacement draft");
+  expect(
+    await replacement.evaluate(() =>
+      localStorage.getItem("little-hint:draft-optin:fixture"),
+    ),
+  ).toBe("yes");
   expect(state.signedOut).toBe(false);
   await replacement.close();
 });
@@ -354,4 +381,46 @@ test("ordinary sign-out captures the old session before a replacement world arri
     await page.evaluate(() => sessionStorage.getItem("little-hint:scroll")),
   ).toBe("replacement");
   expect(state.signedOut).toBe(false);
+});
+
+test("confirmed sign-out clears private state while push setup holds the lock", async ({
+  page,
+}) => {
+  await deviceFixture(page);
+  await page.goto("/settings?section=security");
+  const blocker = await page.context().newPage();
+  await blocker.goto(page.url());
+  await blocker.evaluate(async () => {
+    let acquired!: () => void;
+    const ready = new Promise<void>((resolve) => {
+      acquired = resolve;
+    });
+    void navigator.locks.request(
+      "little-hint:push-binding",
+      () =>
+        new Promise<void>((resolve) => {
+          (window as any).releasePush = resolve;
+          acquired();
+        }),
+    );
+    await ready;
+    localStorage.setItem("little-hint:drafts:locked", "private draft");
+  });
+  const navigated = page.waitForURL((url) => url.pathname === "/", {
+    waitUntil: "domcontentloaded",
+  });
+  await page
+    .getByRole("button", { name: /Sign out .* on this device/ })
+    .click();
+  await expect
+    .poll(() =>
+      page.evaluate(() => localStorage.getItem("little-hint:drafts:locked")),
+    )
+    .toBeNull();
+  await expect(
+    blocker.getByRole("button", { name: "Add item", exact: true }),
+  ).toHaveCount(0);
+  await blocker.evaluate(() => (window as any).releasePush());
+  await navigated;
+  await blocker.close();
 });

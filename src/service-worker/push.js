@@ -42,6 +42,9 @@ async function updateAppBadge(count) {
   }
 }
 let pushTasks = Promise.resolve();
+// Remember the most recent bind received even if its storage write fails.
+// A later scoped clear must still be able to close this worker's notifications.
+let observedBindingId;
 function serializePush(task) {
   const result = pushTasks.then(task);
   pushTasks = result.catch(() => {});
@@ -61,9 +64,10 @@ self.addEventListener("message", (event) => {
       if (data.type === "CLEAR_PUSH") {
         if (
           data.bindingId !== undefined &&
-          data.bindingId !== (binding.bindingId ?? null)
+          data.bindingId !== (observedBindingId ?? binding.bindingId ?? null)
         )
           return;
+        observedBindingId = undefined;
         await pushBinding({});
         for (const notification of await self.registration.getNotifications())
           notification.close();
@@ -72,6 +76,7 @@ self.addEventListener("message", (event) => {
         data.type === "BIND_PUSH" &&
         typeof data.deviceId === "string"
       ) {
+        observedBindingId = data.bindingId;
         if (
           binding.deviceId !== data.deviceId ||
           binding.bindingId !== data.bindingId
@@ -79,7 +84,8 @@ self.addEventListener("message", (event) => {
           await pushBinding({
             deviceId: data.deviceId,
             bindingId: data.bindingId,
-            timestamp: 0,
+            timestamp:
+              binding.deviceId === data.deviceId ? binding.timestamp || 0 : 0,
           });
       } else if (
         data.type === "UPDATE_BADGE" &&

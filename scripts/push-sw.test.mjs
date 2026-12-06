@@ -6,7 +6,7 @@ const source = await readFile(
   new URL("../src/service-worker/push.js", import.meta.url),
   "utf8",
 );
-function harness() {
+function harness(failBindingId) {
   const handlers = {},
     saved = new Map(),
     notifications = [],
@@ -47,6 +47,13 @@ function harness() {
               get: (key) => operation(() => saved.get(key)),
               put: (value, key) =>
                 operation(() => {
+                  if (
+                    value.bindingId === failBindingId &&
+                    failBindingId !== undefined
+                  ) {
+                    failBindingId = undefined;
+                    throw new Error("simulated storage failure");
+                  }
                   saved.set(key, value);
                   return key;
                 }),
@@ -55,9 +62,14 @@ function harness() {
           function operation(fn) {
             const req = {};
             setImmediate(() => {
-              req.result = fn();
-              req.onsuccess?.();
-              tx.oncomplete?.();
+              try {
+                req.result = fn();
+                req.onsuccess?.();
+                tx.oncomplete?.();
+              } catch (error) {
+                tx.error = error;
+                tx.onerror?.();
+              }
             });
             return req;
           }
@@ -313,4 +325,37 @@ test("a delayed clear cannot erase a replacement binding for the same device", a
   assert.deepEqual(h.badges, [3]);
   await h.message({ type: "CLEAR_PUSH", bindingId: "replacement" });
   assert.deepEqual(h.badges, [3, 0]);
+});
+
+test("same-device rebinding preserves the badge watermark", async () => {
+  const h = harness();
+  await h.message({ type: "BIND_PUSH", deviceId: "device", bindingId: "old" });
+  await h.message({
+    type: "UPDATE_BADGE",
+    deviceId: "device",
+    count: 0,
+    timestamp: 20,
+  });
+  await h.message({ type: "BIND_PUSH", deviceId: "device", bindingId: "new" });
+  await h.push({ deviceId: "device", unreadCount: 5, timestamp: 10 });
+  assert.deepEqual(h.badges, [0]);
+  await h.message({ type: "BIND_PUSH", deviceId: "other", bindingId: "other" });
+  await h.push({ deviceId: "other", unreadCount: 5, timestamp: 10 });
+  assert.deepEqual(h.badges, [0, 5]);
+});
+test("a scoped clear still resets badges after the latest bind failed to persist", async () => {
+  const h = harness("failed");
+  await h.message({ type: "BIND_PUSH", deviceId: "device", bindingId: "old" });
+  await h.message({
+    type: "UPDATE_BADGE",
+    deviceId: "device",
+    count: 2,
+    timestamp: 20,
+  });
+  await assert.rejects(
+    h.message({ type: "BIND_PUSH", deviceId: "device", bindingId: "failed" }),
+    /simulated storage failure/,
+  );
+  await h.message({ type: "CLEAR_PUSH", bindingId: "failed" });
+  assert.deepEqual(h.badges, [2, 0]);
 });

@@ -6,6 +6,7 @@ vi.mock("better-auth/react", () => ({ createAuthClient: () => ({}) }));
 import {
   captureAccountWork,
   currentBrowserSession,
+  capturePersonalDrafts,
   clearPersonalData,
   setApiAccount,
 } from "../src/client/api";
@@ -85,6 +86,9 @@ it("clears private drafts and invalidates queued work at sign-out", async () => 
     "little-hint:last-account": "alice",
     "little-hint:theme": "dark",
   };
+  Object.defineProperty(storage, "getItem", {
+    value: (key: string) => storage[key] ?? null,
+  });
   Object.defineProperty(storage, "removeItem", {
     value: (key: string) => {
       delete storage[key];
@@ -119,4 +123,32 @@ it("a captured absent session never clears a later sign-in", async () => {
   const work = captureAccountWork("alice");
   expect(await clearPersonalData(absent)).toBe(false);
   expect(() => work.assertCurrent()).not.toThrow();
+});
+
+it("preserves drafts and opt-in changed after sign-out began", async () => {
+  const storage: Record<string, string> = {
+    "little-hint:drafts:alice": "old",
+    "little-hint:draft-optin:alice": "yes",
+    "little-hint:drafts:bob": "old bob",
+  };
+  Object.defineProperties(storage, {
+    getItem: { value: (key: string) => storage[key] ?? null },
+    removeItem: {
+      value: (key: string) => {
+        delete storage[key];
+      },
+    },
+  });
+  vi.stubGlobal("localStorage", storage);
+  vi.stubGlobal("sessionStorage", { removeItem: vi.fn() });
+  setApiAccount("alice", "old");
+  const drafts = capturePersonalDrafts();
+  storage["little-hint:drafts:alice"] = "replacement draft";
+  storage["little-hint:drafts:new"] = "new account draft";
+  setApiAccount("alice", "replacement");
+  await clearPersonalData("old", drafts);
+  expect(storage["little-hint:drafts:alice"]).toBe("replacement draft");
+  expect(storage["little-hint:draft-optin:alice"]).toBe("yes");
+  expect(storage["little-hint:drafts:new"]).toBe("new account draft");
+  expect(storage["little-hint:drafts:bob"]).toBeUndefined();
 });

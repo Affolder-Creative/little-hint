@@ -1,7 +1,12 @@
 import "./account-email.css";
 import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { authClient, clearPersonalData, currentBrowserSession } from "./api";
+import {
+  authClient,
+  clearPersonalData,
+  currentBrowserSession,
+  capturePersonalDrafts,
+} from "./api";
 import { clearPushBinding, capturePushBinding } from "./Notifications";
 import { useApp } from "./context";
 import { Field, Form } from "./components";
@@ -60,6 +65,7 @@ function EmailChange() {
       cancel={close}
       onSubmit={async (data) => {
         const sessionId = currentBrowserSession();
+        const drafts = capturePersonalDrafts();
         const pushBinding = capturePushBinding();
         const otp = String(data.get("code") ?? "").trim();
         if (step === "address") {
@@ -86,8 +92,9 @@ function EmailChange() {
           check(
             await authClient.emailOtp.changeEmail({ newEmail: email, otp }),
           );
+          const cleared = clearPersonalData(sessionId, drafts);
           await clearPushBinding(pushBinding).catch(() => {});
-          if (await clearPersonalData(sessionId)) {
+          if (await cleared) {
             client.clear();
             location.assign("/");
           } else await client.invalidateQueries({ queryKey: ["world"] });
