@@ -124,7 +124,7 @@ test("signing out this device clears private browser drafts", async ({
     createdAt: new Date().toISOString(),
     expiresAt: new Date(Date.now() + 60000).toISOString(),
   };
-  await page.route("**/api/**", (route) => {
+  await page.context().route("**/api/**", (route) => {
     const path = new URL(route.request().url()).pathname;
     if (path.endsWith("/world"))
       return route.fulfill(
@@ -149,14 +149,27 @@ test("signing out this device clears private browser drafts", async ({
     });
   });
   await page.goto("/settings?section=security");
+  const other = await page.context().newPage();
+  await other.clock.install();
+  await other.goto(page.url());
+  await expect(
+    other.getByRole("button", { name: "Add item", exact: true }),
+  ).toBeVisible();
+  await other.evaluate(() =>
+    sessionStorage.setItem("little-hint:scroll", "other tab private location"),
+  );
   await page.evaluate(() => {
     localStorage.setItem("little-hint:draft:private", "private draft");
     localStorage.setItem("little-hint:draft-optin:private", "yes");
     sessionStorage.setItem("little-hint:scroll", "private location");
   });
+  const signedOutPage = page.waitForURL((url) => url.pathname === "/", {
+    waitUntil: "domcontentloaded",
+  });
   await page
     .getByRole("button", { name: /Sign out .* on this device/ })
     .click();
+  await signedOutPage;
   await expect.poll(() => signedOut).toBe(true);
   await expect
     .poll(() =>
@@ -172,4 +185,13 @@ test("signing out this device clears private browser drafts", async ({
       page.evaluate(() => sessionStorage.getItem("little-hint:scroll")),
     )
     .toBeNull();
+  await expect
+    .poll(() =>
+      other.evaluate(() => sessionStorage.getItem("little-hint:scroll")),
+    )
+    .toBeNull();
+  await expect(
+    other.getByRole("button", { name: "Add item", exact: true }),
+  ).toHaveCount(0);
+  await other.close();
 });

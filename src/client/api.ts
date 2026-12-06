@@ -37,6 +37,26 @@ export function setApiAccount(id: string | null) {
   uncertain.clear();
 }
 export const hasPendingWrites = () => pendingWrites > 0;
+const accountClearSignal = "little-hint:account-clear";
+const accountChannel =
+  typeof window !== "undefined" && typeof BroadcastChannel !== "undefined"
+    ? new BroadcastChannel(accountClearSignal)
+    : undefined;
+function invalidateLocalAccount() {
+  setApiAccount(null);
+  try {
+    sessionStorage.removeItem("little-hint:scroll");
+  } catch {
+    /* Storage may be unavailable. */
+  }
+  if (typeof window !== "undefined")
+    window.dispatchEvent(new Event("little-hint:account-cleared"));
+}
+if (accountChannel) accountChannel.onmessage = () => invalidateLocalAccount();
+if (typeof window !== "undefined")
+  window.addEventListener("storage", (event) => {
+    if (event.key === accountClearSignal) invalidateLocalAccount();
+  });
 export async function api<T = any>(
   path: string,
   body?: unknown,
@@ -173,15 +193,16 @@ export function captureAccountWork(id: string, live = () => true) {
   };
 }
 export async function clearPersonalData() {
-  setApiAccount(null);
-  try {
-    sessionStorage.removeItem("little-hint:scroll");
-  } catch {
-    // Session storage may be unavailable in restricted browser contexts.
-  }
+  invalidateLocalAccount();
   for (const k of Object.keys(localStorage))
     if (k.startsWith("little-hint:draft") || k === "little-hint:last-account")
       localStorage.removeItem(k);
+  try {
+    if (accountChannel) accountChannel.postMessage("clear");
+    else localStorage.setItem(accountClearSignal, crypto.randomUUID());
+  } catch {
+    /* Other tabs still reject writes against the authenticated actor. */
+  }
   await clearProductImages();
 }
 export const dollars = (cents: number | null | undefined) =>

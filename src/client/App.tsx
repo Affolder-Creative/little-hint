@@ -191,6 +191,19 @@ export function App() {
   const [toastHovered, setToastHovered] = useState(false);
   const [toastFocused, setToastFocused] = useState(false);
   const authenticatedAccount = useRef<string | null | undefined>(undefined);
+  useEffect(() => {
+    const clear = () => {
+      authenticatedAccount.current = null;
+      setModal(null);
+      setMessage(null);
+      void client.cancelQueries();
+      client.removeQueries({ predicate: (q) => q.queryKey[0] !== "world" });
+      client.setQueryData(["world"], null);
+    };
+    window.addEventListener("little-hint:account-cleared", clear);
+    return () =>
+      window.removeEventListener("little-hint:account-cleared", clear);
+  }, [client]);
   const isolateAccount = async (id: string | null) => {
     if (authenticatedAccount.current === id) return;
     authenticatedAccount.current = id;
