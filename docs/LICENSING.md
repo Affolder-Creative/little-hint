@@ -31,7 +31,7 @@ redistribution clearance.
 | Component                              | Finding                                                                                       | Handling                                                                                                                                                                                                                                                                                 |
 | -------------------------------------- | --------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Most npm packages                      | MIT, ISC, Apache-2.0, BSD, or other permissive terms                                          | Preserve full notices, including bundled third-party notices.                                                                                                                                                                                                                            |
-| Sharp/libvips                          | The `@img/sharp-libvips-*` 1.3.4 binary includes LGPL libraries and other native dependencies | Preserve GPL/LGPL texts and upstream notices; publish the reviewed native source bundle below.                                                                                                                                                                                           |
+| Sharp/libvips                          | The `@img/sharp-libvips-*` 1.3.5 binary includes LGPL libraries and other native dependencies | Preserve GPL/LGPL texts and upstream notices; publish the reviewed native source bundle below.                                                                                                                                                                                           |
 | Lightning CSS                          | MPL-2.0; present in the current production installation through the dependency graph          | Include its notices and the reviewed Lightning CSS source bundle.                                                                                                                                                                                                                        |
 | axe / Playwright accessibility tooling | MPL-2.0; development/test tooling                                                             | Retain notices in the audit; do not treat use during testing as relicensing the app.                                                                                                                                                                                                     |
 | Fraunces font                          | SIL Open Font License 1.1, already included with the original font                            | Keep the font and OFL notice together. The exported logo outlines are artwork, not a replacement font distribution.                                                                                                                                                                      |
@@ -62,24 +62,24 @@ dependency or its version changes.
 ## Reviewed corresponding-source bundles
 
 The current AMD64 and ARM64 image inventories are covered. Together they require
-48 exact package/version/source-revision identifiers, 46 per architecture. The
-four bundles are assembled from 642 downloaded inputs and checked-in build
+44 exact package/version/source-revision identifiers, 43 per architecture. The
+four bundles are assembled from 636 downloaded inputs and checked-in build
 instructions. Every downloaded byte is SHA-256 pinned; the final archive hashes
 are recorded in `compliance/source-bundles.lock.json`.
 
 | Bundle                               | Reviewed materials                                                                                                                                                                                                                |
 | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `alpine-3.24.4-sources.tar.gz`       | Seven exact aports recipe revisions and their external inputs. All source downloads and local patches/configurations match the APKBUILD SHA-512 values. Includes both architectures' configuration and subpackage rules.          |
-| `sharp-libvips-1.3.4-sources.tar.gz` | The release recipe, all 28 reported native library versions, five external patches, GLib's pinned GVDB source, and the complete original librsvg Cargo.lock crate set. Both musl platform recipes and inline edits are preserved. |
+| `sharp-libvips-1.3.5-sources.tar.gz` | The release recipe, all 28 reported native library versions, four external patches, GLib's pinned GVDB source, and the complete original librsvg Cargo.lock crate set. Both musl platform recipes and inline edits are preserved. |
 | `lightningcss-1.33.0-sources.tar.gz` | The exact npm gitHead source tree, JavaScript wrappers, Rust toolchain/build workflows, Cargo.lock and all locked registry crates. The Git tag changed the toolchain after the npm revision, so the npm revision is used.         |
 
-The Rust downloads comprise 590 crate inputs across the two workspaces, each
+The Rust downloads comprise 585 crate inputs across the two workspaces, each
 verified against its upstream Cargo.lock checksum. Applying Sharp's feature
 edits and `cargo update --workspace` with network disabled removed four unused
 crates and added/upgraded none. Both workspaces' Cargo metadata resolved offline.
 The included helper prepares Cargo's vendored directory source without network
-access. All five external native patches were checked against their sources,
-including sequential application of the multi-commit libultrahdr patch.
+access. All four external native patches were checked against their sources,
+including the pinned libultrahdr platform-detection patch.
 
 These are complete reviewed source/build-input bundles for these packaged
 components. This review does not claim bit-identical rebuilds of upstream
@@ -156,7 +156,7 @@ References: [PolyForm Perimeter](https://github.com/polyformproject/polyform-lic
 [LGPLv3](https://www.gnu.org/licenses/lgpl-3.0.html),
 [MPL 2.0](https://www.mozilla.org/en-US/MPL/2.0/),
 [font licensing FAQ](https://openfontlicense.org/ofl-faq/),
-and [Sharp's native build sources](https://github.com/lovell/sharp-libvips/tree/ebb95f8add54eee8bed840e3fb587e4cbec857d7).
+and [Sharp's native build sources](https://github.com/lovell/sharp-libvips/tree/2f980c03e4bdb18da89c4761bfd9828d6b4dd158).
 
 ## Web Push addition
 
@@ -176,5 +176,20 @@ to the preserved 1.3.4 notices; both revisions are recorded in
 `compliance/licenses/provenance.json`.
 
 These tools are audited without regenerating artwork and are not installed
-in the application image. The application's Sharp/libvips runtime versions
-and corresponding-source bundles remain unchanged.
+in the application image. At the time of this brand-only update, the application's Sharp/libvips runtime
+versions and corresponding-source bundles were unchanged.
+
+## Runtime source update, 2026-12-07
+
+Sharp 0.35.6 uses libvips 1.3.5 in both runtime architectures. The native
+source bundle follows its exact release recipe and all 28 binary-reported
+library versions, including libvips 8.18.8 and librsvg 2.63.4. GVDB follows
+GLib 2.91.0's updated subproject commit. The new librsvg lockfile supplies
+352 registry crates, verified against their upstream checksums. Applying the
+recipe's feature edits and resolving Cargo metadata offline removed four
+unused crates and added or upgraded none.
+
+Libimagequant's upstream v2.4.1 tag changed despite retaining the same version
+number. The new manifest pins commit 9c6eca0f62c9fe63650c1f15e527bc94b280f4d2
+and records its new archive hash after reviewing the changes against the source
+in the previous release bundle. Existing release archives remain unchanged.
