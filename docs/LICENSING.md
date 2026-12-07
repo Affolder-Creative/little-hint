@@ -161,3 +161,20 @@ and [Sharp's native build sources](https://github.com/lovell/sharp-libvips/tree/
 ## Web Push addition
 
 `web-push@4.0.0` is an unmodified MPL-2.0 runtime dependency. The exact npm gitHead source tree is included in `web-push-4.0.0-sources.tar.gz`, with its checksum pinned in the source manifests. Its JavaScript stays external to the application bundle and retains its own license. `http_ece@1.2.1` omits its MIT license from the npm package; the fallback notice comes from its exact published gitHead and is recorded in the notice provenance.
+
+## Brand tooling update, 2026-12-07
+
+The separately locked brand tools use Sharp 0.35.6 and libvips 1.3.5.
+Their reviewed license expressions match the previous releases: libvips uses
+LGPL-3.0-or-later, the Windows Sharp packages use Apache-2.0 AND
+LGPL-3.0-or-later, and the WebAssembly package also includes MIT.
+The Windows and WebAssembly packages preserve their bundled Apache license
+texts. The libvips packages omit standalone license files; their fallback
+retains the complete GPL/LGPL texts and upstream third-party notices.
+The notices from the exact published 1.3.5 source revision are byte-identical
+to the preserved 1.3.4 notices; both revisions are recorded in
+`compliance/licenses/provenance.json`.
+
+These tools are audited without regenerating artwork and are not installed
+in the application image. The application's Sharp/libvips runtime versions
+and corresponding-source bundles remain unchanged.
