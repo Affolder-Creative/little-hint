@@ -5,6 +5,8 @@
 
 ### Dependencies
 
+* bump the brand-tools group in /brand/little-hint-final/source with 2 updates ([#383](https://github.com/Affolder-Creative/little-hint/issues/383)) ([2772f69](https://github.com/Affolder-Creative/little-hint/commit/2772f69292b2b35967bac217850fba85d582ee8e))
+* bump the development group with 5 updates ([#385](https://github.com/Affolder-Creative/little-hint/issues/385)) ([30db87e](https://github.com/Affolder-Creative/little-hint/commit/30db87eb49f8b52381c5f8a0a575873f858463ca))
 * bump @simplewebauthn/server from 13.3.3 to 14.1.0 ([#386](https://github.com/Affolder-Creative/little-hint/issues/386)) ([195ef3a](https://github.com/Affolder-Creative/little-hint/commit/195ef3af80f11ab7911751aea39d656c896c4691))
 * bump the runtime group across 1 directory with 9 updates ([#388](https://github.com/Affolder-Creative/little-hint/issues/388)) ([d9838cf](https://github.com/Affolder-Creative/little-hint/commit/d9838cf83aefcca3cb919517d51831588fed8289))
 
