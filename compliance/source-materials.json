@@ -1,40 +1,40 @@
 {
   "artifacts": [
     {
-      "file": "sharp-libvips-1.3.4-sources.tar.gz",
+      "file": "sharp-libvips-1.3.5-sources.tar.gz",
       "covers": [
-        "native:aom@3.15.1",
-        "native:archive@3.8.9",
+        "native:aom@3.15.3",
+        "native:archive@3.8.11",
         "native:cairo@1.18.6",
         "native:cgif@0.5.4",
         "native:exif@0.6.26",
-        "native:expat@2.8.5",
-        "native:ffi@3.8.0",
-        "native:fontconfig@2.18.3",
-        "native:freetype@2.14.3",
-        "native:fribidi@1.0.17",
-        "native:glib@2.90.0",
-        "native:harfbuzz@14.5.0",
-        "native:heif@1.23.5",
+        "native:expat@2.11.0",
+        "native:ffi@3.8.2",
+        "native:fontconfig@2.18.4",
+        "native:freetype@2.15.0",
+        "native:fribidi@1.0.18",
+        "native:glib@2.91.0",
+        "native:harfbuzz@15.2.0",
+        "native:heif@1.23.7",
         "native:highway@1.4.0",
         "native:imagequant@2.4.1",
-        "native:lcms@2.19.1",
+        "native:lcms@2.20",
         "native:mozjpeg@0826579",
         "native:pango@1.58.2",
         "native:pixman@0.46.4",
-        "native:png@1.6.58",
+        "native:png@1.6.59",
         "native:proxy-libintl@0.5",
-        "native:rsvg@2.63.2",
+        "native:rsvg@2.63.4",
         "native:tiff@4.7.2",
         "native:uhdr@2.0.2",
-        "native:vips@8.18.7",
+        "native:vips@8.18.8",
         "native:webp@1.6.0",
         "native:xml2@2.15.4",
         "native:zlib-ng@2.3.3",
-        "npm:@img/sharp-libvips-linuxmusl-arm64@1.3.4",
-        "npm:@img/sharp-libvips-linuxmusl-x64@1.3.4"
+        "npm:@img/sharp-libvips-linuxmusl-arm64@1.3.5",
+        "npm:@img/sharp-libvips-linuxmusl-x64@1.3.5"
       ],
-      "review": "Reviewed sharp-libvips v1.3.4 recipe commit, all reported native versions, five external patches, GVDB commit, and librsvg Cargo.lock. Offline workspace update removed four crates and added/upgraded none; complete locked crates retained.",
+      "review": "Reviewed sharp-libvips v1.3.5 recipe commit, both musl binary inventories and all 28 native versions; four external patches apply to their matching sources. Includes GVDB commit 93b9891602b0428e1303ba6e94b46de6a11314f8 and all 352 registry crates from librsvg 2.63.4 Cargo.lock. Offline recipe edits removed four crates and added/upgraded none. Libimagequant keeps version 2.4.1 while upstream moves the tag; reviewed its source changes from ce5fdeb1ccd9db288950faa21fd09c42c0a59bbb and pinned commit 9c6eca0f62c9fe63650c1f15e527bc94b280f4d2.",
       "localFiles": [
         {
           "file": "README.md",
@@ -137,10 +137,10 @@
           "size": 15100
         },
         {
-          "file": "native/crates/arbitrary-1.4.2.crate",
-          "url": "https://static.crates.io/crates/arbitrary/arbitrary-1.4.2.crate",
-          "sha256": "c3d036a3c4ab069c7b410a2ce876bd74808d2d0888a82667669f8e783a898bf1",
-          "size": 38307
+          "file": "native/crates/arbitrary-1.5.0.crate",
+          "url": "https://static.crates.io/crates/arbitrary/arbitrary-1.5.0.crate",
+          "sha256": "3bc62ac97cc33321f50863d514c3bc38a453947a8f9e781137e47c7401020aed",
+          "size": 38686
         },
         {
           "file": "native/crates/assert_cmd-2.2.2.crate",
@@ -161,16 +161,16 @@
           "size": 17576
         },
         {
-          "file": "native/crates/bit-set-0.8.0.crate",
-          "url": "https://static.crates.io/crates/bit-set/bit-set-0.8.0.crate",
-          "sha256": "08807e080ed7f9d5433fa9b275196cfc35414f66a0c79d864dc51a0d825231a3",
-          "size": 16289
+          "file": "native/crates/bit-set-0.11.1.crate",
+          "url": "https://static.crates.io/crates/bit-set/bit-set-0.11.1.crate",
+          "sha256": "56d87354e4229f54a44f7bf2435906a4656dba36026ab6eaca629a2c436a691c",
+          "size": 19997
         },
         {
-          "file": "native/crates/bit-vec-0.8.0.crate",
-          "url": "https://static.crates.io/crates/bit-vec/bit-vec-0.8.0.crate",
-          "sha256": "5e764a1d40d510daf35e07be9eb06e75770908c27d411ee6c92109c9840eaaf7",
-          "size": 24132
+          "file": "native/crates/bit-vec-0.10.1.crate",
+          "url": "https://static.crates.io/crates/bit-vec/bit-vec-0.10.1.crate",
+          "sha256": "5727b15fa97d4f4fee0a3b7c3d550ed0269f54329207b86388de918604e31269",
+          "size": 30095
         },
         {
           "file": "native/crates/bitflags-1.3.2.crate",
@@ -207,6 +207,18 @@
           "url": "https://static.crates.io/crates/block-padding/block-padding-0.4.2.crate",
           "sha256": "710f1dd022ef4e93f8a438b4ba958de7f64308434fa6a87104481645cc30068b",
           "size": 9764
+        },
+        {
+          "file": "native/crates/borsh-1.8.1.crate",
+          "url": "https://static.crates.io/crates/borsh/borsh-1.8.1.crate",
+          "sha256": "553c5d846a6ba5150c65e3b1b8ec073bcf1abc20f9b7220de384a4443ea4e20a",
+          "size": 85266
+        },
+        {
+          "file": "native/crates/borsh-derive-1.8.1.crate",
+          "url": "https://static.crates.io/crates/borsh-derive/borsh-derive-1.8.1.crate",
+          "sha256": "12cdfe656708a01f89b451a7d36466e6fe6c414de0aa18fc54f864f6f9ca9f56",
+          "size": 33529
         },
         {
           "file": "native/crates/bstr-1.13.1.crate",
@@ -275,22 +287,28 @@
           "size": 25642
         },
         {
-          "file": "native/crates/cc-1.4.7.crate",
-          "url": "https://static.crates.io/crates/cc/cc-1.4.7.crate",
-          "sha256": "54413ede23c2daf518f35156dfde027feb2374004d63bd497f983c8db9c0e313",
-          "size": 102157
+          "file": "native/crates/cc-1.10.0.crate",
+          "url": "https://static.crates.io/crates/cc/cc-1.10.0.crate",
+          "sha256": "86e055fa6e3e40ad6187ba25b6855eeb635d5271f8e0f0e1e9a5826b8d75bea0",
+          "size": 148443
         },
         {
-          "file": "native/crates/cfg-expr-0.20.9.crate",
-          "url": "https://static.crates.io/crates/cfg-expr/cfg-expr-0.20.9.crate",
-          "sha256": "fe4ece8474b5f766c63426647e7b4b316b67431ade1036a8313cee24a03ae917",
-          "size": 45746
+          "file": "native/crates/cfg-expr-0.20.10.crate",
+          "url": "https://static.crates.io/crates/cfg-expr/cfg-expr-0.20.10.crate",
+          "sha256": "9ba9e9ec16c447027685b1f897b720e18e9a8afd00bd7332c483537e38086c9f",
+          "size": 45790
         },
         {
           "file": "native/crates/cfg-if-1.0.5.crate",
           "url": "https://static.crates.io/crates/cfg-if/cfg-if-1.0.5.crate",
           "sha256": "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600",
           "size": 9578
+        },
+        {
+          "file": "native/crates/cfg_aliases-0.2.2.crate",
+          "url": "https://static.crates.io/crates/cfg_aliases/cfg_aliases-0.2.2.crate",
+          "sha256": "f079e83a288787bcd14a6aea84cee5c87a67c5a3e660c30f557a3d24761b3527",
+          "size": 6527
         },
         {
           "file": "native/crates/chacha20-0.10.2.crate",
@@ -401,10 +419,10 @@
           "size": 14272
         },
         {
-          "file": "native/crates/crc32fast-1.5.2.crate",
-          "url": "https://static.crates.io/crates/crc32fast/crc32fast-1.5.2.crate",
-          "sha256": "01a7799fd6b852db0e61728dde9a204c423b44d689dbd432522543614b490e78",
-          "size": 48100
+          "file": "native/crates/crc32fast-1.5.3.crate",
+          "url": "https://static.crates.io/crates/crc32fast/crc32fast-1.5.3.crate",
+          "sha256": "0ba106e844045ddc02c20768ac4b0b7cb45f2cc2ecbd833ac9f5dacb183c2055",
+          "size": 52272
         },
         {
           "file": "native/crates/criterion-0.8.2.crate",
@@ -485,28 +503,28 @@
           "size": 9530
         },
         {
-          "file": "native/crates/defmt-1.1.1.crate",
-          "url": "https://static.crates.io/crates/defmt/defmt-1.1.1.crate",
-          "sha256": "e2953bfe4f93bbd20cc71198842756f77d161884c99ebbabc41d80231ded88d1",
-          "size": 34207
+          "file": "native/crates/defmt-1.2.0.crate",
+          "url": "https://static.crates.io/crates/defmt/defmt-1.2.0.crate",
+          "sha256": "e4a0795ac740cb54d7b3775c9c17345f6aaecf884c01733b39d6017738e0e3e1",
+          "size": 34942
         },
         {
-          "file": "native/crates/defmt-macros-1.1.1.crate",
-          "url": "https://static.crates.io/crates/defmt-macros/defmt-macros-1.1.1.crate",
-          "sha256": "bad9c72e7ca2137e0dc3813245a0d282fd6daad32fd800af018306a9169b5fe8",
-          "size": 27937
+          "file": "native/crates/defmt-macros-1.2.0.crate",
+          "url": "https://static.crates.io/crates/defmt-macros/defmt-macros-1.2.0.crate",
+          "sha256": "840bb056bd99c495c9188198a258ab787c79f306d864db3e6e8451442d6d8366",
+          "size": 28589
         },
         {
-          "file": "native/crates/defmt-parser-1.0.0.crate",
-          "url": "https://static.crates.io/crates/defmt-parser/defmt-parser-1.0.0.crate",
-          "sha256": "10d60334b3b2e7c9d91ef8150abfb6fa4c1c39ebbcf4a81c2e346aad939fee3e",
-          "size": 10881
+          "file": "native/crates/defmt-parser-1.1.0.crate",
+          "url": "https://static.crates.io/crates/defmt-parser/defmt-parser-1.1.0.crate",
+          "sha256": "71958f69fb2de856c5dd51ac9377e986ca1aa5919f931bf5395a807277f889a0",
+          "size": 16337
         },
         {
-          "file": "native/crates/deranged-0.5.8.crate",
-          "url": "https://static.crates.io/crates/deranged/deranged-0.5.8.crate",
-          "sha256": "7cd812cc2bc1d69d4764bd80df88b4317eaef9e773c75226407d9bc0876b211c",
-          "size": 26885
+          "file": "native/crates/deranged-0.5.9.crate",
+          "url": "https://static.crates.io/crates/deranged/deranged-0.5.9.crate",
+          "sha256": "9e9de72ce2ad1f90dc62fa25f0f430ef85eb4b0d8fa0be4f30373bc40a21d28e",
+          "size": 27842
         },
         {
           "file": "native/crates/derive_more-2.1.1.crate",
@@ -569,22 +587,22 @@
           "size": 24661
         },
         {
-          "file": "native/crates/either-1.18.0.crate",
-          "url": "https://static.crates.io/crates/either/either-1.18.0.crate",
-          "sha256": "252afb9ae5eaa683babdc6a068b3f5726eb19e05070c731f9b2a23a7c3e8ed34",
-          "size": 22357
+          "file": "native/crates/either-1.19.0.crate",
+          "url": "https://static.crates.io/crates/either/either-1.19.0.crate",
+          "sha256": "0e9c71c2167ca323c882b99918929403426e2373ea17242ff5653e0d5e1058be",
+          "size": 22501
         },
         {
-          "file": "native/crates/encoding_rs-0.8.41.crate",
-          "url": "https://static.crates.io/crates/encoding_rs/encoding_rs-0.8.41.crate",
-          "sha256": "7b5ef0006ac9ab233c38522f5ae99cae3625151de8f706cacee1cba4b8e2832a",
-          "size": 552175
+          "file": "native/crates/encoding_rs-0.8.42.crate",
+          "url": "https://static.crates.io/crates/encoding_rs/encoding_rs-0.8.42.crate",
+          "sha256": "8e985e0451871ad22fb8d2b6b076e2028a502a0d3950998c2c5c0a4f9b5d9679",
+          "size": 552153
         },
         {
-          "file": "native/crates/equivalent-1.0.2.crate",
-          "url": "https://static.crates.io/crates/equivalent/equivalent-1.0.2.crate",
-          "sha256": "877a4ace8713b0bcf2a4e7eec82529c029f1d0619886d18145fea96c3ffe5c0f",
-          "size": 7419
+          "file": "native/crates/equivalent-1.0.3.crate",
+          "url": "https://static.crates.io/crates/equivalent/equivalent-1.0.3.crate",
+          "sha256": "00d174d5400e5e8fd687ad1049e2f578285fa914201b1af7e8b112a4546bd826",
+          "size": 7495
         },
         {
           "file": "native/crates/errno-0.3.14.crate",
@@ -611,10 +629,10 @@
           "size": 27188
         },
         {
-          "file": "native/crates/find-msvc-tools-0.1.13.crate",
-          "url": "https://static.crates.io/crates/find-msvc-tools/find-msvc-tools-0.1.13.crate",
-          "sha256": "ef25905e51abafe4dcea6c15fec58c57b601cdbd0ee53d22ea1d3016c587d39b",
-          "size": 31368
+          "file": "native/crates/find-msvc-tools-0.1.15.crate",
+          "url": "https://static.crates.io/crates/find-msvc-tools/find-msvc-tools-0.1.15.crate",
+          "sha256": "1c66915cc5391097de7a2b0b972e8505aa33c0df401fd3a6811dbdb32881ba48",
+          "size": 31634
         },
         {
           "file": "native/crates/flate2-1.1.10.crate",
@@ -695,12 +713,6 @@
           "size": 13298
         },
         {
-          "file": "native/crates/getrandom-0.3.4.crate",
-          "url": "https://static.crates.io/crates/getrandom/getrandom-0.3.4.crate",
-          "sha256": "899def5c37c4fd7b2664648c28120ecec138e4d395b459e5ca34f9cce2dd77fd",
-          "size": 50932
-        },
-        {
           "file": "native/crates/getrandom-0.4.3.crate",
           "url": "https://static.crates.io/crates/getrandom/getrandom-0.4.3.crate",
           "sha256": "300e883d756b2e4ec94e02791f39b04b522276138852cfc41d9fb7e904106099",
@@ -713,10 +725,10 @@
           "size": 38710
         },
         {
-          "file": "native/crates/gio-0.22.9.crate",
-          "url": "https://static.crates.io/crates/gio/gio-0.22.9.crate",
-          "sha256": "b399f4650bb52c051f3fdf49a234e8a27ab5725c8cd774556c55eee64b2c0350",
-          "size": 251368
+          "file": "native/crates/gio-0.22.10.crate",
+          "url": "https://static.crates.io/crates/gio/gio-0.22.10.crate",
+          "sha256": "4620fbafdf19dba814473e19f18e75290cb3338662f6ae35f0402affd3b2b699",
+          "size": 251905
         },
         {
           "file": "native/crates/gio-sys-0.22.9.crate",
@@ -767,16 +779,16 @@
           "size": 830817
         },
         {
-          "file": "native/crates/glam-0.33.7.crate",
-          "url": "https://static.crates.io/crates/glam/glam-0.33.7.crate",
-          "sha256": "e762b9b188634fc508d4ec54b62ea3d352c43fd431d18d05d46f559f217f4725",
-          "size": 874806
+          "file": "native/crates/glam-0.33.12.crate",
+          "url": "https://static.crates.io/crates/glam/glam-0.33.12.crate",
+          "sha256": "37bfe73dc8ec21f54d181e5a60554327ec3f1c600c455a75ccbfc65d2106a6c4",
+          "size": 833998
         },
         {
-          "file": "native/crates/glib-0.22.9.crate",
-          "url": "https://static.crates.io/crates/glib/glib-0.22.9.crate",
-          "sha256": "18b9b8d350db41f690ec1b87109f202782748bbd8ab2f2ede17cb40d29e2838c",
-          "size": 303221
+          "file": "native/crates/glib-0.22.10.crate",
+          "url": "https://static.crates.io/crates/glib/glib-0.22.10.crate",
+          "sha256": "e4cf9e5bd8713f1990a92c422998826e0fb34824277b46bc59757373483c6694",
+          "size": 304373
         },
         {
           "file": "native/crates/glib-macros-0.22.9.crate",
@@ -839,46 +851,46 @@
           "size": 7185
         },
         {
-          "file": "native/crates/icu_collections-2.3.0.crate",
-          "url": "https://static.crates.io/crates/icu_collections/icu_collections-2.3.0.crate",
-          "sha256": "fa68d21081c4a05d5a901a1c62add574c77048b6a1c67be3b50ce0b60d4ca513",
-          "size": 87970
+          "file": "native/crates/icu_collections-2.4.0.crate",
+          "url": "https://static.crates.io/crates/icu_collections/icu_collections-2.4.0.crate",
+          "sha256": "fe090a42a0d3140fed8c63263ed1fecc02422cb2f4bfe55cd8de2de1b8e105dd",
+          "size": 102334
         },
         {
-          "file": "native/crates/icu_locale_core-2.3.0.crate",
-          "url": "https://static.crates.io/crates/icu_locale_core/icu_locale_core-2.3.0.crate",
-          "sha256": "d56e28588da92eee5c3201a6eff33fabdd49b62269c8938d4ff050ce4d900deb",
-          "size": 80250
+          "file": "native/crates/icu_locale_core-2.4.0.crate",
+          "url": "https://static.crates.io/crates/icu_locale_core/icu_locale_core-2.4.0.crate",
+          "sha256": "25d29b57c17c6528d0dc4c2141cfa2d08200465acb537a3909c8b9b8a4a984c0",
+          "size": 80269
         },
         {
-          "file": "native/crates/icu_normalizer-2.3.0.crate",
-          "url": "https://static.crates.io/crates/icu_normalizer/icu_normalizer-2.3.0.crate",
-          "sha256": "12f9cf5f235641ed274641dd81c3f28d870e276763d0797aeeab72317b1c646f",
-          "size": 530595
+          "file": "native/crates/icu_normalizer-2.4.0.crate",
+          "url": "https://static.crates.io/crates/icu_normalizer/icu_normalizer-2.4.0.crate",
+          "sha256": "404a3b8c486f205c87fe7f23ab6894d84a4ad76d6e4671ae1981ba7def87c599",
+          "size": 536741
         },
         {
-          "file": "native/crates/icu_normalizer_data-2.3.0.crate",
-          "url": "https://static.crates.io/crates/icu_normalizer_data/icu_normalizer_data-2.3.0.crate",
-          "sha256": "1563da1ed3e0b3bf3d74c9b85917ac9c56464d2f57242270c09c9e752f8021a0",
-          "size": 67215
+          "file": "native/crates/icu_normalizer_data-2.4.0.crate",
+          "url": "https://static.crates.io/crates/icu_normalizer_data/icu_normalizer_data-2.4.0.crate",
+          "sha256": "20f0088bfb7441f7a37fa0c9e20cb1e9cba1cac6b9ce8cd2a6dc44294f8e8cbc",
+          "size": 68011
         },
         {
-          "file": "native/crates/icu_properties-2.3.0.crate",
-          "url": "https://static.crates.io/crates/icu_properties/icu_properties-2.3.0.crate",
-          "sha256": "7e7ca276ad3145661a65914e6daf131ca5120cd3dcee8f8f3214b8875184a148",
-          "size": 102637
+          "file": "native/crates/icu_properties-2.4.0.crate",
+          "url": "https://static.crates.io/crates/icu_properties/icu_properties-2.4.0.crate",
+          "sha256": "2ea83d991c56158f7cf898bf86436c1dfe7c07ee82fe88951f2695c9f37a379f",
+          "size": 146217
         },
         {
-          "file": "native/crates/icu_properties_data-2.3.0.crate",
-          "url": "https://static.crates.io/crates/icu_properties_data/icu_properties_data-2.3.0.crate",
-          "sha256": "e590f038c1464a96894fd6d10127e90a8be4509f56ff7ecef851b15cee0b7caa",
-          "size": 169152
+          "file": "native/crates/icu_properties_data-2.4.0.crate",
+          "url": "https://static.crates.io/crates/icu_properties_data/icu_properties_data-2.4.0.crate",
+          "sha256": "b98f29af82d02b163fe50161388350e743bb3107cc8e8c2f7314cb505faddfcf",
+          "size": 186846
         },
         {
-          "file": "native/crates/icu_provider-2.3.1.crate",
-          "url": "https://static.crates.io/crates/icu_provider/icu_provider-2.3.1.crate",
-          "sha256": "d27bbb9d3abbefac45d55f647c9de1d44aafcd1186eb91879afef17c396c3e73",
-          "size": 52447
+          "file": "native/crates/icu_provider-2.4.0.crate",
+          "url": "https://static.crates.io/crates/icu_provider/icu_provider-2.4.0.crate",
+          "sha256": "413099315636c588ee8f011190b329b971a09a8fae9d157e01dcae8379468514",
+          "size": 52461
         },
         {
           "file": "native/crates/idna-1.1.0.crate",
@@ -911,10 +923,10 @@
           "size": 103014
         },
         {
-          "file": "native/crates/inout-0.2.2.crate",
-          "url": "https://static.crates.io/crates/inout/inout-0.2.2.crate",
-          "sha256": "4250ce6452e92010fdf7268ccc5d14faa80bb12fc741938534c58f16804e03c7",
-          "size": 12547
+          "file": "native/crates/inout-0.2.5.crate",
+          "url": "https://static.crates.io/crates/inout/inout-0.2.5.crate",
+          "sha256": "3b5cf4372d022092674a83b8febf5865f7a573cc0c5baec5e49c879b6a20978f",
+          "size": 13849
         },
         {
           "file": "native/crates/is_terminal_polyfill-1.70.2.crate",
@@ -941,10 +953,10 @@
           "size": 15935
         },
         {
-          "file": "native/crates/jiff-0.2.37.crate",
-          "url": "https://static.crates.io/crates/jiff/jiff-0.2.37.crate",
-          "sha256": "0ab1baf72f08796de0260609515130699b890ac25f30e610ad894bc5856cafdb",
-          "size": 674376
+          "file": "native/crates/jiff-0.2.38.crate",
+          "url": "https://static.crates.io/crates/jiff/jiff-0.2.38.crate",
+          "sha256": "b2b005715dcbeb0089a3c0dab99f2ff1cc3b2525323552703d648585d342a383",
+          "size": 678074
         },
         {
           "file": "native/crates/jiff-core-0.1.1.crate",
@@ -953,16 +965,16 @@
           "size": 129192
         },
         {
-          "file": "native/crates/jiff-static-0.2.37.crate",
-          "url": "https://static.crates.io/crates/jiff-static/jiff-static-0.2.37.crate",
-          "sha256": "378268a1116ad67ae6228701118ac9f491d78fda38a40a1f1a9e1348de6f7212",
-          "size": 8063
+          "file": "native/crates/jiff-static-0.2.38.crate",
+          "url": "https://static.crates.io/crates/jiff-static/jiff-static-0.2.38.crate",
+          "sha256": "2cc9817253cf7c7ee4684451bd327e88d6f3658014e54a29198625590650695c",
+          "size": 8064
         },
         {
-          "file": "native/crates/jiff-tzdb-0.1.8.crate",
-          "url": "https://static.crates.io/crates/jiff-tzdb/jiff-tzdb-0.1.8.crate",
-          "sha256": "142bd39932ad231f10513df9ab62661fead8719872150b7ad02a2df79f4e141e",
-          "size": 62066
+          "file": "native/crates/jiff-tzdb-0.1.9.crate",
+          "url": "https://static.crates.io/crates/jiff-tzdb/jiff-tzdb-0.1.9.crate",
+          "sha256": "fa8377070c6bae868759445e5a77f66d84f0b72f3a054bfb00e6d038b8282da7",
+          "size": 62876
         },
         {
           "file": "native/crates/jiff-tzdb-platform-0.1.3.crate",
@@ -977,10 +989,10 @@
           "size": 28890
         },
         {
-          "file": "native/crates/js-sys-0.3.105.crate",
-          "url": "https://static.crates.io/crates/js-sys/js-sys-0.3.105.crate",
-          "sha256": "ce57d20d1ea864ce2ac172ab472d409214f4fd359f0b2a2775abdf522e2af99e",
-          "size": 113002
+          "file": "native/crates/js-sys-0.3.106.crate",
+          "url": "https://static.crates.io/crates/js-sys/js-sys-0.3.106.crate",
+          "sha256": "7883d941dae510fb2d978fc3fe018c71c9e2892fd38854de3e8b92c2e5ad9cc5",
+          "size": 113772
         },
         {
           "file": "native/crates/language-tags-0.3.2.crate",
@@ -989,16 +1001,16 @@
           "size": 53420
         },
         {
-          "file": "native/crates/lazy_static-1.5.0.crate",
-          "url": "https://static.crates.io/crates/lazy_static/lazy_static-1.5.0.crate",
-          "sha256": "bbd2bcb4c963f2ddae06a2efc7e9f3591312473c50c6685e1f298068316e66fe",
-          "size": 14025
+          "file": "native/crates/lazy_static-1.5.1.crate",
+          "url": "https://static.crates.io/crates/lazy_static/lazy_static-1.5.1.crate",
+          "sha256": "20870f649af7073d53e38067b2a84312175d56ea15217e1b15bc83506ec50afb",
+          "size": 13937
         },
         {
-          "file": "native/crates/libc-0.2.189.crate",
-          "url": "https://static.crates.io/crates/libc/libc-0.2.189.crate",
-          "sha256": "3eaf3ede3fee6db1a4c2ee091bf8a8b4dccdc6d17f656fb07896ee72867612f2",
-          "size": 851502
+          "file": "native/crates/libc-0.2.191.crate",
+          "url": "https://static.crates.io/crates/libc/libc-0.2.191.crate",
+          "sha256": "65cd87c9a6d60536580b316ad985726104730a5151c99845f2490428ef91240a",
+          "size": 855401
         },
         {
           "file": "native/crates/libfuzzer-sys-0.4.13.crate",
@@ -1107,18 +1119,6 @@
           "url": "https://static.crates.io/crates/mp4parse/mp4parse-0.17.0.crate",
           "sha256": "63a35203d3c6ce92d5251c77520acb2e57108c88728695aa883f70023624c570",
           "size": 82408
-        },
-        {
-          "file": "native/crates/multiversion-0.9.0.crate",
-          "url": "https://static.crates.io/crates/multiversion/multiversion-0.9.0.crate",
-          "sha256": "b4ca4bea16ffc3f443cf7d866912118196bfef4c6a1556ca00f9f9b00bb43f7c",
-          "size": 18538
-        },
-        {
-          "file": "native/crates/multiversion-macros-0.9.0.crate",
-          "url": "https://static.crates.io/crates/multiversion-macros/multiversion-macros-0.9.0.crate",
-          "sha256": "0d416831a7317ef4b08bee00b69cbbb9c8763da7959a7026244d6266869f9c83",
-          "size": 15865
         },
         {
           "file": "native/crates/multiversion_no_op-1.0.0.crate",
@@ -1379,16 +1379,10 @@
           "size": 10420
         },
         {
-          "file": "native/crates/powerfmt-0.2.0.crate",
-          "url": "https://static.crates.io/crates/powerfmt/powerfmt-0.2.0.crate",
-          "sha256": "439ee305def115ba05938db6eb1644ff94165c5ab5e9420d1c1bcedbba909391",
-          "size": 15165
-        },
-        {
-          "file": "native/crates/ppv-lite86-0.2.21.crate",
-          "url": "https://static.crates.io/crates/ppv-lite86/ppv-lite86-0.2.21.crate",
-          "sha256": "85eae3c4ed2f50dcfe72643da4befc30deadb458a9b590d720cde2f2b1e97da9",
-          "size": 22522
+          "file": "native/crates/powerfmt-0.2.1.crate",
+          "url": "https://static.crates.io/crates/powerfmt/powerfmt-0.2.1.crate",
+          "sha256": "4a6394b9e965e73d0a289ee54f589087e2c676aedf60885baf52c76b771e4958",
+          "size": 16184
         },
         {
           "file": "native/crates/precomputed-hash-0.1.1.crate",
@@ -1421,16 +1415,22 @@
           "size": 78952
         },
         {
+          "file": "native/crates/proc-macro-crate-3.5.0.crate",
+          "url": "https://static.crates.io/crates/proc-macro-crate/proc-macro-crate-3.5.0.crate",
+          "sha256": "e67ba7e9b2b56446f1d419b1d807906278ffa1a658a8a5d8a39dcb1f5a78614f",
+          "size": 12709
+        },
+        {
           "file": "native/crates/proc-macro2-1.0.107.crate",
           "url": "https://static.crates.io/crates/proc-macro2/proc-macro2-1.0.107.crate",
           "sha256": "985e7ec9bb745e6ce6535b544d84d6cd6f7ad8bd711c398938ae983b91a766d9",
           "size": 59588
         },
         {
-          "file": "native/crates/proptest-1.11.0.crate",
-          "url": "https://static.crates.io/crates/proptest/proptest-1.11.0.crate",
-          "sha256": "4b45fcc2344c680f5025fe57779faef368840d0bd1f42f216291f0dc4ace4744",
-          "size": 207859
+          "file": "native/crates/proptest-1.12.0.crate",
+          "url": "https://static.crates.io/crates/proptest/proptest-1.12.0.crate",
+          "sha256": "b8530004ccb15eae51c7e40009fbe317f341f804db54dc033eec1c50be28cfa0",
+          "size": 213842
         },
         {
           "file": "native/crates/pxfm-0.1.30.crate",
@@ -1457,34 +1457,16 @@
           "size": 31622
         },
         {
-          "file": "native/crates/r-efi-5.3.0.crate",
-          "url": "https://static.crates.io/crates/r-efi/r-efi-5.3.0.crate",
-          "sha256": "69cdb34c158ceb288df11e18b4bd39de994f6657d83847bdffdbd7f346754b0f",
-          "size": 64532
-        },
-        {
           "file": "native/crates/r-efi-6.0.0.crate",
           "url": "https://static.crates.io/crates/r-efi/r-efi-6.0.0.crate",
           "sha256": "f8dcc9c7d52a811697d2151c701e0d08956f92b0e24136cf4cf27b57a6a0d9bf",
           "size": 65303
         },
         {
-          "file": "native/crates/rand-0.10.2.crate",
-          "url": "https://static.crates.io/crates/rand/rand-0.10.2.crate",
-          "sha256": "c7f5fa3a058cd35567ef9bfa5e75732bee0f9e4c55fa90477bef2dfcdbc4be80",
-          "size": 104493
-        },
-        {
-          "file": "native/crates/rand-0.9.5.crate",
-          "url": "https://static.crates.io/crates/rand/rand-0.9.5.crate",
-          "sha256": "b9ef1d0d795eb7d84685bca4f72f3649f064e6641543d3a8c415898726a57b41",
-          "size": 100216
-        },
-        {
-          "file": "native/crates/rand_chacha-0.9.0.crate",
-          "url": "https://static.crates.io/crates/rand_chacha/rand_chacha-0.9.0.crate",
-          "sha256": "d3022b5f1df60f26e1ffddd6c66e8aa15de382ae63b3a0c1bfc0e4d3e3f325cb",
-          "size": 18258
+          "file": "native/crates/rand-0.10.3.crate",
+          "url": "https://static.crates.io/crates/rand/rand-0.10.3.crate",
+          "sha256": "65c9fb96cbc91e3478eaae79a69fcd3f1ae4ad052e471fe6732fff548984b4af",
+          "size": 105994
         },
         {
           "file": "native/crates/rand_core-0.10.1.crate",
@@ -1493,16 +1475,10 @@
           "size": 22833
         },
         {
-          "file": "native/crates/rand_core-0.9.5.crate",
-          "url": "https://static.crates.io/crates/rand_core/rand_core-0.9.5.crate",
-          "sha256": "76afc826de14238e6e8c374ddcc1fa19e374fd8dd986b0d2af0d02377261d83c",
-          "size": 24129
-        },
-        {
-          "file": "native/crates/rand_xorshift-0.4.0.crate",
-          "url": "https://static.crates.io/crates/rand_xorshift/rand_xorshift-0.4.0.crate",
-          "sha256": "513962919efc330f829edb2535844d1b912b0fbe2ca165d613e4e8788bb05a5a",
-          "size": 10262
+          "file": "native/crates/rand_xorshift-0.5.0.crate",
+          "url": "https://static.crates.io/crates/rand_xorshift/rand_xorshift-0.5.0.crate",
+          "sha256": "60aa6af80be32871323012e02e6e65f8a7cc7890931ae421d217ad8fe0df2ccf",
+          "size": 10371
         },
         {
           "file": "native/crates/rangemap-1.8.0.crate",
@@ -1643,16 +1619,16 @@
           "size": 59864
         },
         {
-          "file": "native/crates/serde_json-1.0.151.crate",
-          "url": "https://static.crates.io/crates/serde_json/serde_json-1.0.151.crate",
-          "sha256": "c841b55ecdae098c80dcae9cf767f6f8a0c2cdb3416bbef72181df4d0fe73f14",
-          "size": 156556
+          "file": "native/crates/serde_json-1.0.154.crate",
+          "url": "https://static.crates.io/crates/serde_json/serde_json-1.0.154.crate",
+          "sha256": "e7e9cc8b1b85264074fbcc02a88680c4096b1e47df8f739dceb03bf482f04bd6",
+          "size": 158079
         },
         {
-          "file": "native/crates/serde_spanned-1.1.1.crate",
-          "url": "https://static.crates.io/crates/serde_spanned/serde_spanned-1.1.1.crate",
-          "sha256": "6662b5879511e06e8999a8a235d848113e942c9124f211511b16466ee2995f26",
-          "size": 11025
+          "file": "native/crates/serde_spanned-1.1.2.crate",
+          "url": "https://static.crates.io/crates/serde_spanned/serde_spanned-1.1.2.crate",
+          "sha256": "4e7523beb55eece201a2356bee0bbca0d1ab466c14c07703b2e0ee6d42cb0c2c",
+          "size": 11124
         },
         {
           "file": "native/crates/servo_arc-0.4.3.crate",
@@ -1661,10 +1637,10 @@
           "size": 17887
         },
         {
-          "file": "native/crates/sha2-0.11.0.crate",
-          "url": "https://static.crates.io/crates/sha2/sha2-0.11.0.crate",
-          "sha256": "446ba717509524cb3f22f17ecc096f10f4822d76ab5c0b9822c5f9c284e825f4",
-          "size": 33969
+          "file": "native/crates/sha2-0.11.1.crate",
+          "url": "https://static.crates.io/crates/sha2/sha2-0.11.1.crate",
+          "sha256": "47d7069beb7d6ac7b9acd1039986e73443f24234f41074da099d6f994ac9ad19",
+          "size": 32748
         },
         {
           "file": "native/crates/shell-words-1.1.1.crate",
@@ -1697,10 +1673,10 @@
           "size": 28488
         },
         {
-          "file": "native/crates/siphasher-1.0.3.crate",
-          "url": "https://static.crates.io/crates/siphasher/siphasher-1.0.3.crate",
-          "sha256": "8ee5873ec9cce0195efcb7a4e9507a04cd49aec9c83d0389df45b1ef7ba2e649",
-          "size": 11643
+          "file": "native/crates/siphasher-1.0.4.crate",
+          "url": "https://static.crates.io/crates/siphasher/siphasher-1.0.4.crate",
+          "sha256": "33f4fe9184a62d842c9ef383018f3306d8ba224fd9d836f56d7288308847c256",
+          "size": 16131
         },
         {
           "file": "native/crates/slab-0.4.12.crate",
@@ -1709,10 +1685,10 @@
           "size": 19080
         },
         {
-          "file": "native/crates/smallvec-1.16.1.crate",
-          "url": "https://static.crates.io/crates/smallvec/smallvec-1.16.1.crate",
-          "sha256": "ba467056f1b547ed52077911161fc86985becbc60e8e1857c8a144dab0def891",
-          "size": 32694
+          "file": "native/crates/smallvec-1.16.4.crate",
+          "url": "https://static.crates.io/crates/smallvec/smallvec-1.16.4.crate",
+          "sha256": "d0d5d4b1981b8bbbb7aed204cae5726d683d5d6ac7e74ec54122ea28f315e7c8",
+          "size": 34822
         },
         {
           "file": "native/crates/stable_deref_trait-1.2.1.crate",
@@ -1763,10 +1739,10 @@
           "size": 307407
         },
         {
-          "file": "native/crates/syn-3.0.6.crate",
-          "url": "https://static.crates.io/crates/syn/syn-3.0.6.crate",
-          "sha256": "8593e8e72159ed2257d083c7a454a85cbf854f37a0966d8d483aff8c8a3ebcee",
-          "size": 313821
+          "file": "native/crates/syn-3.0.9.crate",
+          "url": "https://static.crates.io/crates/syn/syn-3.0.9.crate",
+          "sha256": "d78c8dee4c7bf0e14673097256fed6142ce9d3b85a408189d07482442145823b",
+          "size": 313970
         },
         {
           "file": "native/crates/synstructure-0.14.0.crate",
@@ -1781,10 +1757,10 @@
           "size": 30092
         },
         {
-          "file": "native/crates/system-deps-9.0.0.crate",
-          "url": "https://static.crates.io/crates/system-deps/system-deps-9.0.0.crate",
-          "sha256": "8a0dae2cbca1f0ff93795713cfe0a4c02f760e3c0b8ae2ab4ec4045808ff429f",
-          "size": 63166
+          "file": "native/crates/system-deps-9.0.1.crate",
+          "url": "https://static.crates.io/crates/system-deps/system-deps-9.0.1.crate",
+          "sha256": "db551ad38aac61d5e0343e0eeeb0163be3115c4e23b6a025959570ee0c03c67d",
+          "size": 67081
         },
         {
           "file": "native/crates/target-lexicon-0.13.5.crate",
@@ -1811,16 +1787,16 @@
           "size": 8498
         },
         {
-          "file": "native/crates/thiserror-2.0.20.crate",
-          "url": "https://static.crates.io/crates/thiserror/thiserror-2.0.20.crate",
-          "sha256": "ec86235f5fcc2a73650310756d2ac5b138a5780bbbdfae3eeccec992c435ba4f",
-          "size": 28969
+          "file": "native/crates/thiserror-2.0.21.crate",
+          "url": "https://static.crates.io/crates/thiserror/thiserror-2.0.21.crate",
+          "sha256": "09e52cb86a36cede5cb101bf8908837b3e4c6e5e59fe7fd85c23fb56200d189e",
+          "size": 29021
         },
         {
-          "file": "native/crates/thiserror-impl-2.0.20.crate",
-          "url": "https://static.crates.io/crates/thiserror-impl/thiserror-impl-2.0.20.crate",
-          "sha256": "bc04cd3e1236dd4a98afca4569f2deb3f120e5422a4023be2cb683f8486292af",
-          "size": 21436
+          "file": "native/crates/thiserror-impl-2.0.21.crate",
+          "url": "https://static.crates.io/crates/thiserror-impl/thiserror-impl-2.0.21.crate",
+          "sha256": "fe5197923287db20a58125f0bc85c062f7f2c892de97b18c356f9efb14b28524",
+          "size": 21637
         },
         {
           "file": "native/crates/time-0.3.55.crate",
@@ -1841,10 +1817,10 @@
           "size": 33664
         },
         {
-          "file": "native/crates/tinystr-0.8.4.crate",
-          "url": "https://static.crates.io/crates/tinystr/tinystr-0.8.4.crate",
-          "sha256": "b1e27c91459209c2986af3dcf603a5a74a4368754ce37414f59acc971167f643",
-          "size": 25003
+          "file": "native/crates/tinystr-0.8.5.crate",
+          "url": "https://static.crates.io/crates/tinystr/tinystr-0.8.5.crate",
+          "sha256": "abc840c238154d58f9e86b2792261edfde565a17696e1cda1a449de27979801a",
+          "size": 25049
         },
         {
           "file": "native/crates/tinytemplate-1.2.1.crate",
@@ -1859,28 +1835,34 @@
           "size": 60306
         },
         {
-          "file": "native/crates/toml-1.1.6+spec-1.1.0.crate",
-          "url": "https://static.crates.io/crates/toml/toml-1.1.6+spec-1.1.0.crate",
-          "sha256": "920602543f0911ab71da12c50d59701da54c196d1a2bf5cb4b75667f137a406a",
-          "size": 55947
+          "file": "native/crates/toml-1.1.8+spec-1.1.0.crate",
+          "url": "https://static.crates.io/crates/toml/toml-1.1.8+spec-1.1.0.crate",
+          "sha256": "20489e00e4d8741d6be680764cc12e270655e375a20d1011e844a9c3379e678d",
+          "size": 56518
         },
         {
-          "file": "native/crates/toml_datetime-1.1.1+spec-1.1.0.crate",
-          "url": "https://static.crates.io/crates/toml_datetime/toml_datetime-1.1.1+spec-1.1.0.crate",
-          "sha256": "3165f65f62e28e0115a00b2ebdd37eb6f3b641855f9d636d3cd4103767159ad7",
-          "size": 17982
+          "file": "native/crates/toml_datetime-1.1.2+spec-1.1.0.crate",
+          "url": "https://static.crates.io/crates/toml_datetime/toml_datetime-1.1.2+spec-1.1.0.crate",
+          "sha256": "2b86d767906c6c42421dcba507eb9d203e779497710a47782a224bb871653053",
+          "size": 18204
         },
         {
-          "file": "native/crates/toml_parser-1.1.3+spec-1.1.0.crate",
-          "url": "https://static.crates.io/crates/toml_parser/toml_parser-1.1.3+spec-1.1.0.crate",
-          "sha256": "1d38ac1cf9b95face32296c0a3ede1fdc270627c9d9c02a7274dd6d960dc4d56",
-          "size": 35888
+          "file": "native/crates/toml_edit-0.25.17+spec-1.1.0.crate",
+          "url": "https://static.crates.io/crates/toml_edit/toml_edit-0.25.17+spec-1.1.0.crate",
+          "sha256": "e3641d5bbb5349a79e1020a242d251efbc546ad8048d133958323ce9c40a9c9c",
+          "size": 68812
         },
         {
-          "file": "native/crates/toml_writer-1.1.2+spec-1.1.0.crate",
-          "url": "https://static.crates.io/crates/toml_writer/toml_writer-1.1.2+spec-1.1.0.crate",
-          "sha256": "7d56353a2a665ad0f41a421187180aab746c8c325620617ad883a99a1cbe66d2",
-          "size": 18968
+          "file": "native/crates/toml_parser-1.1.5+spec-1.1.0.crate",
+          "url": "https://static.crates.io/crates/toml_parser/toml_parser-1.1.5+spec-1.1.0.crate",
+          "sha256": "baa693a8032d7e1cada7d0041e96126df243179ff061456783ac7f12bda4744c",
+          "size": 36159
+        },
+        {
+          "file": "native/crates/toml_writer-1.1.3+spec-1.1.0.crate",
+          "url": "https://static.crates.io/crates/toml_writer/toml_writer-1.1.3+spec-1.1.0.crate",
+          "sha256": "06bdbd8cfc056b8d2e2e85f29b56a3bdbecb527cef81eb39e3e7b98af4652770",
+          "size": 19114
         },
         {
           "file": "native/crates/typenum-1.20.1.crate",
@@ -1901,16 +1883,16 @@
           "size": 58300
         },
         {
-          "file": "native/crates/unicode-ident-1.0.26.crate",
-          "url": "https://static.crates.io/crates/unicode-ident/unicode-ident-1.0.26.crate",
-          "sha256": "d245f478577f809a851594d02313b640fb437e0bb33866753cff937863096954",
-          "size": 48425
+          "file": "native/crates/unicode-ident-1.0.27.crate",
+          "url": "https://static.crates.io/crates/unicode-ident/unicode-ident-1.0.27.crate",
+          "sha256": "a2c754d6c33795a1c324727428e5a7dedb5b06195f9890bdbcba760d3e246563",
+          "size": 48807
         },
         {
-          "file": "native/crates/unicode-normalization-0.1.25.crate",
-          "url": "https://static.crates.io/crates/unicode-normalization/unicode-normalization-0.1.25.crate",
-          "sha256": "5fd4f6878c9cb28d874b009da9e8d183b5abc80117c40bbd187a1fde336be6e8",
-          "size": 128462
+          "file": "native/crates/unicode-normalization-0.1.26.crate",
+          "url": "https://static.crates.io/crates/unicode-normalization/unicode-normalization-0.1.26.crate",
+          "sha256": "75cd3fb03d5288b3ba9a1ee103ac7e9cbb59f0b03d64f8ddfcc04dd42758a85d",
+          "size": 130122
         },
         {
           "file": "native/crates/unicode-properties-0.1.4.crate",
@@ -1961,40 +1943,34 @@
           "size": 23951
         },
         {
-          "file": "native/crates/wasip2-1.0.4+wasi-0.2.12.crate",
-          "url": "https://static.crates.io/crates/wasip2/wasip2-1.0.4+wasi-0.2.12.crate",
-          "sha256": "b67efb37e106e55ce722a510d6b5f9c17f083e5fc79afc2badeb12cc313d9487",
-          "size": 135311
+          "file": "native/crates/wasm-bindgen-0.2.129.crate",
+          "url": "https://static.crates.io/crates/wasm-bindgen/wasm-bindgen-0.2.129.crate",
+          "sha256": "9bb54f33acc68fd454578d9820b0bde1a1a3d17aa17bb7b6595806d02886d409",
+          "size": 70859
         },
         {
-          "file": "native/crates/wasm-bindgen-0.2.128.crate",
-          "url": "https://static.crates.io/crates/wasm-bindgen/wasm-bindgen-0.2.128.crate",
-          "sha256": "aecb87a33d3b0c5e3b7aa46336eaf486cffafbd281b195e4c8b80d50df2351bf",
-          "size": 70345
+          "file": "native/crates/wasm-bindgen-macro-0.2.129.crate",
+          "url": "https://static.crates.io/crates/wasm-bindgen-macro/wasm-bindgen-macro-0.2.129.crate",
+          "sha256": "2e29d0c35b16e224a7eeb5cd2d25e3e1968fbd65604117b44d3b789d00ee8535",
+          "size": 9612
         },
         {
-          "file": "native/crates/wasm-bindgen-macro-0.2.128.crate",
-          "url": "https://static.crates.io/crates/wasm-bindgen-macro/wasm-bindgen-macro-0.2.128.crate",
-          "sha256": "a690d511e3c1a8b3a55e33511e3c2c00c78415cd23650f32b808627f5696b9ed",
-          "size": 9595
+          "file": "native/crates/wasm-bindgen-macro-support-0.2.129.crate",
+          "url": "https://static.crates.io/crates/wasm-bindgen-macro-support/wasm-bindgen-macro-support-0.2.129.crate",
+          "sha256": "6f501a8bc3719dba86ef8ae4728879c08001bea749eb1333ac5b91e040e2a6b7",
+          "size": 120366
         },
         {
-          "file": "native/crates/wasm-bindgen-macro-support-0.2.128.crate",
-          "url": "https://static.crates.io/crates/wasm-bindgen-macro-support/wasm-bindgen-macro-support-0.2.128.crate",
-          "sha256": "411e4887f0071ef2d2164a9d5fdf2d20efbef78fccd3a78b0c10a1dc5295e48a",
-          "size": 118512
+          "file": "native/crates/wasm-bindgen-shared-0.2.129.crate",
+          "url": "https://static.crates.io/crates/wasm-bindgen-shared/wasm-bindgen-shared-0.2.129.crate",
+          "sha256": "23f0c9c52aa7cd7d77769a4cfe2a9adb1b331f489a41d912ce14513d5ab995c6",
+          "size": 13023
         },
         {
-          "file": "native/crates/wasm-bindgen-shared-0.2.128.crate",
-          "url": "https://static.crates.io/crates/wasm-bindgen-shared/wasm-bindgen-shared-0.2.128.crate",
-          "sha256": "81941cd78d0c92026c33e5e01312845a4cb1e9af3407f9134b100dd03144103e",
-          "size": 12994
-        },
-        {
-          "file": "native/crates/web-sys-0.3.105.crate",
-          "url": "https://static.crates.io/crates/web-sys/web-sys-0.3.105.crate",
-          "sha256": "9fbddc4a036f00ec4f18c83445bd3115cb306a91da554919a099d9222fe4a7f8",
-          "size": 682289
+          "file": "native/crates/web-sys-0.3.106.crate",
+          "url": "https://static.crates.io/crates/web-sys/web-sys-0.3.106.crate",
+          "sha256": "88261b9deccee56594c11a3460c462c41f58d148598fe70ad77070126a68aba4",
+          "size": 682645
         },
         {
           "file": "native/crates/web_atoms-0.2.6.crate",
@@ -2093,12 +2069,6 @@
           "size": 188513
         },
         {
-          "file": "native/crates/wit-bindgen-0.57.1.crate",
-          "url": "https://static.crates.io/crates/wit-bindgen/wit-bindgen-0.57.1.crate",
-          "sha256": "1ebf944e87a7c253233ad6766e082e3cd714b5d03812acc24c318f549614536e",
-          "size": 71227
-        },
-        {
           "file": "native/crates/writeable-0.6.4.crate",
           "url": "https://static.crates.io/crates/writeable/writeable-0.6.4.crate",
           "sha256": "3ad82d2a33cdc9674dc7465672f271e096168fcdbe0f799d9e6db8c5892679dc",
@@ -2123,28 +2093,28 @@
           "size": 7821
         },
         {
-          "file": "native/crates/yoke-0.8.3.crate",
-          "url": "https://static.crates.io/crates/yoke/yoke-0.8.3.crate",
-          "sha256": "709fe23a0424b6a435d82152b1bd3fdfb0833487d5fa90d05d42762a9891fef5",
-          "size": 33132
+          "file": "native/crates/yoke-0.8.4.crate",
+          "url": "https://static.crates.io/crates/yoke/yoke-0.8.4.crate",
+          "sha256": "417ef3fcf6c300b7dbd25c85531a746931c02ad536f3cf4786ed1e88223340b3",
+          "size": 33270
         },
         {
-          "file": "native/crates/yoke-derive-0.8.3.crate",
-          "url": "https://static.crates.io/crates/yoke-derive/yoke-derive-0.8.3.crate",
-          "sha256": "33811428bee40dbceb6d545e95754741d17a6aef9a4849f0fd62e2ba4f412a78",
-          "size": 15106
+          "file": "native/crates/yoke-derive-0.8.4.crate",
+          "url": "https://static.crates.io/crates/yoke-derive/yoke-derive-0.8.4.crate",
+          "sha256": "ec8ebde2db3681e8c9980cc27822030e68752690ddfa9473e739aeb4dbde6d71",
+          "size": 15054
         },
         {
-          "file": "native/crates/zerocopy-0.8.57.crate",
-          "url": "https://static.crates.io/crates/zerocopy/zerocopy-0.8.57.crate",
-          "sha256": "d35102a9f36d089ccae9e4c6802bc118be4487b80aaffc0ab4e0cf5ce92d2873",
-          "size": 285690
+          "file": "native/crates/zerocopy-0.8.63.crate",
+          "url": "https://static.crates.io/crates/zerocopy/zerocopy-0.8.63.crate",
+          "sha256": "e5fe1f8f1b06191a00962174c61aa5005e0bb391a6d80d07e24d115c01a92ed8",
+          "size": 333272
         },
         {
-          "file": "native/crates/zerocopy-derive-0.8.57.crate",
-          "url": "https://static.crates.io/crates/zerocopy-derive/zerocopy-derive-0.8.57.crate",
-          "sha256": "146c01f5ab44258da43cf276c74a2763db2ff3969c9c652c3f2de07041d0b2bc",
-          "size": 106175
+          "file": "native/crates/zerocopy-derive-0.8.63.crate",
+          "url": "https://static.crates.io/crates/zerocopy-derive/zerocopy-derive-0.8.63.crate",
+          "sha256": "863ad3ac83293fb4d740aedbfdc9240dd8d1a50c1099acd76ce80ce7c7230c7f",
+          "size": 137261
         },
         {
           "file": "native/crates/zerofrom-0.1.8.crate",
@@ -2165,16 +2135,16 @@
           "size": 84204
         },
         {
-          "file": "native/crates/zerovec-0.11.8.crate",
-          "url": "https://static.crates.io/crates/zerovec/zerovec-0.11.8.crate",
-          "sha256": "bb0464e17806c1d976d5cba29399c7f08e516e279e2ba493f63123b5fca67dd8",
-          "size": 130820
+          "file": "native/crates/zerovec-0.11.9.crate",
+          "url": "https://static.crates.io/crates/zerovec/zerovec-0.11.9.crate",
+          "sha256": "f58a2799cfe9a1670c7ea8edbd52ef8edb93cb37a7f83bf31ba9e35d9dae6a40",
+          "size": 132005
         },
         {
-          "file": "native/crates/zerovec-derive-0.11.6.crate",
-          "url": "https://static.crates.io/crates/zerovec-derive/zerovec-derive-0.11.6.crate",
-          "sha256": "34df6fc39dbd26ddc9c10e6a2984476e13acce22e64e4487636ef494369225da",
-          "size": 23102
+          "file": "native/crates/zerovec-derive-0.11.7.crate",
+          "url": "https://static.crates.io/crates/zerovec-derive/zerovec-derive-0.11.7.crate",
+          "sha256": "c3743ddbf47738d929cd1ae2e199d40d0162979dfe31aef8ae646d2bf00bf97a",
+          "size": 23232
         },
         {
           "file": "native/crates/zlib-rs-0.6.8.crate",
@@ -2201,34 +2171,34 @@
           "size": 88879
         },
         {
-          "file": "native/expat-2.8.5.tar.xz",
-          "url": "https://github.com/libexpat/libexpat/releases/download/R_2_8_5/expat-2.8.5.tar.xz",
-          "sha256": "1e727b8933ec51a77a9a9d9afcf8e688bce45d907c13e36ab7393fe36e703182",
-          "size": 528380
+          "file": "native/expat-2.11.0.tar.xz",
+          "url": "https://github.com/libexpat/libexpat/releases/download/R_2_11_0/expat-2.11.0.tar.xz",
+          "sha256": "61e7614b602201c28a189dafee78f5bceaee192bbde46a930752ff09cf5542fa",
+          "size": 559812
         },
         {
-          "file": "native/fontconfig-2.18.3.tar.gz",
-          "url": "https://gitlab.freedesktop.org/fontconfig/fontconfig/-/archive/2.18.3/fontconfig-2.18.3.tar.gz",
-          "sha256": "9ae01e1d53acdef56010c5451cd34aa41d325b2faccd8606448d8fa01b2496b3",
-          "size": 666753
+          "file": "native/fontconfig-2.18.4.tar.gz",
+          "url": "https://gitlab.freedesktop.org/fontconfig/fontconfig/-/archive/2.18.4/fontconfig-2.18.4.tar.gz",
+          "sha256": "cecf4125622ed674d5630b6deaeff43e3695afe197bdcc560363a1820d858112",
+          "size": 676378
         },
         {
-          "file": "native/freetype-2.14.3.tar.gz",
-          "url": "https://github.com/freetype/freetype/archive/VER-2-14-3.tar.gz",
-          "sha256": "dc49de6b01a266eef4876a4dd34d9842c475d3e28ff2eff63bd2fb760ab56261",
-          "size": 2515533
+          "file": "native/freetype-2.15.0.tar.gz",
+          "url": "https://github.com/freetype/freetype/archive/VER-2-15-0.tar.gz",
+          "sha256": "87c7f1f8699b91e89f773f7dcfa505b044e1dae67f62a55d4e29c3afdcac4fb8",
+          "size": 2591768
         },
         {
-          "file": "native/fribidi-1.0.17.tar.xz",
-          "url": "https://github.com/fribidi/fribidi/releases/download/v1.0.17/fribidi-1.0.17.tar.xz",
-          "sha256": "6949dcde27d41cebad1fd741fcafc36d55a1020d2d872d4a6eb3914caabbada2",
-          "size": 1203284
+          "file": "native/fribidi-1.0.18.tar.xz",
+          "url": "https://github.com/fribidi/fribidi/releases/download/v1.0.18/fribidi-1.0.18.tar.xz",
+          "sha256": "1de5e8073d035388b71d0b2d452b1da1f8caeea8a7702997b401fe1b6250727f",
+          "size": 1222656
         },
         {
-          "file": "native/glib-2.90.0.tar.xz",
-          "url": "https://download.gnome.org/sources/glib/2.90/glib-2.90.0.tar.xz",
-          "sha256": "17d15cac2af80a33271127408e0abc2748eb297c595c2a26409e81e14e7d1b8f",
-          "size": 5830480
+          "file": "native/glib-2.91.0.tar.xz",
+          "url": "https://download.gnome.org/sources/glib/2.91/glib-2.91.0.tar.xz",
+          "sha256": "f1bd54b70a58aabd408adf9bb48c5e9e2dfa7894c4c5be26ba508f088a704dcf",
+          "size": 5935904
         },
         {
           "file": "native/glib-without-gregex.patch",
@@ -2238,15 +2208,15 @@
         },
         {
           "file": "native/gvdb.tar.gz",
-          "url": "https://gitlab.gnome.org/GNOME/gvdb/-/archive/2b42fc75f09dbe1cd1057580b5782b08f2dcb400/gvdb-2b42fc75f09dbe1cd1057580b5782b08f2dcb400.tar.gz",
-          "size": 24716,
-          "sha256": "069a00aa1fc893f18423602f4e095583be5a220429f6e8a58d70511490b4b019"
+          "url": "https://gitlab.gnome.org/GNOME/gvdb/-/archive/93b9891602b0428e1303ba6e94b46de6a11314f8/gvdb-93b9891602b0428e1303ba6e94b46de6a11314f8.tar.gz",
+          "size": 26978,
+          "sha256": "77d6aa8e46185f0f8556a789f792e3add7d003b3315bf6619292316945af9a09"
         },
         {
-          "file": "native/harfbuzz-14.5.0.tar.gz",
-          "url": "https://github.com/harfbuzz/harfbuzz/archive/14.5.0.tar.gz",
-          "sha256": "97ec7488a46b974e18e08ee774af93173e7e1dbf738424796eb315ebcb735ec5",
-          "size": 38777964
+          "file": "native/harfbuzz-15.2.0.tar.gz",
+          "url": "https://github.com/harfbuzz/harfbuzz/archive/15.2.0.tar.gz",
+          "sha256": "4e0a74d85b38a5ade5e4556e00d07fbfb9fa6b0ef24816949d46518fea89e2df",
+          "size": 39627971
         },
         {
           "file": "native/highway-1.4.0.tar.gz",
@@ -2255,22 +2225,22 @@
           "size": 3691240
         },
         {
-          "file": "native/lcms2-2.19.1.tar.gz",
-          "url": "https://github.com/mm2/Little-CMS/releases/download/lcms2.19.1/lcms2-2.19.1.tar.gz",
-          "sha256": "bfc54f7bab59fbc921012014a8032e4cba4abd46db47d46b76416a8c0b2815c8",
-          "size": 5728743
+          "file": "native/lcms2-2.20.tar.gz",
+          "url": "https://github.com/mm2/Little-CMS/releases/download/lcms2.20/lcms2-2.20.tar.gz",
+          "sha256": "18ff5504fa9cc8a2b1f3591180d90ead16c8a2ea78e530523b46eab70e1ca6b9",
+          "size": 5477898
         },
         {
-          "file": "native/libaom-3.15.1.tar.gz",
-          "url": "https://storage.googleapis.com/aom-releases/libaom-3.15.1.tar.gz",
-          "sha256": "8ca0c52746174603500f0adb6f2a215d69c9ca2aab2acb3caa06fb791d8d01bf",
-          "size": 6623477
+          "file": "native/libaom-3.15.3.tar.gz",
+          "url": "https://storage.googleapis.com/aom-releases/libaom-3.15.3.tar.gz",
+          "sha256": "12c01dc731ed7b5a999e28120b45bf58a002ba3435a4ba2cfbc1e084a27c9c04",
+          "size": 6632070
         },
         {
-          "file": "native/libarchive-3.8.9.tar.xz",
-          "url": "https://github.com/libarchive/libarchive/releases/download/v3.8.9/libarchive-3.8.9.tar.xz",
-          "sha256": "888c934f9d95648ecb9163dc8e23ab80a476ecb81a8f1154704a227b5b676dde",
-          "size": 6617696
+          "file": "native/libarchive-3.8.11.tar.xz",
+          "url": "https://github.com/libarchive/libarchive/releases/download/v3.8.11/libarchive-3.8.11.tar.xz",
+          "sha256": "a3dc0872b1b39da34dc18ef1b944f0f11ffd37425d70ae04be679279f1cf43d2",
+          "size": 6754236
         },
         {
           "file": "native/libexif-0.6.26.tar.xz",
@@ -2279,40 +2249,34 @@
           "size": 1335488
         },
         {
-          "file": "native/libffi-3.8.0.tar.gz",
-          "url": "https://github.com/libffi/libffi/releases/download/v3.8.0/libffi-3.8.0.tar.gz",
-          "sha256": "7da3e2d9a171eb0a038f592ecad3ff2bb2550f3496d87b3b29ad0cf4430c0db4",
-          "size": 1581626
+          "file": "native/libffi-3.8.2.tar.gz",
+          "url": "https://github.com/libffi/libffi/releases/download/v3.8.2/libffi-3.8.2.tar.gz",
+          "sha256": "a699fda2b090c4b46cb79cf60c4dacfce480eb05742c0de66acf3af174a47f92",
+          "size": 1676680
         },
         {
-          "file": "native/libheif-1.23.5.tar.gz",
-          "url": "https://github.com/strukturag/libheif/releases/download/v1.23.5/libheif-1.23.5.tar.gz",
-          "sha256": "fd9036064c4432f0550d15072ddf34956a248279ee9aeaff0fba3fa0f77d8f1a",
-          "size": 2276803
+          "file": "native/libheif-1.23.7.tar.gz",
+          "url": "https://github.com/strukturag/libheif/releases/download/v1.23.7/libheif-1.23.7.tar.gz",
+          "sha256": "f7483e818503ea6224c8863e4a56ac02c7089021a98472c811c12aa19faf2475",
+          "size": 2439383
         },
         {
           "file": "native/libimagequant-2.4.1.tar.gz",
-          "url": "https://github.com/lovell/libimagequant/archive/v2.4.1.tar.gz",
-          "sha256": "47d2a84b7b1052975c9d50a3d4e3cacbf57b43d84a4c3131210848ead9964dfb",
-          "size": 45792
+          "url": "https://codeload.github.com/lovell/libimagequant/tar.gz/9c6eca0f62c9fe63650c1f15e527bc94b280f4d2",
+          "sha256": "5e4754a8be0a3cd7602bd02c11c755f0648a31dea4e69707c49a9ac9623e2888",
+          "size": 47479
         },
         {
-          "file": "native/libpng-1.6.58.tar.gz",
-          "url": "https://github.com/pnggroup/libpng/archive/v1.6.58.tar.gz",
-          "sha256": "a9d4df463d36a6e5f9c29bd6f4967312d17e996c1854f3511f833924eb1993cf",
-          "size": 1592190
+          "file": "native/libpng-1.6.59.tar.gz",
+          "url": "https://github.com/pnggroup/libpng/archive/v1.6.59.tar.gz",
+          "sha256": "2540302a1844ad2b2b501977abecfa850f265f97b78f065a712ab4074a89f5b5",
+          "size": 1600400
         },
         {
-          "file": "native/librsvg-2.63.2.tar.xz",
-          "url": "https://download.gnome.org/sources/librsvg/2.63/librsvg-2.63.2.tar.xz",
-          "sha256": "852b18e1a00b8605528825a27dc7748bff2a5dd254028f59dc22a34ea57e81b6",
-          "size": 6768408
-        },
-        {
-          "file": "native/librsvg-memory-limit.patch",
-          "url": "https://github.com/GNOME/librsvg/commit/9106011db93d701728ac2c9da50c9ab2c1bb5dc6.patch",
-          "sha256": "8b841d2ec8feb964fa76859075e0e0c41b69136ba143cf0d26469d9bebc19231",
-          "size": 5111
+          "file": "native/librsvg-2.63.4.tar.xz",
+          "url": "https://download.gnome.org/sources/librsvg/2.63/librsvg-2.63.4.tar.xz",
+          "sha256": "31f07d9350dad3f8964fd613c31309ac160fdef13dfac59df6fd082de78d6e8f",
+          "size": 6823168
         },
         {
           "file": "native/libtiff-4.7.2.tar.gz",
@@ -2327,10 +2291,10 @@
           "size": 1518872
         },
         {
-          "file": "native/libultrahdr-pr-383.patch",
-          "url": "https://patch-diff.githubusercontent.com/raw/google/libultrahdr/pull/383.patch",
-          "sha256": "57658db2a11ae964755e513b01db21bcfa408c350b11b3a6ef9bc8576fb749ba",
-          "size": 7567
+          "file": "native/libultrahdr-platform.patch",
+          "url": "https://github.com/google/libultrahdr/commit/7ffee24f286b40109f73fb32c17d9d8775d6c90b.patch",
+          "sha256": "03b30a16e5fc48152ef14110e04c01f34ae9cc87c66de0f60e0c5bd7b3a21cf2",
+          "size": 6305
         },
         {
           "file": "native/libwebp-1.6.0.tar.gz",
@@ -2376,15 +2340,15 @@
         },
         {
           "file": "native/sharp-libvips-recipe.tar.gz",
-          "url": "https://codeload.github.com/lovell/sharp-libvips/tar.gz/ebb95f8add54eee8bed840e3fb587e4cbec857d7",
-          "sha256": "65fdb633c2d97626352a3771b7a0ce30b6a89af03d2a1238491c8b068e6b8dad",
-          "size": 24490
+          "url": "https://codeload.github.com/lovell/sharp-libvips/tar.gz/2f980c03e4bdb18da89c4761bfd9828d6b4dd158",
+          "sha256": "7671249371a1fb1519a53d3661ef4ebc114fa4d0fa8b16e5a3cb74bd16f1aab9",
+          "size": 25219
         },
         {
-          "file": "native/vips-8.18.7.tar.xz",
-          "url": "https://github.com/libvips/libvips/releases/download/v8.18.7/vips-8.18.7.tar.xz",
-          "sha256": "5baaead3b0bb20ffdb9e9ff09aa9fda08620923df77b63b436654cb5e0b3bf94",
-          "size": 25425084
+          "file": "native/vips-8.18.8.tar.xz",
+          "url": "https://github.com/libvips/libvips/releases/download/v8.18.8/vips-8.18.8.tar.xz",
+          "sha256": "7871fc98498d90879d866b7de46cb52209dc859de7662dd6f596e7b0ff95014b",
+          "size": 25432484
         },
         {
           "file": "native/vips-soname.patch",
@@ -3953,9 +3917,7 @@
     },
     {
       "file": "web-push-4.0.0-sources.tar.gz",
-      "covers": [
-        "npm:web-push@4.0.0"
-      ],
+      "covers": ["npm:web-push@4.0.0"],
       "review": "Exact npm gitHead for web-push 4.0.0. Unmodified ESM JavaScript source, MPL-2.0 license, package manifest, CLI, tests and build instructions. Library stays external to the app bundle and retains its own license.",
       "localFiles": [
         {

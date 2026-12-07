@@ -1,15 +1,15 @@
 # Sharp native corresponding sources
 
-This bundle covers @img/sharp-libvips 1.3.4 for Linux musl AMD64 and ARM64.
+This bundle covers @img/sharp-libvips 1.3.5 for Linux musl AMD64 and ARM64.
 The release tag resolves to sharp-libvips commit
-`ebb95f8add54eee8bed840e3fb587e4cbec857d7`. Its versions.properties agrees with
+`2f980c03e4bdb18da89c4761bfd9828d6b4dd158`. Its versions.properties agrees with
 all 28 native-library versions reported by the installed npm binaries.
 
 MANIFEST.json records every source URL, SHA-256 and byte size. Source archives
 retain their upstream licenses. The recipe archive contains build/posix.sh,
 build.sh, platform Dockerfiles, compiler flags, Meson/CMake files, npm packaging
 and notices. Both musl platform definitions are included. Input patches include
-GLib, mozjpeg, librsvg, libultrahdr and libvips fixes; the recipe also applies
+GLib, mozjpeg, libultrahdr and libvips fixes; the recipe also applies
 inline sed edits, which must be retained when rebuilding.
 
 Extract sharp-libvips-recipe.tar.gz and follow its README and build.sh for
@@ -20,12 +20,12 @@ are not included here. This is source/build-input coverage, not a claim of a
 bit-for-bit reproducible compiler toolchain or binary rebuild.
 
 GLib uses the included GVDB source at commit
-2b42fc75f09dbe1cd1057580b5782b08f2dcb400. Extract that archive into the GLib
+93b9891602b0428e1303ba6e94b46de6a11314f8. Extract that archive into the GLib
 source's subprojects/gvdb directory before Meson runs. The other enabled native
 dependencies are built earlier in posix.sh. GLib's regex dependency is removed
 by the included patch; disabled documentation/profiling fallbacks are not used.
 
-The librsvg 2.63.2 release includes Cargo.lock. All registry crates from that
+The librsvg 2.63.4 release includes Cargo.lock. All 352 registry crates from that
 lockfile are included here, including unused target/test crates. With Python
 3.12 or newer, run `python3 vendor-source-crates.py` from this directory. It
 verifies and extracts the crates and writes a Cargo directory-source config.
@@ -39,16 +39,23 @@ disabled removed color_quant 1.1.0, gif 0.14.2, image-webp 0.2.4 and weezl 0.1.1
 it added/upgraded no crates. The complete original lockfile's crate set therefore
 covers the post-edit build too. Cargo metadata resolved offline after the edits.
 
-The libultrahdr input is the complete multi-commit patch for merged PR 383,
-head 7af35883ee575266cc43bbd05686734ebd5b1a82, merged 2026-09-18. Apply it
-in sequence, not as independent dry runs. All five external patches were
-checked against the matching source archives.
+The libultrahdr patch is pinned to commit
+7ffee24f286b40109f73fb32c17d9d8775d6c90b, matching the release recipe.
+All four external patches were checked against the matching source archives.
+The previous standalone librsvg patch is no longer applied by this recipe.
+
+Libimagequant retains version 2.4.1 while its upstream v2.4.1 tag moves.
+The previous bundle contains commit ce5fdeb1ccd9db288950faa21fd09c42c0a59bbb.
+This bundle pins commit 9c6eca0f62c9fe63650c1f15e527bc94b280f4d2,
+which adds MSVC compatibility and Windows shared-library exports while retaining
+the BSD-2-Clause license. Its source changes and bundled patches were reviewed;
+the moving tag URL is replaced with the exact commit archive in MANIFEST.json.
 
 ## Replacing the LGPL library
 
 The runtime loads libvips dynamically from the platform-specific
 `/app/node_modules/@img/sharp-libvips-linuxmusl-{x64,arm64}/lib` directory.
-A derived image can COPY a rebuilt, ABI-compatible libvips-cpp.so.8.18.7 and any
+A derived image can COPY a rebuilt, ABI-compatible libvips-cpp.so.8.18.8 and any
 required dependent shared libraries into that directory. Rebuild the library
 using the included sources, modifications and platform configuration. Preserve
 the shared-library names and Sharp ABI, then rerun the image smoke test. No
