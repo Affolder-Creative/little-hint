@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.17.5](https://github.com/Affolder-Creative/little-hint/compare/v1.17.4...v1.17.5) (2026-12-08)
+
+
+### Fixes
+
+* align spending filters and gift actions ([#390](https://github.com/Affolder-Creative/little-hint/issues/390)) ([a32aba5](https://github.com/Affolder-Creative/little-hint/commit/a32aba5271e97bd2cf0150ba66bab65030d662e2))
+
 ## [1.17.4](https://github.com/Affolder-Creative/little-hint/compare/v1.17.3...v1.17.4) (2026-12-07)
 
 
