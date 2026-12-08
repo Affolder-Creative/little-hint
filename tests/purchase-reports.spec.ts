@@ -76,6 +76,12 @@ for (const width of [320, 768, 1440])
       const errors: string[] = [];
       page.on("pageerror", (error) => errors.push(error.message));
       await page.goto(`/gift/${f.item.id}`);
+      await expect(
+        page.getByRole("button", { name: "Reserve gift", exact: true }),
+      ).toBeVisible();
+      await page
+        .locator(".reserve-panel")
+        .screenshot({ path: info.outputPath("gift-actions.png") });
       await page
         .getByRole("button", { name: "Someone else bought this" })
         .click();
@@ -110,7 +116,20 @@ for (const width of [320, 768, 1440])
       ).toHaveCount(0);
       await expect(
         page.getByRole("button", { name: "Someone else bought this" }),
+      ).toHaveCount(0);
+      await page
+        .getByText("Already bought separately?", { exact: true })
+        .click();
+      await expect(
+        page.getByRole("button", { name: "Report someone else’s purchase" }),
       ).toBeVisible();
+      await page
+        .getByText("Already bought separately?", { exact: true })
+        .click();
+      await page.screenshot({
+        path: info.outputPath("covered-gift.png"),
+        fullPage: true,
+      });
       expect(f.state.spendingRecords).toHaveLength(0);
       expect(f.state.reservations).toHaveLength(0);
       await page
@@ -157,7 +176,10 @@ for (const width of [320, 768, 1440])
       });
       await page.goto(`/gift/${f.item.id}`);
       await page
-        .getByRole("button", { name: "Someone else bought this" })
+        .getByText("Already bought separately?", { exact: true })
+        .click();
+      await page
+        .getByRole("button", { name: "Report someone else’s purchase" })
         .click();
       await dialog
         .getByLabel("Gift context", { exact: true })

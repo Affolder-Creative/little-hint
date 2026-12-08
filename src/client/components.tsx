@@ -1,3 +1,4 @@
+import { RevealAfterGivingIcon } from "./GiftIcons";
 import { GiftContext } from "./GiftContext";
 import { InfoHelp } from "./InfoHelp";
 import { shoppingLink } from "./shopping-context";
@@ -152,6 +153,8 @@ export function Privacy({
     <span className={`privacy ${mode}`}>
       {mode === "surprise" ? (
         <EyeOff size={13} aria-hidden="true" />
+      ) : mode === "after-giving" ? (
+        <RevealAfterGivingIcon size={13} aria-hidden="true" />
       ) : (
         <Eye size={13} aria-hidden="true" />
       )}

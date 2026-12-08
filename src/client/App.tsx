@@ -1552,7 +1552,17 @@ function GiftDetail() {
           {gift.kind === "group" ? (
             <GroupProducts gift={gift} />
           ) : (
-            <ShoppingLinks gift={gift} />
+            <>
+              {gift.canReportPurchase &&
+                gift.available === 0 &&
+                myReserved === 0 && (
+                  <p className="coverage-shopping-notice">
+                    <strong>This gift is already covered.</strong> Please check
+                    before buying another.
+                  </p>
+                )}
+              <ShoppingLinks gift={gift} />
+            </>
           )}
           {gift.recommendationEvidence?.map((e, i) => (
             <p className="muted" key={i}>
@@ -1617,7 +1627,11 @@ function GiftDetail() {
             <>
               <div className="form-row">
                 <Field
-                  label={myReserved > 0 ? "Additional quantity" : "Quantity"}
+                  label={
+                    myReserved > 0
+                      ? "Additional quantity"
+                      : "Quantity to reserve"
+                  }
                 >
                   <input
                     type="number"
@@ -1632,71 +1646,102 @@ function GiftDetail() {
                 context={spendingContext}
                 preview={{ itemId: gift.id, quantity }}
               />
-              <Action
-                disabled={modeReview.blocked}
-                onClick={async () => {
-                  if (choices.length && !exchange)
-                    throw new Error("Choose who this gift is for.");
-                  const c = choices.find((c) => c.key === exchange);
-                  if (exchange && exchange !== "ordinary" && !c)
-                    throw new Error(
-                      "This assignment is unavailable. Choose again.",
+              <div className="gift-primary-actions">
+                <Action
+                  disabled={modeReview.blocked}
+                  onClick={async () => {
+                    if (choices.length && !exchange)
+                      throw new Error("Choose who this gift is for.");
+                    const c = choices.find((c) => c.key === exchange);
+                    if (exchange && exchange !== "ordinary" && !c)
+                      throw new Error(
+                        "This assignment is unavailable. Choose again.",
+                      );
+                    if (!c && gift.contributionOffers?.length) {
+                      open(
+                        "Reserve gift",
+                        <ReserveWithOffers
+                          gift={gift}
+                          quantity={quantity}
+                          onSuccess={() =>
+                            toast(
+                              "Gift reserved. Review your gift plan in Buying.",
+                              {
+                                action: { label: "Open Buying", to: "/buying" },
+                                duration: 10000,
+                              },
+                            )
+                          }
+                        />,
+                      );
+                      return;
+                    }
+                    await modeReview.run((expectedListMode) =>
+                      mutate("reservations", {
+                        expectedListMode,
+                        itemId: gift.id,
+                        ordinary: exchange === "ordinary",
+                        quantity,
+                        exchangeId: c?.id,
+                        giverId: c?.giver,
+                        exchangeRecipientId: c?.recipient,
+                      }),
                     );
-                  if (!c && gift.contributionOffers?.length) {
-                    open(
-                      "Reserve gift",
-                      <ReserveWithOffers
-                        gift={gift}
-                        quantity={quantity}
-                        onSuccess={() =>
-                          toast(
-                            "Gift reserved. Review your gift plan in Buying.",
-                            {
-                              action: { label: "Open Buying", to: "/buying" },
-                              duration: 10000,
-                            },
-                          )
-                        }
-                      />,
+                    toast(
+                      "Gift reserved. Mark it as purchased or cancel your reservation in Buying.",
+                      {
+                        action: { label: "Open Buying", to: "/buying" },
+                        duration: 10000,
+                      },
                     );
-                    return;
+                  }}
+                >
+                  <ShoppingBag size={16} />
+                  {myReserved > 0 ? "Reserve more" : "Reserve gift"}
+                </Action>
+                <GiftContributionOffers
+                  gift={gift}
+                  controlsOnly
+                  ordinary={
+                    !selectedExchange &&
+                    (!choices.length || exchange === "ordinary")
                   }
-                  await modeReview.run((expectedListMode) =>
-                    mutate("reservations", {
-                      expectedListMode,
-                      itemId: gift.id,
-                      ordinary: exchange === "ordinary",
-                      quantity,
-                      exchangeId: c?.id,
-                      giverId: c?.giver,
-                      exchangeRecipientId: c?.recipient,
-                    }),
-                  );
-                  toast(
-                    "Gift reserved. Mark it as purchased or cancel your reservation in Buying.",
-                    {
-                      action: { label: "Open Buying", to: "/buying" },
-                      duration: 10000,
-                    },
-                  );
-                }}
-              >
-                <ShoppingBag size={16} />
-                {myReserved > 0 ? "Reserve more" : "Reserve gift"}
-              </Action>
+                />
+              </div>
             </>
           )}
+          {gift.canOfferContribution &&
+            !!gift.available &&
+            !selectedExchange &&
+            (!choices.length || exchange === "ordinary") &&
+            (gift.contributionOffers?.some((offer) => offer.mine) ||
+              (!gift.reservations?.some(
+                (reservation) =>
+                  !reservation.exchange && reservation.poolTargetCents,
+              ) &&
+                !gift.reservations?.some(
+                  (reservation) => reservation.mine,
+                ))) && (
+              <p className="gift-offer-hint muted">
+                An offer doesn't reserve the gift or send money.
+              </p>
+            )}
           {modeReview.notice}
-          <ReportPurchaseAction
-            gift={gift}
-            protectedDefault={!!selectedExchange}
-          />
           <GiftContributionOffers
             gift={gift}
+            detailsOnly={!!gift.available}
             ordinary={
               !selectedExchange && (!choices.length || exchange === "ordinary")
             }
           />
+          {gift.canReportPurchase && (
+            <div className="gift-report-action">
+              <ReportPurchaseAction
+                gift={gift}
+                protectedDefault={!!selectedExchange}
+              />
+            </div>
+          )}
         </div>
       )}
       {!!gift.purchaseReports?.length && (

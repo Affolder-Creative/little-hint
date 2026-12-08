@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-05T22:11:19Z",
+  "generatedAt": "2026-12-08T20:47:46.763928+00:00",
   "title": "Design System: Little Hint",
   "extensions": {
     "peopleDirectory": {
@@ -1396,6 +1396,14 @@
       "review": "Accurate partial results use the existing review state. Missing photos retain placeholders; unknown prices remain editable. Imported fields do not replace manual edits.",
       "recovery": "Lookup guidance stays beside the product link. Failure retains retry and manual entry. Provider limits, account restrictions and validation details stay in administrator diagnostic history.",
       "layout": "Preserve fixed dialog heading and actions, wrapping fields, contained photo previews, and existing light/dark tokens."
+    },
+    "spendingGiftRefinements": {
+      "spending": "Linked Person and Occasion filters combine current participants and authorized historical recipient allocations. Stale pairs retain Occasion after authoritative loading.",
+      "gifting": "Paired primary reservation and outlined contribution actions, stacked on phones. Open-palm heart identifies Reveal after giving.",
+      "coverage": "Neutral shop guidance and Already bought separately? disclosure at full coverage; protected purchase stages remain indistinguishable.",
+      "pendingOffers": "17px title, 14px recipient and status, emphasized offered amount, accent-colored View gift link and existing 44px actions.",
+      "reports": "14px semibold report actions above 13px muted helper copy. No top border on the first row beneath Reported purchases; subsequent report separators remain.",
+      "helpText": "Contribution-offer and purchase-report helper copy share one 13px regular muted type rule with a 1.5 line height."
     }
   },
   "components": [
@@ -1796,6 +1804,13 @@
       "description": "Recipient and private planned-list context around the selected gift idea.",
       "html": "<section class=\"ds-idea\"><p class=\"ds-idea-meta\">Gift idea \u00b7 For Jordan</p><p class=\"ds-idea-title\">Coffee grinder</p><p class=\"ds-idea-meta\">Currently planned for Birthday</p></section>",
       "css": ".ds-idea{display:grid;gap:5px;padding:16px;border:1px solid var(--border);border-radius:12px;background:var(--bg);color:var(--text);overflow-wrap:anywhere;line-height:1.5}.ds-idea p{margin:0}.ds-idea-meta{font-size:13px;color:var(--muted)}.ds-idea-title{font-size:16px;font-weight:600;line-height:1.45}"
+    },
+    {
+      "name": "Gift coordination actions",
+      "kind": "custom",
+      "description": "Primary reservation paired with a secondary contribution offer.",
+      "html": "<div class=\"ds-gift-actions\"><button class=\"ds-reserve\">Reserve gift</button><button class=\"ds-offer\">Offer to contribute</button></div>",
+      "css": ".ds-gift-actions{display:flex;flex-wrap:wrap;gap:12px}.ds-gift-actions button{min-height:44px;padding:12px 18px;border-radius:8px;font:600 14px/1.25 -apple-system,BlinkMacSystemFont,\"Segoe UI\",sans-serif}.ds-reserve{background:var(--accent,#aa4d37);color:var(--on-accent,#fff8f0);border:1px solid transparent}.ds-offer{background:var(--paper,#fffdf9);color:var(--text,#2b201d);border:1px solid var(--control-border,#93796c)}.ds-reserve:hover{filter:brightness(.94)}.ds-offer:hover{background:var(--soft,#f4e4da)}.ds-gift-actions button:focus-visible{outline:3px solid var(--accent,#aa4d37);outline-offset:3px}@media(max-width:650px){.ds-gift-actions{flex-direction:column}}"
     }
   ],
   "narrative": {

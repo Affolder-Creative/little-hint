@@ -5894,3 +5894,62 @@ a.button:is(:hover, :focus, :active),
 .buying-toolbar:has(.collection-page-buttons) {
   margin-bottom: 16px;
 }
+
+.gift-primary-actions {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.gift-primary-actions .contribution-offer-controls .actions {
+  margin: 0;
+}
+.gift-offer-hint {
+  margin-top: 12px;
+}
+.gift-report-action {
+  border-top: 1px solid var(--border);
+  margin-top: 24px;
+  padding-top: 16px;
+}
+.gift-report-action:has(> :empty) {
+  display: none;
+}
+.coverage-shopping-notice {
+  font-size: 14px;
+  color: var(--muted);
+  margin-bottom: 12px;
+}
+.coverage-shopping-notice strong {
+  color: var(--text);
+}
+.detail-section > h2 + .purchase-report-row {
+  border-top: 0;
+}
+@media (max-width: 650px) {
+  .gift-primary-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .gift-primary-actions > .action-wrap,
+  .gift-primary-actions button,
+  .gift-primary-actions .actions {
+    width: 100%;
+  }
+}
+
+.reserve-panel > .form-row input[type="number"] {
+  max-width: 112px;
+}
+
+.reserve-panel > .gift-offer-hint {
+  margin-top: 12px;
+}
+
+.reserve-panel > .gift-offer-hint,
+.gift-report-action .report-purchase-help {
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.5;
+  color: var(--muted);
+}

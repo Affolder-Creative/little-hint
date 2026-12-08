@@ -34,7 +34,7 @@ export function ReportPurchaseAction({
 }) {
   const { open } = useApp();
   if (!gift.canReportPurchase) return null;
-  return (
+  const action = (
     <button
       className="text-button report-purchase-action"
       onClick={() =>
@@ -47,8 +47,27 @@ export function ReportPurchaseAction({
         )
       }
     >
-      <ClipboardCheck size={17} aria-hidden="true" /> Someone else bought this
+      <ClipboardCheck size={17} aria-hidden="true" />{" "}
+      {gift.available === 0
+        ? "Report someone else’s purchase"
+        : "Someone else bought this"}
     </button>
+  );
+  return gift.available === 0 ? (
+    <details className="covered-report-action">
+      <summary>Already bought separately?</summary>
+      <p className="muted report-purchase-help">
+        Use this only to record a separate purchase that already happened.
+      </p>
+      {action}
+    </details>
+  ) : (
+    <>
+      {action}
+      <p className="muted report-purchase-help">
+        Record a purchase someone else has already made.
+      </p>
+    </>
   );
 }
 

@@ -64,6 +64,30 @@ function setup() {
   return { s, actors, run, lists, ids, allocations, purchase, history };
 }
 describe("recipient spending allocations", () => {
+  it("retains event membership per recipient across filters and deleted sources", () => {
+    const f = setup();
+    const r = f.purchase();
+    r.allocations = f.ids.map((recipientId, i) => ({
+      recipientId,
+      share: 1,
+      eventId: "saved-event-" + i,
+      eventName: "Previous event " + i,
+    }));
+    const all = spendingHistory(f.s, f.actors[0], {});
+    expect(all.events).toEqual(
+      f.ids.map((id, i) => ({
+        id: "saved-event-" + i,
+        name: "Previous event " + i,
+        recipientIds: [id],
+      })),
+    );
+    expect(spendingHistory(f.s, f.actors[0], { year: 2025 }).events).toEqual(
+      all.events,
+    );
+    r.voided = true;
+    expect(spendingHistory(f.s, f.actors[0], {}).events).toEqual([]);
+  });
+
   it("counts one purchase with separate list shares and intersected filters", () => {
     const f = setup();
     f.purchase();

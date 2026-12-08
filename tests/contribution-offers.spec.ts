@@ -246,3 +246,64 @@ test("existing buyers accept offers through Share the cost", async ({
     gift.contributionOffers.map(({ id, revision }) => ({ id, revision })),
   );
 });
+
+for (const [width, theme] of [
+  [320, "light"],
+  [1440, "dark"],
+] as const) {
+  test(`pending offer hierarchy at ${width}px ${theme}`, async ({
+    page,
+  }, info) => {
+    const { state, actors } = stagingFixtures();
+    const data = world(state, actors[1]);
+    const gift = data.items.find(
+      (g) => !g.isRecipient && g.kind !== "group" && !g.archived,
+    )!;
+    const offer: ContributionOfferView = {
+      ...stamp(),
+      itemId: gift.id,
+      userId: data.me.id,
+      contributorName: data.me.name,
+      mine: true,
+      amountCents: 5000,
+      status: "open",
+      titleSnapshot: gift.title,
+      recipientIds: gift.recipientIds,
+      recipientNames: gift.recipientNames,
+    };
+    await page.setViewportSize({ width, height: 900 });
+    await page.addInitScript((theme) => {
+      localStorage.setItem("little-hint:theme", theme);
+      localStorage.setItem("little-hint:install", "never");
+    }, theme);
+    await page.route("**/api/**", async (route) => {
+      const path = new URL(route.request().url()).pathname;
+      return route.fulfill({
+        json: path.endsWith("/world")
+          ? data
+          : path.endsWith("/buying/contribution-offers")
+            ? { rows: [offer], nextCursor: null }
+            : path.includes("/spending")
+              ? { settings: { enabled: false } }
+              : { rows: [], nextCursor: null },
+      });
+    });
+    await page.goto("/buying");
+    const section = page.locator(".detail-section.contribution-offers");
+    await expect(
+      section.getByRole("heading", { name: "Awaiting acceptance" }),
+    ).toBeVisible();
+    await expect(
+      section.getByText("$50 offered", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      section.getByRole("button", { name: "Edit offer", exact: true }),
+    ).toBeVisible();
+    await section.screenshot({ path: info.outputPath("pending-offer.png") });
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+  });
+}

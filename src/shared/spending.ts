@@ -275,7 +275,7 @@ export interface SpendingHistoryView {
   years: number[];
   recipients: Array<{ id: string; name: string }>;
   lists: Array<{ id: string; name: string; ownerNames?: string[] }>;
-  events: Array<{ id: string; name: string }>;
+  events: Array<{ id: string; name: string; recipientIds: string[] }>;
 }
 
 /** Compare choices, not JSONB key order or saved display metadata. */

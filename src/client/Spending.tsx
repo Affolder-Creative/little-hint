@@ -5,7 +5,7 @@ import {
   type SpendingFilter,
   recordAllocations,
 } from "../shared/spending";
-import { useId, useState, type ComponentProps } from "react";
+import { useEffect, useId, useState, type ComponentProps } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
 import {
@@ -964,6 +964,51 @@ export function SpendingPage() {
   historyParams.set("shared", String(shared));
   historyParams.set("page", String(page));
   const history = useSpendingHistory(historyParams, !!data?.settings.enabled);
+  const [filterNotice, setFilterNotice] = useState("");
+  const selectedEventId = params.get("event");
+  const selectedPersonId = params.get("person");
+  const eventMembership = (id: string) =>
+    new Set([
+      ...(world.groupEvents.find((event) => event.id === id)?.participantIds ??
+        []),
+      ...(history.data?.events.find((event) => event.id === id)?.recipientIds ??
+        []),
+    ]);
+  const knownEvent =
+    world.groupEvents.some((event) => event.id === selectedEventId) ||
+    history.data?.events.some((event) => event.id === selectedEventId);
+  const invalidPair =
+    !!selectedEventId &&
+    !!selectedPersonId &&
+    !!knownEvent &&
+    !eventMembership(selectedEventId).has(selectedPersonId);
+  useEffect(() => {
+    if (
+      !invalidPair ||
+      !history.isSuccess ||
+      history.isPlaceholderData ||
+      history.isFetching
+    )
+      return;
+    const next = new URLSearchParams(params);
+    next.delete("person");
+    setParams(next, {
+      replace: true,
+      preventScrollReset: true,
+      state: { preserveFocus: true },
+    });
+    setPage(1);
+    setFilterNotice(
+      "Person filter cleared because this person isn't linked to the selected event.",
+    );
+  }, [
+    invalidPair,
+    history.isSuccess,
+    history.isPlaceholderData,
+    history.isFetching,
+    params,
+    setParams,
+  ]);
   if (world.spendingAvailable === false) return null;
   if (error)
     return <p role="alert">Unable to load spending. Refresh to try again.</p>;
@@ -986,6 +1031,7 @@ export function SpendingPage() {
     year: params.get("year") ? Number(params.get("year")) : undefined,
   };
   const setParamsQuiet = (next: URLSearchParams) => {
+    setFilterNotice("");
     setParams(next, {
       preventScrollReset: true,
       state: { preserveFocus: true },
@@ -1046,6 +1092,14 @@ export function SpendingPage() {
       ]),
     ).values(),
   ];
+  const matchingRecipients = filter.event
+    ? recipients.filter((person) =>
+        eventMembership(filter.event!).has(person.id),
+      )
+    : recipients;
+  const matchingEvents = filter.person
+    ? events.filter((event) => eventMembership(event.id).has(filter.person!))
+    : events;
   const scope =
     [
       filter.person && "person:" + filter.person,
@@ -1234,6 +1288,11 @@ export function SpendingPage() {
       )}
       <section className="spending-filter-section" aria-label="Filter spending">
         <h2>Show spending for</h2>
+        {filterNotice && (
+          <p role="status" className="muted">
+            {filterNotice}
+          </p>
+        )}
         <div className="spending-filters">
           <Field label="Person">
             <select
@@ -1241,7 +1300,7 @@ export function SpendingPage() {
               onChange={(e) => set("person", e.target.value)}
             >
               <option value="">Everyone</option>
-              {recipients.map((p) => (
+              {matchingRecipients.map((p) => (
                 <option value={p.id} key={p.id}>
                   {p.name}
                 </option>
@@ -1270,9 +1329,9 @@ export function SpendingPage() {
                 }}
               >
                 <option value="">All occasions</option>
-                {events.length > 0 && (
+                {matchingEvents.length > 0 && (
                   <optgroup label="Group events">
-                    {events.map((e) => (
+                    {matchingEvents.map((e) => (
                       <option value={"event:" + e.id} key={e.id}>
                         {e.name}
                       </option>
