@@ -306,7 +306,9 @@ test("Spending pairs current and historical event members and repairs stale link
   );
   await expect(person).toHaveValue("");
   await expect(occasion).toHaveValue("event:" + event.id);
-  await expect(page.getByRole("status")).toContainText("Person filter cleared");
+  await expect(
+    page.getByRole("status").filter({ hasText: "Person filter cleared" }),
+  ).toBeVisible();
   await page.screenshot({
     path: info.outputPath("linked-spending-filters.png"),
     fullPage: true,
