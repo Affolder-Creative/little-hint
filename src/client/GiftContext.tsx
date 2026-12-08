@@ -1,3 +1,4 @@
+import { RevealAfterGivingIcon } from "./GiftIcons";
 import { Eye, EyeOff, LockKeyhole } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import type { GiftView } from "../shared/model";
@@ -41,7 +42,7 @@ export function giftPrivacy(gift: GiftView) {
     : {
         label:
           gift.mode === "after-giving" ? "Reveal after giving" : "Surprise",
-        icon: EyeOff,
+        icon: gift.mode === "after-giving" ? RevealAfterGivingIcon : EyeOff,
         description:
           gift.mode === "after-giving"
             ? "Plans stay private. After giving, recipients see only the gift name and giver names."

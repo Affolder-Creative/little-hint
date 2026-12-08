@@ -35,3 +35,29 @@ export function GiftArrowRight(props: LucideProps) {
 export function GiftCheck(props: LucideProps) {
   return <GiftIcon variant="check" {...props} />;
 }
+
+export function RevealAfterGivingIcon({
+  size = 20,
+  strokeWidth = 1.8,
+  ...props
+}: LucideProps) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={strokeWidth}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+    >
+      <path d="m14 9.5-3.4-3.3C8.2 3.9 11.5.9 14 3.3c2.5-2.4 5.8.6 3.4 2.9Z" />
+      <path d="M2 13h3l2-2h4a3 3 0 0 1 3 3H9" />
+      <path d="m14 14 5-2.5c1-.5 2.2-.2 2.8.8.5.9.2 2.1-.7 2.7l-6.8 4.5c-.5.3-1 .5-1.6.5H6l-4 1" />
+      <path d="M2 12v10" />
+    </svg>
+  );
+}

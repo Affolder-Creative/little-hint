@@ -49,7 +49,7 @@ wordplay sparingly. Instructions, privacy choices, errors, and purchases stay pl
 - **Wish list** names the collection. **Hint** adds personality, not a new data type.
 - Keep navigation and headings recognizable. Use short sentences and name the next
   action. Match screen-reader labels to the visible actions.
-- Say Keep it a surprise, See the plans, or Reveal after giving. Gift context uses Surprise with an eye-off icon, recipient-visible states with an eye icon, and Only me with a lock. Phone card triggers may show only the icon while retaining accessible text and the full explanation in help; privacy choices retain the full wording. Browsing cards keep privacy explanations in help opened by hover, tap, click or keyboard activation; gift details keep the full explanation in help. Source and private spending captions remain visible. Explain summary dates and sharing
+- Say Keep it a surprise, See the plans, or Reveal after giving. Gift context uses Surprise with an eye-off icon, See the plans with an eye, Reveal after giving with the open-palm heart icon, and Only me with a lock. Phone card triggers may show only the icon while retaining accessible text and the full explanation in help; privacy choices retain the full wording. Browsing cards keep privacy explanations in help opened by hover, tap, click or keyboard activation; gift details keep the full explanation in help. Source and private spending captions remain visible. Explain summary dates and sharing
   restrictions without promising permanent secrecy when a reveal is scheduled.
 - Family groups share lists. Households prevent exchange matches when that rule is
   enabled and can be followed for additions to member-owned lists shared with their family group. Keep those concepts distinct. Shared ownership is different from viewing.
@@ -301,7 +301,7 @@ Existing purchased-gift protection remains for nonrecipient editors. Eligible ap
 
 ## Purchases reported for someone else
 
-Any signed-in current shopper can choose Someone else bought this on an active individual wish or gift idea, including a fully covered gift. Actual recipients cannot report their own gifts. Quantity is required; the buyer may be unnamed, an accessible profile, or a typed historical name. Taking over a linked profile alone does not transfer purchase ownership. Typed names never automatically match accounts.
+Any signed-in current shopper can record someone else’s purchase on an active individual wish or gift idea. Someone else bought this appears while quantity remains; fully covered gifts retain the reviewed reporting flow under Already bought separately?, regardless of whether coverage is reserved or purchased. Actual recipients cannot report their own gifts. Quantity is required; the buyer may be unnamed, an accessible profile, or a typed historical name. Taking over a linked profile alone does not transfer purchase ownership. Typed names never automatically match accounts.
 
 Active reports are separate from reservations and spending. They count toward covered quantity once, add no costs, and have no arrival, giving, Received Gifts or exchange-assignment state. Review explains disclosure before saving. Existing coverage requires confirmation that the purchase is separate; over-quantity reports require a conflict acknowledgement. Conflicts preserve plans and payments, privately warn affected buyers and contributors, and require fresh review before further purchases or contributions. A shopper may still record an actual second purchase or payment after reviewing the warning.
 

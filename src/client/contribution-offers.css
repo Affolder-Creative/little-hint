@@ -77,3 +77,22 @@
     flex: 1 1 0;
   }
 }
+
+.contribution-offer-row .offer-recipient {
+  margin-top: 4px;
+  margin-bottom: 0;
+  font-size: 14px;
+}
+.contribution-offer-row .offer-summary {
+  margin-top: 12px;
+  margin-bottom: 0;
+  font-size: 14px;
+}
+.contribution-offer-row > div:first-child > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 14px;
+  font-weight: 550;
+  color: var(--accent);
+}

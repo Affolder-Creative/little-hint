@@ -249,3 +249,68 @@ test("reviews an existing purchase before applying an idea's new default", async
     f.state.spendingRecords.find((r) => r.id === f.purchase.id)?.occasionId,
   ).toBe(f.occasion.id);
 });
+
+test("Spending pairs current and historical event members and repairs stale links", async ({
+  page,
+}, info) => {
+  const f = await setup(page, true);
+  const current = f.state.people[0].id;
+  const historical = f.state.people[1].id;
+  const unrelated = f.state.people[2].id;
+  const event = {
+    ...f.state.lists[0],
+    id: "11111111-1111-4111-8111-111111111111",
+    name: "Current event",
+    groupId: f.state.groups[0].id,
+    participantIds: [current],
+    mode: "surprise" as const,
+    archived: false,
+    description: "",
+    timeZone: "UTC",
+    revealExchangeGivers: false,
+  };
+  f.state.groupEvents.push(event);
+  const record = f.state.spendingRecords.find((r) => r.id === f.purchase.id)!;
+  record.recipientIds = [historical];
+  record.recipientNames = [f.state.people[1].name];
+  record.allocations = [
+    {
+      recipientId: historical,
+      share: 1,
+      eventId: event.id,
+      eventName: event.name,
+    },
+  ];
+  await page.goto("/buying/spending");
+  const person = page.getByLabel("Person", { exact: true });
+  const occasion = page.getByLabel("Occasion", { exact: true });
+  await occasion.selectOption("event:" + event.id);
+  await expect(person.locator("option")).toHaveCount(3);
+  await expect(
+    person.locator('option[value="' + historical + '"]'),
+  ).toHaveCount(1);
+  await expect(person.locator('option[value="' + unrelated + '"]')).toHaveCount(
+    0,
+  );
+  await person.selectOption(historical);
+  await expect(
+    occasion.locator('optgroup[label="Group events"] option'),
+  ).toHaveCount(1);
+  await occasion.selectOption("");
+  await person.selectOption(unrelated);
+  await expect(occasion.locator('optgroup[label="Group events"]')).toHaveCount(
+    0,
+  );
+  await page.goto(
+    "/buying/spending?event=" + event.id + "&person=" + unrelated,
+  );
+  await expect(person).toHaveValue("");
+  await expect(occasion).toHaveValue("event:" + event.id);
+  await expect(
+    page.getByRole("status").filter({ hasText: "Person filter cleared" }),
+  ).toBeVisible();
+  await page.screenshot({
+    path: info.outputPath("linked-spending-filters.png"),
+    fullPage: true,
+  });
+});

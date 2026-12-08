@@ -151,9 +151,13 @@ export function OfferSelection({
 export function GiftContributionOffers({
   gift,
   ordinary,
+  controlsOnly = false,
+  detailsOnly = false,
 }: {
   gift: GiftView;
   ordinary: boolean;
+  controlsOnly?: boolean;
+  detailsOnly?: boolean;
 }) {
   const { world, open, mutate, toast } = useApp();
   const offers = gift.contributionOffers ?? [];
@@ -161,10 +165,25 @@ export function GiftContributionOffers({
   const openGoal = gift.reservations?.some(
     (r) => !r.exchange && !!r.poolTargetCents,
   );
-  if (!ordinary || (!gift.canOfferContribution && !offers.length)) return null;
+  const hasControls =
+    !!mine ||
+    (gift.canOfferContribution &&
+      !openGoal &&
+      !gift.reservations?.some((r) => r.mine));
+  if (
+    (controlsOnly && !hasControls) ||
+    !ordinary ||
+    (!gift.canOfferContribution && !offers.length) ||
+    (detailsOnly && !offers.length)
+  )
+    return null;
   return (
-    <section className="contribution-offers">
-      {offers.length > 0 && (
+    <section
+      className={
+        controlsOnly ? "contribution-offer-controls" : "contribution-offers"
+      }
+    >
+      {!controlsOnly && offers.length > 0 && (
         <>
           <h3>Contribution offers</h3>
           {offers.map((offer) => (
@@ -180,38 +199,41 @@ export function GiftContributionOffers({
           </p>
         </>
       )}
-      <div className="actions">
-        {gift.canOfferContribution &&
-          (mine || (!openGoal && !gift.reservations?.some((r) => r.mine))) && (
-            <button
-              type="button"
-              className="button secondary"
-              onClick={() =>
-                open(
-                  mine ? "Edit contribution offer" : "Offer to contribute",
-                  <ContributionOfferForm gift={gift} offer={mine} />,
-                )
-              }
+      {!detailsOnly && (
+        <div className="actions">
+          {gift.canOfferContribution &&
+            (mine ||
+              (!openGoal && !gift.reservations?.some((r) => r.mine))) && (
+              <button
+                type="button"
+                className="button secondary"
+                onClick={() =>
+                  open(
+                    mine ? "Edit contribution offer" : "Offer to contribute",
+                    <ContributionOfferForm gift={gift} offer={mine} />,
+                  )
+                }
+              >
+                {mine ? "Edit your offer" : "Offer to contribute"}
+              </button>
+            )}
+          {mine && (
+            <Action
+              secondary
+              onClick={async () => {
+                await mutate("contribution-offers/update", {
+                  id: mine.id,
+                  revision: mine.revision,
+                  status: "cancelled",
+                });
+                toast("Offer cancelled.");
+              }}
             >
-              {mine ? "Edit your offer" : "Offer to contribute"}
-            </button>
+              Cancel offer
+            </Action>
           )}
-        {mine && (
-          <Action
-            secondary
-            onClick={async () => {
-              await mutate("contribution-offers/update", {
-                id: mine.id,
-                revision: mine.revision,
-                status: "cancelled",
-              });
-              toast("Offer cancelled.");
-            }}
-          >
-            Cancel offer
-          </Action>
-        )}
-      </div>
+        </div>
+      )}
     </section>
   );
 }
@@ -391,10 +413,13 @@ export function ContributionOfferHistory() {
         <div className="contribution-offer-row" key={offer.id}>
           <div>
             <h3>{offer.titleSnapshot}</h3>
-            <p>
-              {dollars(offer.amountCents)} offered · Awaiting buyer acceptance
+            <p className="muted offer-recipient">
+              For {offer.recipientNames.join(" & ")}
             </p>
-            <p className="muted">For {offer.recipientNames.join(" & ")}</p>
+            <p className="offer-summary">
+              <strong>{dollars(offer.amountCents)} offered</strong>
+              <span className="muted"> · Awaiting buyer acceptance</span>
+            </p>
             <Link to={`/gift/${offer.itemId}`}>View gift</Link>
           </div>
           <div className="actions">

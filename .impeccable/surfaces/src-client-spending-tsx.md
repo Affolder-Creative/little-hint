@@ -38,3 +38,5 @@ Polish: inspected light/dark history rows at phone, tablet and desktop widths. E
 Recorded spending, Still planning and Total use three columns on desktop; Total spans a second row on phones. Its label and amount use the existing theme accent, while Estimated stays muted. Inline private occasion creation preserves the purchase draft. Browser verification covers desktop/mobile, light/dark, incomplete totals, creation and cancellation.
 
 Wide summaries now read Recorded spending + Still planning = Total. The 24px muted operators appear only when the summary container reaches 760px, aligned to amounts through shared grid rows. Supporting completeness text remains under its own amount. Narrow summaries retain the existing layout, and a screen-reader sentence explains the arithmetic and missing amounts.
+
+Person and group-event Occasion choices constrain each other using current participants and authorized historical recipient allocations. Invalid saved pairs retain Occasion and clear Person after authoritative loading, with an explanatory status. Empty Group events optgroups are omitted.

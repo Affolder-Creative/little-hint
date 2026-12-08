@@ -81,6 +81,12 @@
   display: flex;
   width: fit-content;
   margin-top: 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.gift-report-action .report-purchase-help {
+  margin: 0;
+  max-width: 65ch;
 }
 .purchase-report-form .form-actions {
   display: flex;

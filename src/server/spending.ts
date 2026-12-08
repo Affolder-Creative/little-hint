@@ -1542,6 +1542,14 @@ export function spendingHistory(s: State, a: Actor, raw: unknown) {
           r.sharing !== "private"
         : r.ownerId === a.id),
   );
+  const eventRecipients = new Map<string, Set<string>>();
+  for (const allocation of ledger.flatMap(recordAllocations)) {
+    if (!allocation.eventId) continue;
+    const recipients =
+      eventRecipients.get(allocation.eventId) ?? new Set<string>();
+    recipients.add(allocation.recipientId);
+    eventRecipients.set(allocation.eventId, recipients);
+  }
   const targetList = q.list
     ? s.lists.find((l) => l.id === q.list && listVisible(s, a, l))
     : undefined;
@@ -1653,7 +1661,11 @@ export function spendingHistory(s: State, a: Actor, raw: unknown) {
           .filter((r) => r.eventId)
           .map((r) => [
             r.eventId!,
-            { id: r.eventId!, name: r.eventName ?? "Previous event" },
+            {
+              id: r.eventId!,
+              name: r.eventName ?? "Previous event",
+              recipientIds: [...(eventRecipients.get(r.eventId!) ?? [])],
+            },
           ]),
       ).values(),
     ],

@@ -1,3 +1,4 @@
+import { RevealAfterGivingIcon } from "./GiftIcons";
 import { useId, useState, type SyntheticEvent, type ReactNode } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import type { List } from "../shared/model";
@@ -141,7 +142,7 @@ export function ListPolicyFields({
             disabled={!!list?.revealAfter && revealPolicyIsLocked(list)}
             onChange={() => setMode("after-giving")}
           />
-          <EyeOff size={20} />
+          <RevealAfterGivingIcon size={20} aria-hidden="true" />
           <span>
             <strong>Reveal after giving</strong>
             <small>
