@@ -2554,7 +2554,10 @@ function commandCore(
             : p.listId !== draftImport.draft!.listId
         )
           fail(409, "The draft destination changed. Reopen it before saving.");
-        if (draftImport.draft!.state !== "active" || draftImport.url !== p.url)
+        // The lookup URL is immutable provenance. Review can change the product
+        // link, select another shop, remove links, or turn this into a group.
+        // Draft identity, revision and destination above protect publication.
+        if (draftImport.draft!.state !== "active")
           fail(409, "This draft has already been added or changed.");
         draftImport.draft!.state = "published";
         touch(draftImport);
