@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.17.6](https://github.com/Affolder-Creative/little-hint/compare/v1.17.5...v1.17.6) (2026-12-09)
+
+
+### Fixes
+
+* allow edited links when adding drafts ([#392](https://github.com/Affolder-Creative/little-hint/issues/392)) ([8f2e9f0](https://github.com/Affolder-Creative/little-hint/commit/8f2e9f042533ec058c85f4b0390261c19ed58e07))
+
 ## [1.17.5](https://github.com/Affolder-Creative/little-hint/compare/v1.17.4...v1.17.5) (2026-12-08)
 
 
