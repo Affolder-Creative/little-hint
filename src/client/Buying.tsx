@@ -1,3 +1,4 @@
+import { OverflowFilters } from "./OverflowFilters";
 import {
   BuyingBatchToolbar,
   BuyingPageSelection,
@@ -282,11 +283,7 @@ export function Buying() {
         </div>
       )}
       {view === "purchased" && allCount > 0 && (
-        <div
-          className="buying-arrival-filters"
-          role="group"
-          aria-label="Gift arrival status"
-        >
+        <OverflowFilters label="Gift arrival status">
           {(
             [
               ["all", "All purchased"],
@@ -328,7 +325,7 @@ export function Buying() {
               </button>
             );
           })}
-        </div>
+        </OverflowFilters>
       )}
       <div
         ref={toolbar}

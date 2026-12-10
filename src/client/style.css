@@ -5090,19 +5090,22 @@ a.button:is(:hover, :focus, :active),
   flex: 1;
   min-width: 0;
 }
-.item-photo-cover {
+.item-photo-cover,
+.item-photo-make-cover {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  min-height: 32px;
-  font-size: 13px;
+  gap: 6px;
+  min-height: 44px;
+  font-size: 14px;
   font-weight: 550;
+}
+.item-photo-cover {
   color: var(--green);
 }
 .item-photo-make-cover {
   justify-self: start;
-  gap: 6px;
-  padding: 4px 8px;
+  padding: 0;
+  color: var(--text);
 }
 .item-photo-tools {
   display: flex;
@@ -5528,18 +5531,18 @@ a.button:is(:hover, :focus, :active),
 }
 @media (max-width: 650px) {
   .buying-views {
-    margin-bottom: 4px;
+    margin-bottom: 12px;
   }
   .buying-toolbar {
-    margin-block: 4px 0;
+    margin-block: 12px 12px;
   }
   .buying-toolbar
     :is(.buying-page-selection, .buying-selection-toggle, .buying-sort select) {
-    min-height: 36px;
-    padding-block: 4px;
+    min-height: 44px;
+    padding-block: 8px;
   }
   .buying-results .buying-list > .buying-row:first-child {
-    padding-top: 0;
+    padding-top: 12px;
   }
   .buying-toolbar,
   .buying-toolbar .collection-pagination,
@@ -5547,7 +5550,7 @@ a.button:is(:hover, :focus, :active),
   .buying-toolbar.is-selecting .collection-pagination {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     column-gap: 8px;
-    row-gap: 0;
+    row-gap: 4px;
   }
   .buying-toolbar .collection-pagination > span {
     grid-column: 1 / -1;
@@ -5661,12 +5664,55 @@ a.button:is(:hover, :focus, :active),
   justify-self: start;
 }
 
+.overflow-filters {
+  position: relative;
+  display: flex;
+  align-items: start;
+  margin-bottom: 16px;
+  min-width: 0;
+}
+.filter-viewport {
+  overflow-x: auto;
+  scrollbar-width: none;
+  min-width: 0;
+  flex: 1;
+}
+.filter-viewport::-webkit-scrollbar {
+  display: none;
+}
 .buying-arrival-filters {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0 20px;
-  margin-bottom: 0;
+  flex-wrap: nowrap;
+  gap: 20px;
+  width: max-content;
 }
+.buying-arrival-filters button {
+  flex: none;
+  white-space: nowrap;
+}
+.has-overflow .buying-arrival-filters {
+  padding-right: 44px;
+}
+.filter-edge {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  background: var(--bg);
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  color: var(--accent);
+}
+.filter-edge:first-child {
+  left: 0;
+}
+.filter-edge:last-child {
+  right: 0;
+}
+.filter-edge[aria-disabled="true"] {
+  visibility: hidden;
+}
+
 .buying-arrival-filters button {
   min-height: 44px;
   padding: 8px 0;
@@ -5817,7 +5863,7 @@ a.button:is(:hover, :focus, :active),
 }
 @media (max-width: 650px) {
   .buying-toolbar .buying-sort {
-    min-height: 36px;
+    min-height: 44px;
   }
   .buying-toolbar .buying-sort::after {
     font-size: 13px;
@@ -5952,4 +5998,25 @@ a.button:is(:hover, :focus, :active),
   font-weight: 400;
   line-height: 1.5;
   color: var(--muted);
+}
+
+.empty-compact p + :is(button, a, .actions) {
+  margin-top: 16px;
+}
+.reserve-panel:has(.gift-report-action) + .detail-section,
+.detail-section:has(.purchase-report-row) + .detail-section {
+  margin-top: 16px;
+}
+.detail-section > .purchase-report-row:last-child {
+  padding-bottom: 0;
+}
+.report-actions .text-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  color: var(--text);
+}
+.report-actions .text-button.danger {
+  color: var(--error);
 }

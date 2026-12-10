@@ -194,7 +194,7 @@ for (const width of [320, 390, 768, 1440])
       ).toBeLessThan(1);
       expect(selectionSort!.height).toBeGreaterThanOrEqual(36);
       expect(
-        Math.abs(selectionSort!.y - cancelBox!.y - cancelBox!.height),
+        Math.abs(selectionSort!.y - cancelBox!.y - cancelBox!.height - 4),
       ).toBeLessThan(1);
     }
     expect(
@@ -325,6 +325,28 @@ for (const width of [320, 390, 768, 1440])
     await page
       .getByRole("button", { name: "Purchased (4)", exact: true })
       .click();
+    const filters = page.getByRole("group", { name: "Gift arrival status" });
+    const more = page.getByRole("button", {
+      name: "Scroll to more gift statuses",
+    });
+    if (width <= 390) {
+      await expect(more).toBeVisible();
+      await more.click();
+      const given = filters.getByRole("button", { name: /^Given/ });
+      await given.focus();
+      const visible = (await page.locator(".filter-viewport").boundingBox())!;
+      const bounds = (await given.boundingBox())!;
+      expect(bounds.x).toBeGreaterThanOrEqual(visible.x - 1);
+      expect(bounds.x + bounds.width).toBeLessThanOrEqual(
+        visible.x + visible.width + 1,
+      );
+      await expect(
+        filters.getByRole("button", { name: /^All purchased/ }),
+      ).toHaveAttribute("aria-pressed", "true");
+      await filters.getByRole("button", { name: /^All purchased/ }).focus();
+    } else {
+      await expect(more).not.toBeVisible();
+    }
     await expect(
       page.getByText("Arrival not recorded", { exact: true }),
     ).toHaveCount(0);

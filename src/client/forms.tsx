@@ -2286,7 +2286,7 @@ function GiftEditor({
                   ) : (
                     <button
                       type="button"
-                      className="button secondary item-photo-make-cover"
+                      className="text-button item-photo-make-cover"
                       disabled={uploading}
                       onClick={() => setPhotos(photos, photo)}
                       aria-label={`Use photo ${index + 1} as cover`}

@@ -7111,3 +7111,28 @@ for (const width of [393, 1440]) {
     await expect(trigger).toBeFocused();
   });
 }
+
+test("privacy badges explain their mode without an unrelated schedule", async ({
+  page,
+}) => {
+  const { state, actor } = await preview(page);
+  const list = state.lists.find((list) =>
+    world(state, actor).lists.some(
+      (view) => view.id === list.id && view.canEdit,
+    ),
+  )!;
+  list.revealAfter = undefined;
+  for (const [mode, copy] of [
+    ["surprise", "Reservations, purchases, and gift discussion stay hidden"],
+    ["after-giving", "After a buyer marks a gift Given"],
+    ["transparent", "join gift discussions"],
+  ] as const) {
+    list.mode = mode;
+    await page.goto(`/lists/${list.id}`);
+    await page.locator(".privacy-trigger").click();
+    const panel = page.getByRole("dialog", { name: "Gift privacy" });
+    await expect(panel).toContainText(copy);
+    await expect(panel).not.toContainText("No gift summary is scheduled");
+    await expect(panel).toContainText("Separate reveal settings");
+  }
+});
