@@ -9,6 +9,7 @@ export function standaloneBuying(s: State, a: Actor): World["buying"] {
         r.ownerId === a.id &&
         r.kind === "purchase" &&
         !r.reservationId &&
+        !r.monetaryPlanId &&
         !r.voided,
     )
     .map((r) => ({

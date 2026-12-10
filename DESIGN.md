@@ -83,6 +83,9 @@ typography:
   gift-price-phone:
     fontSize: '16px'
     fontWeight: 600
+  monetary-amount:
+    fontSize: '1.5rem'
+    fontWeight: 700
   body:
     fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'
     lineHeight: 1.6
@@ -241,6 +244,12 @@ components:
     textColor: "{colors.bg}"
     rounded: "{rounded.toast}"
     padding: "14px 20px"
+  monetary-meter:
+    backgroundColor: '{colors.soft}'
+    rounded: '{rounded.badge}'
+    height: '8px'
+  monetary-meter-given:
+    backgroundColor: '{colors.accent}'
 ---
 
 # Design System: Little Hint
@@ -852,7 +861,7 @@ Contribution offers use flat rows and existing controls in gift details and Buyi
 
 Copy to another list and Move to another list use existing action menus and fixed-footer dialogs. Individual-wish entry remains fixed to that wish and shows a subtle selected-wish panel, without a selected count, bullet, or Change selection action. The panel uses the page background, a thin theme border, 12px corners and 16px padding, with a muted Wish label above the semibold wrapping name. Review lists use 13px supporting text, 18px indentation and 4px vertical spacing. List actions contains batch reuse and list-specific received history so narrow headers retain room for browsing. Batch selection has labeled checkboxes and an explicit current-page selection action. Destination choices identify list names and recipients; inline creation includes the normal sharing review. Preserve whole product groups and show duplicate confirmation before the final action. Generic move restrictions must not explain hidden gift activity.
 
-Exchange forms lead with the name and participants; the optional after-giving reveal choice follows them and does not take initial focus. Given follows the existing purchase and arrival controls. Quantity forms distinguish Given from Still in hand and allow directly delivered gifts. Recipient sharing uses an initially unchecked choice for off-list gifts and an exact name-and-giver review. Gifts received uses open text rows, search and existing pagination, with no prices, planning metadata, or private source links. People to thank is an outlined My lists header action after Create a list and Capture a product. The list-specific action says People to thank from this list. Buying places Manage recipient sharing in its header and uses the same title on the destination page, including when spending tracking is off. Cancelled reservation rows name the cancelling person when recorded and show first reserved by the current buyer name on MM/DD/YYYY. Legacy cancellations keep a neutral Cancelled label; automatic cancellations keep their existing label.
+Exchange forms lead with the name and participants; the optional after-giving reveal choice follows them and does not take initial focus. Given follows the existing purchase and arrival controls. Quantity forms distinguish Given from Still in hand and allow directly delivered gifts. Recipient sharing uses an initially unchecked choice for off-list gifts and an exact name-and-giver review. Gifts received uses open text rows, search and existing pagination, with no purchase costs, planning metadata, or private source links. Money and gift cards additionally show the Given value when revelation permits it. People to thank is an outlined My lists header action after Create a list and Capture a product. The list-specific action says People to thank from this list. Buying places Manage recipient sharing in its header and uses the same title on the destination page, including when spending tracking is off. Cancelled reservation rows name the cancelling person when recorded and show first reserved by the current buyer name on MM/DD/YYYY. Legacy cancellations keep a neutral Cancelled label; automatic cancellations keep their existing label.
 
 Wish lists follows People in Sort & filter, with searchable multi-selection, recipient captions and a No wish list option. Selected people constrain choices; explain when an incompatible selection is removed. Group-event participant counts use a text trigger with the shared InfoHelp popover, an alphabetical list, and bounded scrolling. Retain keyboard activation, Escape dismissal, and focus return.
 
@@ -896,6 +905,16 @@ Reveal after giving uses the authored open-palm heart at the existing icon sizes
 
 Awaiting acceptance rows use 17px gift titles, 14px muted recipients, emphasized amounts and lighter status text. View gift remains a 44px target in the theme accent color. Purchase-report text actions use 14px semibold type. Contribution-offer and purchase-report help text share 13px regular muted type with a 1.5 line height, preserving the 44px action targets. Reported purchases omits the first row's redundant top divider while retaining subsequent row separators.
 
+### Money and gift cards
+
+Gift type uses the existing labeled select for Item, Gift card and Money. Gift cards add Store or service and an optional Where to buy link. Monetary wishes offer an optional Goal amount; an empty goal welcomes any amount. Existing gifts retain their type and merchant. These editors use the ordinary paper fields, control borders and fixed dialog actions.
+
+Details and planning dialogs share a goal caption followed by Given and permitted Planned totals. Amounts use the monetary-amount role with tabular figures; muted labels sit below at 0.875rem with the metadata gap. The totals wrap with the responsive section gap. The goal meter uses the monetary-meter token, with solid accent for Given and alternating control-border/soft diagonal stripes for Planned. Segments together never exceed the track width. Text states Goal met, Fully planned or the remaining amount; the decorative meter is hidden from assistive technology. Without a goal, omit the meter. Without permitted progress, show only the goal or Any amount welcome.
+
+The detail section spans its content column with thin top and bottom dividers and controls-step block padding. Actions wrap with the related gap, retaining ordinary button targets. The first plan uses a primary action; existing plans use outlined Manage your gift and a text Plan another gift. Buying shows monetary plans in its existing open reservation rows, with recipient context, Planned and Given values, optional Card bought status, and an outlined Manage gift action.
+
+Plan dialogs retain a fixed heading and Save gift plan footer around one scrolling body. Giving now previews the remaining Planned amount. Correction/cancellation uses the existing disclosure, Bought the card uses a native checkbox, and actual cost stays an optional Spending field. Off-list sharing starts unchecked and reveals an editable recipient-facing name plus the existing soft notice naming recipients, guardians, giver and Given value. Planned values and purchase costs remain outside that recipient review. Increased plans beyond a goal require an explicit checkbox; the warning adds no new color or alert treatment.
+
 ## Do's and Don'ts
 
 ### Do:
@@ -918,4 +937,4 @@ Awaiting acceptance rows use 17px gift titles, 14px muted recipients, emphasized
 
 Compact empty states leave 16px between supporting text and the next action. States without actions add no space. Gift report sections reduce compounded disclosure spacing to 16px before the following section and omit the last report row’s bottom padding.
 
-Privacy popovers lead with the actual list mode. Surprise hides planning from recipients; See the plans exposes ordinary reservations, purchases and discussion; Reveal after giving reveals the gift name and permitted giver names after Given. Purchase prices, contribution amounts and private notes retain their restrictions. Configured summaries show their opening date and timezone, or their current availability. After-giving mode omits scheduled-summary copy. Exchange explanations describe the applicable separate reveal settings.
+Privacy popovers lead with the actual list mode. Surprise hides planning from recipients; See the plans exposes ordinary reservations, purchases and discussion; Reveal after giving reveals the gift name and permitted giver names after Given. Money and gift cards also reveal the Given value under the applicable recipient-sharing rules. Purchase prices, contribution amounts and private notes retain their restrictions. Configured summaries show their opening date and timezone, or their current availability. After-giving mode omits scheduled-summary copy. Exchange explanations describe the applicable separate reveal settings.

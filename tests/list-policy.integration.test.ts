@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { fixture } from "./privacy-fixture";
-import { command } from "../src/server/domain";
+import { command, idempotent } from "../src/server/domain";
 
 const url = process.env.TEST_DATABASE_URL;
 describe.skipIf(!url)("persisted activity policy", () => {
@@ -20,6 +20,64 @@ describe.skipIf(!url)("persisted activity policy", () => {
   });
   afterAll(async () => {
     await db?.pool.end();
+  });
+
+  it("persists monetary activity and serializes stale or repeated writes", async () => {
+    await db.transact((s) => {
+      s.items.find((i) => i.id === f.item.id)!.monetary = {
+        type: "money",
+        targetCents: 50000,
+      };
+    });
+    const body = {
+      itemId: f.item.id,
+      title: f.item.title,
+      recipientIds: f.item.recipientIds,
+      plannedCents: 10000,
+      givenCents: 0,
+      costCents: null,
+      bought: false,
+      expectedListMode: "surprise",
+    };
+    await Promise.all(
+      [1, 2].map(() =>
+        db.transact((s) =>
+          idempotent(
+            s,
+            f.actors[1],
+            "money-create-retry-123",
+            "monetary.save",
+            body,
+          ),
+        ),
+      ),
+    );
+    const saved = await db.readCollectionState();
+    expect(saved.monetaryPlans).toHaveLength(1);
+    expect(saved.lists.find((l) => l.id === f.lists[0].id)?.modeLocked).toBe(
+      true,
+    );
+    const plan = saved.monetaryPlans[0];
+    const results = await Promise.allSettled(
+      [1, 2].map(() =>
+        db.transact((s) =>
+          command(s, f.actors[1], "monetary.save", {
+            ...body,
+            id: plan.id,
+            revision: plan.revision,
+            plannedCents: 6000,
+            givenCents: 4000,
+          }),
+        ),
+      ),
+    );
+    expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+    expect((await db.readState()).monetaryPlans[0]).toMatchObject({
+      plannedCents: 6000,
+      givenCents: 4000,
+    });
+    await db.migrate();
+    expect((await db.readState()).monetaryPlans[0].givenCents).toBe(4000);
   });
 
   it.each([true, false])(

@@ -27,7 +27,7 @@ import {
   type ImportJob,
   type FriendEntry,
 } from "../shared/model";
-const supportedSchemaVersion = 26;
+const supportedSchemaVersion = 27;
 export const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
   max: 10,
@@ -448,7 +448,7 @@ INSERT INTO schema_migration(version) VALUES (2);`);
       "CREATE TABLE IF NOT EXISTS gifting_policy_audit (id uuid PRIMARY KEY, actor_hash text NOT NULL, target_id uuid NOT NULL, target_kind text NOT NULL, old_mode text NOT NULL, new_mode text NOT NULL, reason text NOT NULL, removed_schedule boolean NOT NULL, recipient_override boolean NOT NULL, created_at timestamptz NOT NULL DEFAULT now())",
     );
     await client.query(
-      "INSERT INTO schema_migration(version) VALUES (26) ON CONFLICT DO NOTHING",
+      "INSERT INTO schema_migration(version) VALUES (26), (27) ON CONFLICT DO NOTHING",
     );
     await client.query("COMMIT");
   } catch (e) {

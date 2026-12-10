@@ -1,3 +1,4 @@
+import { monetaryReceiptVisible } from "./monetary-gifts";
 import { receivedGiftVisible } from "./giving";
 import { reconcileCoManagement } from "./co-management";
 import {
@@ -126,6 +127,7 @@ export function closurePlan(
     s.contributionOffers.some(
       (o) => o.userId === a.id && o.status === "open",
     ) ||
+    s.monetaryPlans.some((p) => p.ownerId === a.id && p.plannedCents > 0) ||
     s.reservations.some(
       (r) => r.buyerId === a.id && r.quantity > r.purchased,
     ) ||
@@ -144,7 +146,7 @@ export function closurePlan(
       id: "buying",
       title: "Settle your gift commitments",
       detail:
-        "Resolve unpurchased reservations, open contribution offers, pledged or sent contributions, and returns awaiting receipt. Account closure does not cancel them.",
+        "Resolve planned money and gift cards, unpurchased reservations, open contribution offers, pledged or sent contributions, and returns awaiting receipt. Account closure does not cancel them.",
       href: "/buying",
     });
   if (
@@ -328,6 +330,23 @@ export function closeAccountData(
   );
   s.recoveredDrafts = s.recoveredDrafts.filter((d) => d.userId !== a.id);
   const anonymous = randomUUID();
+  s.monetaryPlans = s.monetaryPlans.filter(
+    (p) =>
+      !p.recipientIds.every((id) => plan.own.has(id)) &&
+      (p.ownerId !== a.id || monetaryReceiptVisible(s, p)),
+  );
+  for (const p of s.monetaryPlans) {
+    p.recipientIds = p.recipientIds.filter((id) => !plan.own.has(id));
+    p.hiddenBy = p.hiddenBy.filter((id) => id !== a.id);
+    if (p.ownerId === a.id) {
+      p.ownerId = anonymous;
+      p.costCents = null;
+      p.history = [];
+      p.plannedCents = 0;
+    }
+    if (p.giverId && plan.own.has(p.giverId)) p.giverId = anonymous;
+    touch(p);
+  }
   s.receivedGifts = (s.receivedGifts ?? []).filter(
     (g) =>
       !g.recipientIds.every((id) => plan.own.has(id)) &&

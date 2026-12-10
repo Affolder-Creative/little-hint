@@ -12,6 +12,7 @@ import { Pagination, useDebounced } from "./Pagination";
 type GiftPlan = World["buying"][number];
 type Context = {
   automatic: boolean;
+  valueCents?: number;
   willReveal: boolean;
   canShare: boolean;
   shared: boolean;
@@ -232,6 +233,8 @@ export function ReceivedGifts() {
                   <div>
                     <h2>{g.title}</h2>
                     <p>
+                      {g.valueCents !== undefined &&
+                        `${(g.valueCents / 100).toLocaleString("en-US", { style: "currency", currency: "USD" })} · `}
                       Given by {g.giverNames.join(" & ") || "Former member"}
                     </p>
                   </div>
@@ -271,6 +274,7 @@ type SharedGift = {
   shared: boolean;
   visible: boolean;
   automatic: boolean;
+  valueCents?: number;
   recipientNames: string[];
 };
 export function SharedGifts() {
@@ -349,6 +353,8 @@ export function SharedGifts() {
                           Share with {g.recipientNames.join(" & ")}
                         </label>
                         <p className="muted">
+                          {g.valueCents !== undefined &&
+                            `Sharing includes your name and ${new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(g.valueCents / 100)} Given. `}
                           Turning this off removes the entry from recipients’
                           history. Your purchase records stay saved.
                         </p>

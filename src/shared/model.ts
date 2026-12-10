@@ -236,7 +236,38 @@ export interface PriceChange extends Base {
   toMaxCents?: number | null;
   source: string;
 }
+export interface MonetaryWish {
+  type: "money" | "gift-card";
+  merchant?: string;
+  targetCents: number | null;
+}
+export interface MonetaryPlan extends Base {
+  itemId: string;
+  ownerId: string;
+  title: string;
+  recipientIds: string[];
+  listId?: string;
+  mode?: Mode;
+  revealAfter?: string;
+  timeZone?: string;
+  gift: MonetaryWish;
+  plannedCents: number;
+  givenCents: number;
+  bought: boolean;
+  costCents: number | null;
+  shared: boolean;
+  hiddenBy: string[];
+  exchangeId?: string;
+  giverId?: string;
+  exchangeRevealGivenGivers?: boolean;
+  history: Array<{ at: string; plannedCents: number; givenCents: number }>;
+}
+export interface MonetaryProgress {
+  plannedCents: number | null;
+  givenCents: number;
+}
 export interface Item extends Base {
+  monetary?: MonetaryWish | null;
   lifecycle?: LifecyclePermissions;
   priceSource?: "shops" | "custom";
   kind?: "group";
@@ -759,11 +790,13 @@ export interface ReceivedGift extends Base {
   giverIds: string[];
 }
 export interface ReceivedGiftView {
+  valueCents?: number;
   id: string;
   title: string;
   giverNames: string[];
 }
 export interface Records {
+  monetaryPlans: MonetaryPlan;
   purchaseReports: PurchaseReport;
   receivedGifts: ReceivedGift;
   coManagement: import("./co-management").CoManagement;
@@ -818,6 +851,7 @@ export type State = { [K in Kind]: Records[K][] } & {
   coverageReservations?: Pick<Reservation, "id" | "itemId" | "quantity">[];
 };
 export const kinds: Kind[] = [
+  "monetaryPlans",
   "purchaseReports",
   "receivedGifts",
   "coManagement",
@@ -878,6 +912,7 @@ export interface GiftView extends Omit<
   Item,
   "creatorId" | "draftOwnerId" | "lastEditorId"
 > {
+  monetaryProgress?: MonetaryProgress;
   canReuseIdea?: boolean;
   canReportPurchase?: boolean;
   purchaseReports?: PurchaseReportView[];

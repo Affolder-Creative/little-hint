@@ -103,6 +103,7 @@ export function offerCommand(s: State, a: Actor, action: string, raw: unknown) {
       })
       .parse(raw);
     const i = getItem(s, a, p.itemId);
+    if (i.monetary) fail(400, "Plan a direct gift for this wish.");
     if (
       s.reservations.some(
         (r) => r.itemId === i.id && r.buyerId === a.id && r.quantity > 0,

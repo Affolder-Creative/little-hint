@@ -134,6 +134,7 @@ function copied(i: Item, list: List, actor: Actor): Item {
     priceSource: i.priceSource,
     currency: i.currency,
     quantity: i.quantity,
+    monetary: i.monetary ? { ...i.monetary } : undefined,
     tags: i.tags.slice(),
     priority: i.priority,
     kind: i.kind,

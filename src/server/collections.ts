@@ -1,3 +1,4 @@
+import { monetaryPlans } from "./monetary-gifts";
 import { protectedReservation, reservationNeedsReview } from "./privacy-review";
 import {
   ideaAssignedToList,
@@ -417,6 +418,9 @@ export function registerCollections(
     if (!r || !canReadContributionPlan(s, a, r)) return null;
     return giftView(s, a, getItem(s, a, r.itemId));
   });
+  app.get("/api/v1/monetary", async (req: any) =>
+    monetaryPlans(await readCollectionState(), await actor(req)),
+  );
   app.get("/api/v1/items", async (req: any) => {
     const a = await actor(req);
     return withCollectionSnapshot((s, hydrate) =>

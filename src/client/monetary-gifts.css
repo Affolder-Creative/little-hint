@@ -1,0 +1,62 @@
+.monetary-gift {
+  padding-block: var(--space-controls);
+  border-block: 1px solid var(--border);
+}
+.monetary-totals {
+  display: grid;
+  gap: var(--space-related);
+}
+.monetary-totals p {
+  margin: 0;
+}
+.monetary-amounts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-section);
+}
+.monetary-amounts p {
+  display: grid;
+  gap: var(--space-metadata);
+}
+.monetary-amounts strong {
+  font-size: 1.5rem;
+  font-variant-numeric: tabular-nums;
+}
+.monetary-amounts span {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.monetary-meter {
+  display: flex;
+  height: 8px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--soft);
+}
+.monetary-meter .given {
+  background: var(--accent);
+}
+.monetary-meter .planned {
+  background: repeating-linear-gradient(
+    135deg,
+    var(--control-border) 0 3px,
+    var(--soft) 3px 6px
+  );
+}
+.monetary-buying {
+  margin-block: var(--space-section);
+}
+.monetary-buying h3 {
+  overflow-wrap: anywhere;
+}
+
+.monetary-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-related);
+}
+.monetary-gift {
+  align-self: stretch;
+  width: 100%;
+}

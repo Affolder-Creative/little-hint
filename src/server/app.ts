@@ -647,6 +647,7 @@ export async function makeApp(options: { browserTest?: boolean } = {}) {
     lists: "lists.create",
     "lists/accept": "lists.accept",
     "lists/update": "lists.update",
+    "monetary/save": "monetary.save",
     items: "items.create",
     "items/update": "items.update",
     "items/reuse": "items.reuse",

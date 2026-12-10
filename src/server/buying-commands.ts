@@ -247,6 +247,7 @@ export function buyingCommand(
         })
         .parse(b);
       const i = getItem(s, a, p.itemId);
+      if (i.monetary) fail(400, "Use the money or gift-card plan for this wish.");
       if (!canShop(s, a, i))
         fail(403, "You cannot reserve a gift for yourself.");
       if (archived(s, i)) fail(409, "This gift is archived.");

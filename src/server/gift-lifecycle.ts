@@ -28,6 +28,17 @@ export function sourceState(s: State, r: Reservation): GiftSourceState {
   return archived(s, item) ? "archived" : "active";
 }
 export function lifecycleBaseline(s: State) {
+  for (const plan of s.monetaryPlans) {
+    const list = s.lists.find((l) => l.id === plan.listId);
+    if (list) {
+      plan.mode = list.mode;
+      plan.revealAfter = list.revealAfter ?? undefined;
+      plan.timeZone = list.timeZone;
+    }
+    const exchange = s.exchanges.find((e) => e.id === plan.exchangeId);
+    if (exchange?.status === "drawn")
+      plan.exchangeRevealGivenGivers = !!exchange.revealGivenGivers;
+  }
   for (const r of s.reservations) {
     const exchange = s.exchanges.find((e) => e.id === r.exchangeId);
     if (exchange?.status === "drawn")

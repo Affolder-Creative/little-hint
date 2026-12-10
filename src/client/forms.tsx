@@ -377,6 +377,9 @@ export function ListForm({
   );
 }
 interface Draft {
+  giftType?: string;
+  merchant?: string;
+  goal?: string;
   priceSource?: "shops" | "custom";
   price?: string;
   kind?: "group";
@@ -524,6 +527,11 @@ function GiftEditor({
     image: gift?.image ?? "",
     images: itemPhotos(gift ?? {}),
     tags: gift?.tags.join(", ") ?? "",
+    giftType: gift?.monetary?.type ?? draft?.giftType ?? "item",
+    merchant: gift?.monetary?.merchant ?? draft?.merchant ?? "",
+    goal: gift?.monetary?.targetCents
+      ? String(gift.monetary.targetCents / 100)
+      : (draft?.goal ?? ""),
     quantity: gift?.quantity ?? 1,
     ...(importDraft?.draft
       ? Object.fromEntries(
@@ -537,6 +545,9 @@ function GiftEditor({
               "images",
               "tags",
               "quantity",
+              "giftType",
+              "merchant",
+              "goal",
             ].includes(k),
           ),
         )
@@ -1396,6 +1407,9 @@ function GiftEditor({
             );
           saveDraft(world.me.id, {
             archived,
+            giftType: data.giftType,
+            merchant: data.merchant,
+            goal: data.goal,
             ...shoppingFields,
             title: data.title,
             price: data.price,
@@ -1460,7 +1474,19 @@ function GiftEditor({
           ...(products
             ? { priceCents: null, priceMaxCents: null }
             : displayedPrice),
-          quantity: products ? 1 : Number(data.quantity),
+          monetary:
+            data.giftType === "item"
+              ? null
+              : {
+                  type: data.giftType,
+                  merchant:
+                    data.giftType === "gift-card" ? data.merchant : undefined,
+                  targetCents: data.goal
+                    ? Math.round(Number(data.goal) * 100)
+                    : null,
+                },
+          quantity:
+            products || data.giftType !== "item" ? 1 : Number(data.quantity),
           ...(gift
             ? {
                 id: gift.id,
@@ -1501,6 +1527,7 @@ function GiftEditor({
             "primaryOfferId",
             "products",
             "kind",
+            "monetary",
           ]);
           for (const key of Object.keys(payload))
             if (!allowed.has(key))
@@ -2086,6 +2113,45 @@ function GiftEditor({
           ))}
         </section>
       )}
+      {!products && (
+        <>
+          <Field label="Gift type">
+            <select
+              disabled={!!gift}
+              value={data.giftType}
+              onChange={(e) => change("giftType", e.target.value)}
+            >
+              <option value="item">Item</option>
+              <option value="gift-card">Gift card</option>
+              <option value="money">Money</option>
+            </select>
+          </Field>
+          {data.giftType === "gift-card" && (
+            <Field label="Store or service">
+              <input
+                required
+                readOnly={!!gift}
+                value={data.merchant}
+                onChange={(e) => change("merchant", e.target.value)}
+              />
+            </Field>
+          )}
+          {data.giftType !== "item" && !idea && (
+            <Field
+              label="Goal amount, USD, optional"
+              hint="Leave blank to welcome any amount."
+            >
+              <input
+                type="number"
+                min="0.01"
+                step="0.01"
+                value={data.goal}
+                onChange={(e) => change("goal", e.target.value)}
+              />
+            </Field>
+          )}
+        </>
+      )}
       <Field
         label={
           products && products.length > 1
@@ -2105,7 +2171,18 @@ function GiftEditor({
           }
         />
       </Field>
-      {products ? (
+      {data.giftType !== "item" ? (
+        data.giftType === "gift-card" && (
+          <Field label="Where to buy, optional">
+            <input
+              type="url"
+              value={data.url}
+              onChange={(e) => change("url", e.target.value)}
+              placeholder="https://"
+            />
+          </Field>
+        )
+      ) : products ? (
         <ProductsEditor
           products={products}
           allowIncomplete={!online}
@@ -2208,7 +2285,7 @@ function GiftEditor({
             change("description", text);
           }}
         />
-        {!products && (
+        {!products && data.giftType === "item" && (
           <div className="form-row">
             <Field label="Quantity wanted">
               <input

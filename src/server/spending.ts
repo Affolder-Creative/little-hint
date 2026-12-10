@@ -265,6 +265,10 @@ export function recordClaimPurchase(
 }
 function canAssignList(s: State, r: SpendingRecord) {
   if (r.kind === "refund" || r.sourceId) return false;
+  if (r.monetaryPlanId) {
+    const plan = s.monetaryPlans.find((p) => p.id === r.monetaryPlanId);
+    return !!plan && !plan.listId;
+  }
   if (!r.reservationId) return true;
   const reservation = s.reservations.find((v) => v.id === r.reservationId);
   const item = s.items.find((v) => v.id === reservation?.itemId);
@@ -330,7 +334,13 @@ export function occasionAssignmentPreview(s: State, a: Actor, raw: unknown) {
       !r.occasionId &&
       !r.sourceId &&
       !r.voided &&
-      reservations.has(r.reservationId ?? "") &&
+      (reservations.has(r.reservationId ?? "") ||
+        s.monetaryPlans.some(
+          (p) =>
+            p.id === r.monetaryPlanId &&
+            itemIds.has(p.itemId) &&
+            p.ownerId === a.id,
+        )) &&
       (r.kind === "plan" || r.kind === "purchase"),
   );
   const refunds = s.spendingRecords.filter(
@@ -449,7 +459,13 @@ export function spendingAssignmentPreview(s: State, a: Actor, raw: unknown) {
           )
         : !recordAllocations(r).some((v) => v.listId || v.eventId)) &&
       !r.eventId &&
-      reservations.has(r.reservationId ?? "") &&
+      (reservations.has(r.reservationId ?? "") ||
+        s.monetaryPlans.some(
+          (p) =>
+            p.id === r.monetaryPlanId &&
+            itemIds.has(p.itemId) &&
+            p.ownerId === a.id,
+        )) &&
       !r.sourceId &&
       (r.kind === "plan" || (r.kind === "purchase" && !r.voided)),
   );
@@ -613,6 +629,7 @@ export function applyIdeaAssignments(
 export function syncSpending(s: State, a: Actor) {
   if (!spendingAvailable()) return;
   if (!spendingSettings(s, a).enabled) return;
+  syncMonetarySpending(s, a);
   for (const r of s.reservations.filter((r) => r.buyerId === a.id)) {
     let plan = s.spendingRecords.find(
       (p) =>
@@ -1151,6 +1168,8 @@ export function spendingCommand(
     const sourceItem = p.itemId
       ? s.items.find((i) => i.id === p.itemId && itemVisible(s, a, i))
       : undefined;
+    if (sourceItem?.monetary)
+      fail(400, "Record money and gift cards from their gift plan in Buying.");
     if (p.itemId) {
       if (!sourceItem || !canShop(s, a, sourceItem))
         fail(404, "This gift is not available for purchase.");
@@ -1413,6 +1432,15 @@ export function spendingCommand(
         ? { occasionId: occasionId ?? undefined }
         : {}),
     };
+    if (r.monetaryPlanId) {
+      const plan = s.monetaryPlans.find((p) => p.id === r.monetaryPlanId);
+      if (r.kind === "plan" && p.amountCents !== r.amountCents)
+        fail(400, "Change the planned gift value in Buying.");
+      if (plan && r.kind === "purchase") {
+        plan.costCents = p.amountCents;
+        plan.revision++;
+      }
+    }
     const before = r.amountCents;
     const changes = Object.fromEntries(
       Object.keys(updates)
@@ -1670,4 +1698,89 @@ export function spendingHistory(s: State, a: Actor, raw: unknown) {
       ).values(),
     ],
   };
+}
+
+export function syncMonetarySpending(
+  s: State,
+  a: Actor,
+  createdByCommand?: string,
+) {
+  if (!spendingAvailable() || !spendingSettings(s, a).enabled) return;
+  for (const p of (s.monetaryPlans ?? []).filter((p) => p.ownerId === a.id)) {
+    const item = s.items.find((i) => i.id === p.itemId);
+    for (const kind of ["plan", "purchase"] as const) {
+      const amount =
+        kind === "plan" ? (p.bought ? 0 : p.plannedCents) : p.costCents;
+      const voided =
+        kind === "plan"
+          ? p.plannedCents === 0 || p.bought
+          : !p.bought && p.givenCents === 0;
+      let r = s.spendingRecords.find(
+        (r) => r.monetaryPlanId === p.id && r.kind === kind,
+      );
+      if (!r) {
+        r = {
+          ...stamp(),
+          monetaryPlanId: p.id,
+          ownerId: a.id,
+          title: p.title,
+          recipientIds: [...p.recipientIds],
+          recipientNames: p.recipientIds.map(
+            (id) => s.people.find((v) => v.id === id)?.name ?? "Recipient",
+          ),
+          quantity: 1,
+          amountCents: amount,
+          date: null,
+          planningYear: new Date().getFullYear(),
+          kind,
+          listId: p.listId,
+          listName: s.lists.find((l) => l.id === p.listId)?.name,
+          eventId: s.lists.find((l) => l.id === p.listId)?.groupEventId,
+          eventName: s.groupEvents.find(
+            (e) =>
+              e.id === s.lists.find((l) => l.id === p.listId)?.groupEventId,
+          )?.name,
+          allocations:
+            !p.listId && item?.creatorId === a.id && item.spendingAllocations
+              ? allocationContext(
+                  s,
+                  a,
+                  item.spendingAllocations
+                    .filter((v) => p.recipientIds.includes(v.recipientId))
+                    .map((v) => ({
+                      ...v,
+                      listId: s.lists.some(
+                        (l) =>
+                          l.id === v.listId &&
+                          listVisible(s, a, l) &&
+                          l.ownerIds.includes(v.recipientId),
+                      )
+                        ? v.listId
+                        : null,
+                    })),
+                  p.recipientIds,
+                )
+              : undefined,
+          sharing: "private",
+          splits: p.recipientIds.map((id) =>
+            !p.listId && item?.creatorId === a.id
+              ? (item.spendingAllocations?.find((v) => v.recipientId === id)
+                  ?.share ?? 1)
+              : 1,
+          ),
+          history: [],
+          protected:
+            !!p.exchangeId || (!p.listId && item?.visibility === "private"),
+          voided,
+        };
+        if (createdByCommand === p.id && p.listId && !p.exchangeId)
+          autoShare(s, a, r);
+        s.spendingRecords.push(r);
+      } else if (r.amountCents !== amount || r.voided !== voided) {
+        r.amountCents = amount;
+        r.voided = voided;
+        touch(r, a, "Updated money or gift-card record");
+      }
+    }
+  }
 }

@@ -5,6 +5,7 @@ import { fail } from "./domain-common";
 export function ideaRecipientsLocked(s: State, i: Item) {
   return (
     !!i.recipientsLocked ||
+    s.monetaryPlans.some((p) => p.itemId === i.id) ||
     s.purchaseReports.some(
       (r) =>
         r.itemId === i.id ||

@@ -1,3 +1,4 @@
+import { MonetaryBuying, useMonetaryPlans } from "./MonetaryGifts";
 import { OverflowFilters } from "./OverflowFilters";
 import {
   BuyingBatchToolbar,
@@ -75,6 +76,7 @@ import {
 } from "./components";
 import { value } from "./forms";
 export function Buying() {
+  const monetary = useMonetaryPlans();
   const { world, open, mutate, toast, close } = useApp();
   const history = useBuyingHistory("contributions");
   const contributions = history.data?.pages.flatMap((p) => p.rows) ?? [];
@@ -251,6 +253,7 @@ export function Buying() {
           Your reports
         </Link>
       </Header>
+      <MonetaryBuying />
       <GiftPlanDetail />
       <SpendingSummary />
       {allCount > 0 && (
@@ -927,7 +930,7 @@ export function Buying() {
               ? "All your reserved quantities are marked purchased. You can still review or change them in Purchased."
               : "Purchased quantities appear here, including gifts that still need more buying. Use All purchased to review gifts whose arrival is not recorded."}
           </Empty>
-        ) : (
+        ) : monetary.data?.length ? null : (
           <Empty
             title="No gift plans yet"
             action={

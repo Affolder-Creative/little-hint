@@ -173,7 +173,7 @@ describe.skipIf(!url)("persisted drafts", () => {
           )
         ).rows[0].version,
       ),
-    ).toBe(26);
+    ).toBe(27);
   });
   it("persists range bounds, pauses published ranges and rolls back invalid pairs", async () => {
     const draft = (await db.transact((state) =>

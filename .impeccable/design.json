@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-10T22:20:29.414724+00:00",
+  "generatedAt": "2026-12-10T23:04:51.998963+00:00",
   "title": "Design System: Little Hint",
   "extensions": {
     "peopleDirectory": {
@@ -946,6 +946,10 @@
       "gift-price-phone": {
         "displayName": "Phone card price",
         "purpose": "Known card prices and ranges at max-width 650px. Detail amounts retain their existing size and use weight 600."
+      },
+      "monetary-amount": {
+        "displayName": "Monetary gift value",
+        "purpose": "Given and permitted Planned totals in gift details and planning dialogs; bold 1.5rem tabular figures from .monetary-amounts strong."
       }
     },
     "shadows": [
@@ -1111,7 +1115,9 @@
       "src/client/PurchaseReports.tsx",
       "src/client/purchase-reports.css",
       "src/client/GiftIdeaReuse.tsx",
-      "src/client/gift-idea-reuse.css"
+      "src/client/gift-idea-reuse.css",
+      "src/client/MonetaryGifts.tsx",
+      "src/client/monetary-gifts.css"
     ],
     "tonalRampNote": "Synthesized OKLCH previews at constant hue/chroma; these ramps are panel metadata, not additional application tokens.",
     "layout": {
@@ -1347,7 +1353,7 @@
     "recipientTypeIcons": "Person pages and single-recipient wish lists use outline Star for wishes and Lightbulb for gift ideas, with the contextual recipient color and written type. Mixed-recipient collections retain initials. Icons occupy 55% of the circle and remain decorative.",
     "givingAndHistory": {
       "status": "Given follows purchase and possession; Purchased includes a Given filter. Quantity forms distinguish delivery from gifts still in hand.",
-      "privacy": "Recipient history renders only the published gift name and eligible giver names in open rows. Off-list sharing is explicit and reviewed.",
+      "privacy": "Recipient history renders the published gift name and eligible giver names in open rows. Money and gift cards additionally show Given value when revelation permits it; purchase costs and planning stay private. Off-list sharing is explicit and reviewed.",
       "reuse": "Existing action menus and fixed-footer review dialogs support whole-group copy/move, destination creation, and duplicate confirmation.",
       "listActions": "Batch copy/move and list-specific received history live in List actions, preserving compact mobile headers.",
       "exchangeForm": "Exchange name and participants precede the optional reveal-after-giving choice; initial focus remains on the name.",
@@ -1370,7 +1376,7 @@
     "giftGivingFilters": "Given is a separate filter; partially given gifts can also appear in In hand or Awaiting arrival. Fully given gifts do not appear in Awaiting arrival.",
     "documentSource": {
       "path": "DESIGN.md",
-      "sha256": "9d38c47a02245cfdd9781475bbe42386c850a9502a9bb0101c210f5962000f69"
+      "sha256": "83daaab5bec8749e4d8b16715c6c2e9c0316aa5f32c97e8dad1f9d459fe0799b"
     },
     "purchaseReports": {
       "entry": "ClipboardCheck text action on a separate line after reservation controls, also available at zero quantity.",
@@ -1418,6 +1424,25 @@
       "footer": "Primary and Cancel share one row with 12px gap; primary grows on phones. Existing 44px controls and theme tokens.",
       "notice": "Generic soft notice for everyone with current access. No private reason or gift details.",
       "staleForms": "Retain inputs and show the current mode with explicit acknowledgement in forms and direct actions."
+    },
+    "monetaryGifts": {
+      "sourceFiles": [
+        "src/client/MonetaryGifts.tsx",
+        "src/client/monetary-gifts.css",
+        "src/client/forms.tsx",
+        "src/client/Buying.tsx"
+      ],
+      "totals": "Goal caption, Given and permitted Planned columns, then textual goal status. Amounts use tabular figures. Columns wrap with the responsive section gap; labels use the metadata gap.",
+      "meter": "Decorative capped two-segment track. Given uses accent; Planned uses repeating-linear-gradient(135deg, var(--control-border) 0 3px, var(--soft) 3px 6px). Text supplies status without relying on color or pattern. No goal or no permitted progress means no meter.",
+      "detail": "Full-width flat section with ordinary block dividers, controls-step block padding and wrapping related-gap actions. Primary first plan, outlined existing plans, text action for another plan.",
+      "forms": "Existing labeled Gift type select, merchant and optional wish goal. Planning reuses numeric fields, correction disclosure, native checkboxes and fixed Save gift plan footer. Increased over-goal plans require explicit acknowledgement.",
+      "buying": "Existing reservation rows with recipient context, Planned/Given values, optional Card bought and outlined Manage gift. Unavailable sources retain unlinked titles and explanatory history copy.",
+      "sharing": "Off-list sharing starts unchecked. Its review names recipients, guardians, editable gift name, giver and Given value in the existing soft notice. Planned and actual cost remain separate from recipient history.",
+      "renderEvidence": [
+        ".impeccable/review/mobile-form.jpg",
+        ".impeccable/review/dark.jpg",
+        ".impeccable/review/card-sharing.jpg"
+      ]
     }
   },
   "components": [
@@ -1825,6 +1850,14 @@
       "description": "Primary reservation paired with a secondary contribution offer.",
       "html": "<div class=\"ds-gift-actions\"><button class=\"ds-reserve\">Reserve gift</button><button class=\"ds-offer\">Offer to contribute</button></div>",
       "css": ".ds-gift-actions{display:flex;flex-wrap:wrap;gap:12px}.ds-gift-actions button{min-height:44px;padding:12px 18px;border-radius:8px;font:600 14px/1.25 -apple-system,BlinkMacSystemFont,\"Segoe UI\",sans-serif}.ds-reserve{background:var(--accent,#aa4d37);color:var(--on-accent,#fff8f0);border:1px solid transparent}.ds-offer{background:var(--paper,#fffdf9);color:var(--text,#2b201d);border:1px solid var(--control-border,#93796c)}.ds-reserve:hover{filter:brightness(.94)}.ds-offer:hover{background:var(--soft,#f4e4da)}.ds-gift-actions button:focus-visible{outline:3px solid var(--accent,#aa4d37);outline-offset:3px}@media(max-width:650px){.ds-gift-actions{flex-direction:column}}"
+    },
+    {
+      "name": "Monetary gift totals",
+      "kind": "custom",
+      "refersTo": "monetary-meter",
+      "description": "Given and permitted Planned gift value, with a capped goal meter and equivalent status text.",
+      "html": "<section class=\"ds-monetary\" aria-label=\"Gift value\"><p class=\"ds-monetary-caption\">$500 goal</p><div class=\"ds-monetary-amounts\"><p><strong>$40</strong><span>Given</span></p><p><strong>$60</strong><span>Planned</span></p></div><div class=\"ds-monetary-meter\" aria-hidden=\"true\"><span class=\"ds-monetary-given\" style=\"width:8%\"></span><span class=\"ds-monetary-planned\" style=\"width:12%\"></span></div><p class=\"ds-monetary-caption\">$400 remaining to plan</p></section>",
+      "css": ".ds-monetary{display:grid;gap:var(--space-related,8px);color:var(--text,#2b201d);font-family:-apple-system,BlinkMacSystemFont,\"Segoe UI\",sans-serif;line-height:1.6}.ds-monetary p{margin:0}.ds-monetary-caption{color:var(--muted,#746057)}.ds-monetary-amounts{display:flex;flex-wrap:wrap;gap:var(--space-section,32px)}.ds-monetary-amounts p{display:grid;gap:var(--space-metadata,4px)}.ds-monetary-amounts strong{font-size:1.5rem;font-weight:700;font-variant-numeric:tabular-nums}.ds-monetary-amounts span{font-size:.875rem;color:var(--muted,#746057)}.ds-monetary-meter{display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--soft,#f4e4da)}.ds-monetary-given{background:var(--accent,#aa4d37)}.ds-monetary-planned{background:repeating-linear-gradient(135deg,var(--control-border,#93796c) 0 3px,var(--soft,#f4e4da) 3px 6px)}@media(max-width:650px){.ds-monetary-amounts{gap:var(--space-section,24px)}}"
     }
   ],
   "narrative": {
