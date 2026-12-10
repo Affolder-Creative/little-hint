@@ -165,7 +165,7 @@ describe("purchases reported by another shopper", () => {
     expect(f.state.spendingRecords).toEqual([]);
     expect(reportView(f.state, f.buyer, linked)?.canCorrect).toBe(false);
   });
-  it("covers the requested gift without spending, a reservation, or a recipient signal", () => {
+  it("covers the gift without spending or a reservation and exposes only the policy lock", () => {
     const f = setup();
     f.state.preferences.push(world(f.state, f.recipient).preferences);
     const before = structuredClone(world(f.state, f.recipient));
@@ -173,7 +173,11 @@ describe("purchases reported by another shopper", () => {
     expect(f.state.reservations).toEqual([]);
     expect(f.state.spendingRecords).toEqual([]);
     expect(f.state.receivedGifts).toEqual([]);
-    expect(world(f.state, f.recipient)).toEqual(before);
+    const after = world(f.state, f.recipient);
+    expect(after.lists[0].modeLocked).toBe(true);
+    before.lists[0].modeLocked = true;
+    before.lists[0].revision = after.lists[0].revision;
+    expect(after).toEqual(before);
     expect(giftView(f.state, f.buyer, f.item).available).toBe(0);
     expect(() => f.reserve()).toThrow("taken care of");
     expect(ownReports(f.state, f.reporter)).toHaveLength(1);

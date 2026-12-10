@@ -1,3 +1,4 @@
+import { advancePolicyEpoch } from "./api";
 import { ReceivedGifts, SharedGifts } from "./Giving";
 import {
   CoverageWarning,
@@ -215,6 +216,7 @@ export function App() {
     setModal(null);
     setMessage(null);
   };
+  const observedPolicies = useRef(new Map<string, string>());
   const query = useQuery({
     queryKey: ["world"],
     queryFn: async ({ signal }): Promise<World | null> => {
@@ -224,6 +226,34 @@ export function App() {
         );
         if (!signal.aborted)
           await isolateAccount(next.me.id, next.browserSessionId);
+        const policies = new Map(
+          next.lists.map((l) => [
+            l.id,
+            JSON.stringify([
+              l.mode,
+              l.policyRevision ?? 0,
+              l.revealAfter,
+              l.revealExchangeGivers,
+            ]),
+          ]),
+        );
+        if (
+          !signal.aborted &&
+          [...policies].some(
+            ([id, policy]) =>
+              observedPolicies.current.has(id) &&
+              observedPolicies.current.get(id) !== policy,
+          )
+        ) {
+          advancePolicyEpoch();
+          await client.cancelQueries({
+            predicate: (q) => q.queryKey[0] !== "world",
+          });
+          await client.resetQueries({
+            predicate: (q) => q.queryKey[0] !== "world",
+          });
+        }
+        if (!signal.aborted) observedPolicies.current = policies;
         return next;
       } catch (error) {
         if (error instanceof ApiError && error.status === 401) {

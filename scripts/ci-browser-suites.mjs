@@ -29,7 +29,7 @@ export const suites = {
     ],
   },
   "group-events": {
-    files: ["group-events", "repeat-event", "surprise-privacy"],
+    files: ["group-events", "repeat-event", "surprise-privacy", "gifting-policy"],
   },
   management: {
     files: [

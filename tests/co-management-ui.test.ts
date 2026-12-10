@@ -175,7 +175,7 @@ describe("wish-list co-management UI", () => {
     );
     expect(html).toContain("The account holder and co-managers");
     expect(html).toContain(
-      "Gifting mode locks when shopping access opens, even before anyone makes a gift plan.",
+      "Gifting mode locks after the first reservation or purchase, including a reported purchase. Cancelling that activity does not unlock it.",
     );
     expect(html).not.toContain("Only the list owners");
   });

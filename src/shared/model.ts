@@ -116,6 +116,9 @@ export interface Invitation extends Base {
 export interface List extends Base {
   lifecycle?: LifecyclePermissions;
   canManagePolicy?: boolean;
+  canOverridePolicy?: boolean;
+  policyRevision?: number;
+  policyOverride?: { oldMode: Mode; newMode: Mode };
   canViewGiftSummary?: boolean;
   deletedAt?: string;
   itemOrder?: string[];
@@ -140,6 +143,9 @@ export interface GroupEvent extends Base {
   modeLocked?: boolean;
   revealPolicyLocked?: boolean;
   canManagePolicy?: boolean;
+  canOverridePolicy?: boolean;
+  policyRevision?: number;
+  policyOverride?: { oldMode: Mode; newMode: Mode };
   eventDate?: string | null;
   spendingGuidelineCents?: number | null;
   deletedAt?: string;

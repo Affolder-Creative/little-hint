@@ -1,3 +1,6 @@
+import { command } from "./domain";
+import { reviewedCommandList, reviewedPolicyActions } from "./list-policy";
+import { registerAdminGiftingPolicy } from "./admin-gifting-policy";
 import { buyingBatchReview } from "./buying-batch";
 import { ideaReuseOptions, ideaReuseReview } from "./idea-reuse";
 import { claimOptions } from "./purchase-report-claims";
@@ -346,6 +349,7 @@ export async function makeApp(options: { browserTest?: boolean } = {}) {
   registerProfileAccounts(app, actor);
   registerAdminAccounts(app, actor);
   registerAdminGiftProtection(app, actor);
+  registerAdminGiftingPolicy(app, actor);
   registerAdminRoles(app, actor);
   registerCollections(app, actor);
   registerAccountClosure(app, async (req) => {
@@ -686,6 +690,34 @@ export async function makeApp(options: { browserTest?: boolean } = {}) {
     "imports/discard": "imports.discard",
     "imports/retry": "imports.retry",
   };
+  app.post("/api/v1/gifting-policy/command-review", async (req, reply) => {
+    reply.header("Cache-Control", "no-store");
+    const a = await actor(req);
+    const p = z
+      .object({
+        action: z.enum(reviewedPolicyActions),
+        body: z.record(z.string(), z.unknown()),
+      })
+      .parse(req.body);
+    if (p.action.startsWith("spending.") && !spendingAvailable())
+      fail(404, "Spending is unavailable.");
+    const s = await readState();
+    const list = reviewedCommandList(s, p.action, p.body);
+    // Validate the actual command on a disposable copy before disclosing even a
+    // minimal policy. Retained plans need review without regaining list access.
+    command(structuredClone(s), a, p.action, {
+      ...p.body,
+      ...(list
+        ? {
+            expectedListMode: list.mode,
+            expectedPolicyRevisions: { [list.id]: list.policyRevision ?? 0 },
+          }
+        : {}),
+    });
+    return list
+      ? { listId: list.id, mode: list.mode, revision: list.policyRevision ?? 0 }
+      : null;
+  });
   app.get("/api/v1/buying/giving", async (req) =>
     givingContext(await readState(), await actor(req), req.query),
   );

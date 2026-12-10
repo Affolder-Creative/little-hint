@@ -153,3 +153,18 @@ it("preserves drafts and opt-in changed after sign-out began", async () => {
   expect(storage["little-hint:drafts:new"]).toBe("new account draft");
   expect(storage["little-hint:drafts:bob"]).toBeUndefined();
 });
+
+it("discards a slow privacy-sensitive response after observing a new policy", async () => {
+  const { api, advancePolicyEpoch } = await import("../src/client/api");
+  let release!: (value: unknown) => void;
+  fetchMock.mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        release = resolve;
+      }),
+  );
+  const pending = api("lists/example/gift-summary");
+  advancePolicyEpoch();
+  release({ ok: true, json: async () => ({ gifts: ["Previously visible"] }) });
+  await expect(pending).rejects.toThrow("Gifting settings changed");
+});

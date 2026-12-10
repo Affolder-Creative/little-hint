@@ -155,8 +155,8 @@ export function ListPolicyFields({
           {list?.modeLocked
             ? "Gifting mode can no longer be changed."
             : event
-              ? "Gifting mode locks when event wish lists open to gift shopping."
-              : "You can change this while the list is private. Gifting mode locks when shopping access opens."}
+              ? "You can change gifting mode until a reservation or purchase is recorded on any event wish list."
+              : "You can change this until a reservation or purchase is recorded, including a purchase reported by someone else."}
         </small>
       </fieldset>
       {children}
@@ -418,8 +418,8 @@ export function SharingReview({
           {list?.modeLocked
             ? "Gifting mode can no longer be changed."
             : event
-              ? "Creating this event opens its wish lists to gift shopping and makes gifting mode permanent."
-              : "Gifting mode locks when shopping access opens, even before anyone makes a gift plan."}
+              ? "Gifting mode stays editable until the first reservation or purchase on any event wish list, including a reported purchase."
+              : "Gifting mode locks after the first reservation or purchase, including a reported purchase. Cancelling that activity does not unlock it."}
         </p>
         {policy.revealAfter && (
           <p>

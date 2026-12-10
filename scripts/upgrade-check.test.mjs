@@ -1571,3 +1571,42 @@ test("upgrade compares Buying identities independently of database row order", (
     assert.throws(() => assertPreserved(changed, before));
   }
 });
+
+test("schema 26 preserves locks and derives only scoped admin override controls", () => {
+  const before = structuredClone(original);
+  before.schemaVersion = 25;
+  before.users = [
+    { id: "admin", email: "admin" },
+    { id: "shopper", email: "shopper" },
+  ];
+  before.records = [
+    { kind: "people", id: "person", data: { userId: "admin", admin: true } },
+  ];
+  const lists = [
+    { id: "owned", canEdit: true, modeLocked: true },
+    { id: "private", canEdit: false, modeLocked: true },
+    {
+      id: "event-list",
+      canEdit: true,
+      groupEventId: "event",
+      modeLocked: false,
+    },
+  ];
+  before.views = {
+    admin: { lists, groupEvents: [{ id: "event" }] },
+    shopper: { lists: structuredClone(lists) },
+  };
+  const after = structuredClone(before);
+  after.schemaVersion = 26;
+  after.views.admin.lists.forEach(
+    (l) => (l.canOverridePolicy = l.id === "owned"),
+  );
+  after.views.shopper.lists.forEach((l) => (l.canOverridePolicy = false));
+  after.views.admin.groupEvents[0].canOverridePolicy = true;
+  assert.doesNotThrow(() => assertPreserved(after, before));
+  after.views.shopper.lists[0].canOverridePolicy = true;
+  assert.throws(() => assertPreserved(after, before), /views changed/);
+  after.views.shopper.lists[0].canOverridePolicy = false;
+  after.views.admin.lists[0].modeLocked = false;
+  assert.throws(() => assertPreserved(after, before), /views changed/);
+});

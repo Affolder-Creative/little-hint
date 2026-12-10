@@ -486,6 +486,12 @@ Sharing review uses a list-icon/name identity row and a definition list for Shar
 
 Edit arrival uses Lucide PackagePen at the existing menu icon size. Mark as in hand and Record arrival retain PackageCheck.
 
+### Gifting-mode overrides
+
+Override gifting mode is a quiet shield-and-text action at the end of list and event action menus. It opens the existing fixed-heading, fixed-footer dialog with current target identity, a labeled mode selector and required reason. Group the identity and explanation with normal text leading and no extra gap, preserving the 20px separation before fields. Review uses the established sharing definition list for current mode, new mode and affected scope. Recipient and summary-removal warnings use initially unchecked native confirmation rows; the review heading receives keyboard focus. Primary and Cancel stay on one row with a 12px gap at every width, with the primary growing on phones. Everyone with current access sees a generic soft notice above the target heading. Keep private reasons and gift details out of that notice.
+
+Stale gift actions preserve inputs, name the current gifting mode and require an explicit acknowledgement before retry. Use the same confirmation control in forms and direct actions. Reuse existing light/dark colors, control borders, type, 44px targets, and sharing-review spacing; this flow introduces no visual tokens.
+
 ### Inputs / Fields
 
 Fields have a paper background, text color, thin border, 8px corners, and a 44px minimum height. Visible labels and optional hints stay with their inputs. Search adds a leading icon and transparent fill. Forms show errors in text; busy submission disables the fieldset and changes the action label. Changed dialogs require an explicit discard decision before closing, including departures to gift discovery and arrow or drag reordering. Returning entries to their original order clears the reorder warning. Saving keeps dismissal disabled. First sharing uses a focused review of audience and visibility while preserving editable form values. The global focus outline applies to inputs, selects, and textareas. Single-column form grids use shrinkable tracks; two-column rows use equal shrinkable tracks. Fields and native date inputs can shrink to their container width. Dialogs scroll vertically, with horizontal containment after controls have been sized to fit. Keep the native date picker and 16px phone input text.

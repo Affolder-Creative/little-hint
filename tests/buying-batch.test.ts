@@ -366,3 +366,20 @@ it("rejects retained gift batch probes before consulting inaccessible state", as
   });
   expect(s.reservations.find((v) => v.id === r.id)!.inHandQuantity).toBe(1);
 });
+
+it("can freshly review batches after a gifting change but rejects a stale batch", () => {
+  const { s, a, r, request } = fixture();
+  const item = s.items.find((i) => i.id === r.itemId)!;
+  const list = s.lists.find((l) => l.id === item.listId)!;
+  list.policyRevision = 1;
+  const q = request("purchase", 1);
+  const review = buyingBatchReview(s, a, q);
+  expect(review.rows[0].blocker).toBeUndefined();
+  list.policyRevision++;
+  expect(() => buyingBatchCommand(s, a, { ...q, token: review.token })).toThrow(
+    "changed",
+  );
+  const fresh = buyingBatchReview(s, a, q);
+  buyingBatchCommand(s, a, { ...q, token: fresh.token });
+  expect(s.reservations.find((v) => v.id === r.id)?.purchased).toBe(5);
+});

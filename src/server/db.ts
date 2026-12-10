@@ -1,5 +1,9 @@
 import { reconcileOffers } from "./contribution-offers";
-import { migrateListPolicies, reconcileListPolicies } from "./list-policy";
+import {
+  migrateListPolicies,
+  migrateAccessPolicyLocks,
+  reconcileListPolicies,
+} from "./list-policy";
 import { inferredPriceSource } from "../shared/shopping-offers";
 import { migrateShoppingOffers } from "./shopping-offers";
 import { reconcileItemGroups } from "./item-groups";
@@ -23,7 +27,7 @@ import {
   type ImportJob,
   type FriendEntry,
 } from "../shared/model";
-const supportedSchemaVersion = 25;
+const supportedSchemaVersion = 26;
 export const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
   max: 10,
@@ -428,7 +432,7 @@ INSERT INTO schema_migration(version) VALUES (2);`);
       for (const row of records.rows)
         if (kinds.includes(row.kind))
           (state[row.kind as Kind] as unknown[]).push(row.data);
-      reconcileListPolicies(state);
+      migrateAccessPolicyLocks(state);
       for (const record of [...state.lists, ...state.groupEvents])
         await client.query("UPDATE app_record SET data=$1 WHERE id=$2", [
           JSON.stringify(record),
@@ -438,6 +442,13 @@ INSERT INTO schema_migration(version) VALUES (2);`);
     }
     await client.query(
       "INSERT INTO schema_migration(version) VALUES (25) ON CONFLICT DO NOTHING",
+    );
+    // Existing mode locks are deliberately retained, including uncertain history.
+    await client.query(
+      "CREATE TABLE IF NOT EXISTS gifting_policy_audit (id uuid PRIMARY KEY, actor_hash text NOT NULL, target_id uuid NOT NULL, target_kind text NOT NULL, old_mode text NOT NULL, new_mode text NOT NULL, reason text NOT NULL, removed_schedule boolean NOT NULL, recipient_override boolean NOT NULL, created_at timestamptz NOT NULL DEFAULT now())",
+    );
+    await client.query(
+      "INSERT INTO schema_migration(version) VALUES (26) ON CONFLICT DO NOTHING",
     );
     await client.query("COMMIT");
   } catch (e) {

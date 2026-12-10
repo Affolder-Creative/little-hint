@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-10T20:52:04.271480+00:00",
+  "generatedAt": "2026-12-10T22:20:29.414724+00:00",
   "title": "Design System: Little Hint",
   "extensions": {
     "peopleDirectory": {
@@ -1411,6 +1411,13 @@
       "reports": "Neutral pencil correction and destructive FileX2 withdrawal. Compact collapsed disclosure spacing.",
       "empty": "16px between compact empty-state prose and actions.",
       "privacy": "Mode-specific explanation first; only configured summaries show schedule copy. Preserve recipient, purchase-price and exchange restrictions."
+    },
+    "giftingPolicyOverrides": {
+      "entry": "Quiet Shield-and-text action at the end of list and event action menus; existing content access remains required.",
+      "review": "Fixed-heading/footer dialog, identity and explanation grouped with normal text leading and no extra gap, 20px separation before fields, sharing-review definition list, required private reason, explicit recipient and schedule-removal confirmations, and focus on the review heading.",
+      "footer": "Primary and Cancel share one row with 12px gap; primary grows on phones. Existing 44px controls and theme tokens.",
+      "notice": "Generic soft notice for everyone with current access. No private reason or gift details.",
+      "staleForms": "Retain inputs and show the current mode with explicit acknowledgement in forms and direct actions."
     }
   },
   "components": [

@@ -42,3 +42,5 @@ Standalone list forms put a searchable bundled Lucide picker under List name. De
 ## Gift history and wish reuse refinement
 
 Giving distinguishes Quantity given from Still in hand, preserves direct delivery, and reviews the exact published name and eligible givers/recipients. Off-list sharing begins unchecked. Copy/move reviews destination privacy and duplicates; inline list creation stays in the same transaction. Fixed dialog controls and existing field styling remain the visual authority.
+
+Gifting mode stays editable after sharing until the first reservation, purchase or reported purchase; reveal scheduling keeps its separate lock. App-admin overrides use a separate reviewed dialog with reason, explicit recipient/schedule confirmations, and a generic notice for everyone with access. Keep target identity and explanation together with normal text leading and no extra gap. Keep the action at the end of collection menus and the primary/Cancel footer on one row. Stale gift actions retain entries and require explicit acknowledgement of the current mode.

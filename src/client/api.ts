@@ -13,6 +13,18 @@ export class ApiError extends Error {
     super(message);
   }
 }
+export class PolicyReviewError extends Error {
+  constructor(
+    message: string,
+    public acknowledge: () => void,
+  ) {
+    super(message);
+  }
+}
+let policyEpoch = 0;
+export function advancePolicyEpoch() {
+  policyEpoch++;
+}
 export class ApiTimeoutError extends Error {
   constructor() {
     super("Little Hint took too long to respond. Please try again.");
@@ -91,6 +103,7 @@ export async function api<T = any>(
   },
 ): Promise<T> {
   const epoch = generation;
+  const policy = policyEpoch;
   if (options?.expectedAccount && options.expectedAccount !== accountId)
     throw new Error("Your account changed. Reopen this page to continue.");
   const expectedSession =
@@ -170,6 +183,8 @@ export async function api<T = any>(
         response.status,
         data?.error ?? "Unable to complete this request.",
       );
+    if (body === undefined && path !== "world" && policy !== policyEpoch)
+      throw new Error("Gifting settings changed. Refresh this view.");
     return data;
   } finally {
     clearTimeout(timer);
