@@ -2,7 +2,7 @@ import { PurchaseClaimForm } from "./PurchaseClaimForm";
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
-import { ClipboardCheck, TriangleAlert } from "lucide-react";
+import { ClipboardCheck, TriangleAlert, Pencil, FileX2 } from "lucide-react";
 import type {
   CoverageConflict,
   GiftView,
@@ -429,14 +429,14 @@ export function PurchaseReportRow({
         </button>
       )}
       {r.canCorrect && (
-        <div className="actions">
+        <div className="actions report-actions">
           <button
             className="text-button"
             onClick={() =>
               open("Correct purchase report", <PurchaseReportForm report={r} />)
             }
           >
-            Correct report
+            <Pencil size={16} aria-hidden="true" /> Correct report
           </button>
           <button
             className="text-button danger"
@@ -447,7 +447,7 @@ export function PurchaseReportRow({
               )
             }
           >
-            Withdraw report
+            <FileX2 size={16} aria-hidden="true" /> Withdraw report
           </button>
         </div>
       )}

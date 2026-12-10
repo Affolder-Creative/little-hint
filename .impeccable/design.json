@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-08T20:47:46.763928+00:00",
+  "generatedAt": "2026-12-10T20:52:04.271480+00:00",
   "title": "Design System: Little Hint",
   "extensions": {
     "peopleDirectory": {
@@ -1209,7 +1209,7 @@
     },
     "photoEditor": {
       "thumbnail": "80px contained; 64px at 400px and below",
-      "actions": "Two fixed rows without an added gap: outlined Make cover with 4px by 8px padding and a star, or checked green Cover photo status in a 32px line. Neutral Replace and destructive Remove align toward the top of their 44px targets."
+      "actions": "Two fixed rows without an added gap: borderless star/text Make cover or checked green Cover photo, both in aligned 44px lines. Neutral Replace and destructive Remove align toward the top of their 44px targets."
     },
     "sharedCost": {
       "fields": [
@@ -1370,12 +1370,12 @@
     "giftGivingFilters": "Given is a separate filter; partially given gifts can also appear in In hand or Awaiting arrival. Fully given gifts do not appear in Awaiting arrival.",
     "documentSource": {
       "path": "DESIGN.md",
-      "sha256": "cfe3c8fe25323944d61013d51bb5540b8c3c973ff49fa7a039de94ba7c24ac71"
+      "sha256": "9d38c47a02245cfdd9781475bbe42386c850a9502a9bb0101c210f5962000f69"
     },
     "purchaseReports": {
       "entry": "ClipboardCheck text action on a separate line after reservation controls, also available at zero quantity.",
       "form": "Shared fixed heading and footer; review moves focus to its heading, retains edits on Back, and requires unchecked confirmations for duplicates and conflicts.",
-      "rows": "Flat divided rows with wrapping attribution and text actions, native history disclosure and retained read-only receipts.",
+      "rows": "Flat divided rows with neutral pencil correction and destructive FileX2 withdrawal, 44px targets, native history disclosure and reduced trailing gaps.",
       "warning": "Buying rows: compact TriangleAlert, Possible duplicate gift and Review details; focused dialog holds explanation and acknowledgement. Warning persists after review with View details. Purchase and payment forms keep inline guidance.",
       "privacy": "Recipient controls do not change with hidden purchases. Anonymous exchange coverage has no report-stage, identity or audit decoration.",
       "verification": "320px, 768px and 1440px; light/dark; keyboard focus, accessibility scans and fixed footer reachability."
@@ -1404,6 +1404,13 @@
       "pendingOffers": "17px title, 14px recipient and status, emphasized offered amount, accent-colored View gift link and existing 44px actions.",
       "reports": "14px semibold report actions above 13px muted helper copy. No top border on the first row beneath Reported purchases; subsequent report separators remain.",
       "helpText": "Contribution-offer and purchase-report helper copy share one 13px regular muted type rule with a 1.5 line height."
+    },
+    "giftPlanningRefinements": {
+      "photos": "Borderless star and Make cover, aligned with checked Cover photo; 44px rows, 14px labels; Replace and Remove below.",
+      "buying": "Single scrolling arrival-filter row with conditional edge chevrons and keyboard visibility. 44px toolbar controls; 4px row gap; 12px phone spacing; 16px below filters. Inset keyboard focus outlines remain visible inside the scroller.",
+      "reports": "Neutral pencil correction and destructive FileX2 withdrawal. Compact collapsed disclosure spacing.",
+      "empty": "16px between compact empty-state prose and actions.",
+      "privacy": "Mode-specific explanation first; only configured summaries show schedule copy. Preserve recipient, purchase-price and exchange restrictions."
     }
   },
   "components": [
@@ -1768,7 +1775,7 @@
       "kind": "custom",
       "description": "Native sort fits its selected label. Browsing-mode phone sort aligns left; pagination leaves 16px before gifts.",
       "html": "<div class=\"ds-buying-toolbar\"><label class=\"ds-page-selection\"><input type=\"checkbox\"/><span>Select this page</span></label><span class=\"ds-results-count\">Showing 1\u201312 of 12</span><button><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M18 6 6 18\"></path><path d=\"m6 6 12 12\"></path></svg><span class=\"ds-action-label\">Cancel selection</span></button><label class=\"ds-buying-sort\" data-value=\"Most recent\"><span class=\"ds-sr-only\">Sort gift plans</span><select><option>Most recent</option><option>Alphabetical A\u2013Z</option></select></label></div>",
-      "css": ".ds-buying-toolbar{display:grid;grid-template-columns:max-content max-content max-content minmax(0,1fr);gap:8px 16px;align-items:center;margin-block:8px;font:14px -apple-system,BlinkMacSystemFont,\"Segoe UI\",sans-serif;color:var(--text,#2b201d)}.ds-page-selection{display:flex;align-items:center;gap:16px;min-height:44px;white-space:nowrap}.ds-page-selection input{margin:0;accent-color:var(--accent,#aa4d37)}.ds-results-count{color:var(--muted,#746057);font-variant-numeric:tabular-nums}.ds-buying-sort{justify-self:end;min-width:0}.ds-buying-sort select{min-height:44px;max-width:100%;padding:8px 0;border:0;border-radius:8px;background:transparent;color:var(--muted,#746057);font:inherit}.ds-buying-toolbar button{display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:8px 0;border:0;background:transparent;color:var(--muted,#746057);font:550 13px -apple-system,BlinkMacSystemFont,\"Segoe UI\",sans-serif;cursor:pointer;white-space:nowrap;justify-self:start}.ds-buying-toolbar button:hover{text-decoration:underline}.ds-buying-toolbar :is(button,select,input):focus-visible{outline:3px solid var(--accent,#aa4d37);outline-offset:3px}.ds-sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}@media(max-width:650px){.ds-buying-toolbar{grid-template-columns:max-content minmax(0,1fr);column-gap:8px;row-gap:0;margin-bottom:4px;font-size:13px}.ds-page-selection{grid-area:1/1;gap:12px}.ds-buying-toolbar button{grid-area:1/2;justify-self:end;margin-inline-end:8px}.ds-results-count{grid-area:2/1}.ds-buying-sort{grid-area:2/2;position:relative;justify-self:end;width:max-content;max-width:calc(100% - 8px);margin-inline-end:8px}.ds-buying-sort::after{content:attr(data-value);display:block;visibility:hidden;min-height:44px;padding-right:24px;font-size:13px;white-space:nowrap}.ds-buying-sort select{position:absolute;inset:0;width:100%;padding-left:0;text-overflow:ellipsis}}@media(max-width:359px){.ds-buying-toolbar{column-gap:4px}} @media(max-width:650px){.ds-buying-toolbar{margin-block:4px 0}.ds-buying-toolbar :is(.ds-page-selection,button,select){min-height:36px;padding-block:4px}.ds-buying-sort::after{min-height:36px}}.ds-buying-sort{position:relative;width:max-content;max-width:100%;min-height:44px}.ds-buying-sort::after{content:attr(data-value);display:block;visibility:hidden;padding-right:24px;white-space:nowrap}.ds-buying-sort select{position:absolute;inset:0;width:100%}@media(max-width:650px){.ds-buying-sort{min-height:36px}}"
+      "css": ".ds-buying-toolbar{display:grid;grid-template-columns:max-content max-content max-content minmax(0,1fr);gap:8px 16px;align-items:center;margin-block:8px;font:14px -apple-system,BlinkMacSystemFont,\"Segoe UI\",sans-serif;color:var(--text,#2b201d)}.ds-page-selection{display:flex;align-items:center;gap:16px;min-height:44px;white-space:nowrap}.ds-page-selection input{margin:0;accent-color:var(--accent,#aa4d37)}.ds-results-count{color:var(--muted,#746057);font-variant-numeric:tabular-nums}.ds-buying-sort{justify-self:end;min-width:0}.ds-buying-sort select{min-height:44px;max-width:100%;padding:8px 0;border:0;border-radius:8px;background:transparent;color:var(--muted,#746057);font:inherit}.ds-buying-toolbar button{display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:8px 0;border:0;background:transparent;color:var(--muted,#746057);font:550 13px -apple-system,BlinkMacSystemFont,\"Segoe UI\",sans-serif;cursor:pointer;white-space:nowrap;justify-self:start}.ds-buying-toolbar button:hover{text-decoration:underline}.ds-buying-toolbar :is(button,select,input):focus-visible{outline:3px solid var(--accent,#aa4d37);outline-offset:3px}.ds-sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}@media(max-width:650px){.ds-buying-toolbar{grid-template-columns:max-content minmax(0,1fr);column-gap:8px;row-gap:4px;margin-bottom:12px;font-size:13px}.ds-page-selection{grid-area:1/1;gap:12px}.ds-buying-toolbar button{grid-area:1/2;justify-self:end;margin-inline-end:8px}.ds-results-count{grid-area:2/1}.ds-buying-sort{grid-area:2/2;position:relative;justify-self:end;width:max-content;max-width:calc(100% - 8px);margin-inline-end:8px}.ds-buying-sort::after{content:attr(data-value);display:block;visibility:hidden;min-height:44px;padding-right:24px;font-size:13px;white-space:nowrap}.ds-buying-sort select{position:absolute;inset:0;width:100%;padding-left:0;text-overflow:ellipsis}}@media(max-width:359px){.ds-buying-toolbar{column-gap:4px}} @media(max-width:650px){.ds-buying-toolbar{margin-block:12px}.ds-buying-toolbar :is(.ds-page-selection,button,select){min-height:44px;padding-block:8px}.ds-buying-sort::after{min-height:44px}}.ds-buying-sort{position:relative;width:max-content;max-width:100%;min-height:44px}.ds-buying-sort::after{content:attr(data-value);display:block;visibility:hidden;padding-right:24px;white-space:nowrap}.ds-buying-sort select{position:absolute;inset:0;width:100%}@media(max-width:650px){.ds-buying-sort{min-height:44px}}"
     },
     {
       "name": "Buying batch selection",
