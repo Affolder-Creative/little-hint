@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.18.0](https://github.com/Affolder-Creative/little-hint/compare/v1.17.6...v1.18.0) (2026-12-10)
+
+
+### Features
+
+* restore early gifting edits with admin overrides ([#398](https://github.com/Affolder-Creative/little-hint/issues/398)) ([c012ae8](https://github.com/Affolder-Creative/little-hint/commit/c012ae89c5807170eb141ec17e94c0e19d58a5f0))
+
+
+### Fixes
+
+* refine gift planning controls and privacy help ([#395](https://github.com/Affolder-Creative/little-hint/issues/395)) ([f473bd3](https://github.com/Affolder-Creative/little-hint/commit/f473bd3c79066999b9653f1da903b65f13128276))
+
 ## [1.17.6](https://github.com/Affolder-Creative/little-hint/compare/v1.17.5...v1.17.6) (2026-12-09)
 
 
