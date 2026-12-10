@@ -450,14 +450,14 @@ for (const [width, theme] of [
     await page.getByRole("button", { name: "Edit list", exact: true }).click();
     await expect(
       page.getByRole("radio", { name: /See the plans/ }),
-    ).toBeDisabled();
-    await expect(dialog).toContainText(
+    ).toBeEnabled();
+    await expect(dialog).not.toContainText(
       "Gifting mode can no longer be changed.",
     );
     await page.getByRole("button", { name: "Save list", exact: true }).click();
     await expect(dialog).not.toBeVisible();
     expect(list.mode).toBe("surprise");
-    expect(list.modeLocked).toBe(true);
+    expect(list.modeLocked).toBe(false);
   });
 }
 
@@ -487,7 +487,7 @@ test("a stale contribution form keeps its amount and requires reviewing the new 
     .getByRole("button", { name: "Offer to contribute", exact: true })
     .click();
   await page.getByLabel("Your offer in USD").fill("25");
-  // Simulate a stale pre-upgrade snapshot; normal shared-list edits now keep mode locked.
+  // Exercise the existing mode-only review response as well as revision reviews.
   list.mode = "transparent";
   const dialog = page.getByRole("dialog");
   await dialog
@@ -511,7 +511,7 @@ test("a stale contribution form keeps its amount and requires reviewing the new 
   expect(
     f.state.contributionOffers.find((o) => o.itemId === item.id)?.amountCents,
   ).toBe(2500);
-  expect(list.modeLocked).toBe(true);
+  expect(list.modeLocked).toBe(false); // An offer alone does not lock gifting mode.
 });
 
 for (const width of [320, 393, 1440]) {
@@ -1028,7 +1028,7 @@ test("new shared lists require deliberate privacy and a review before saving", a
   await page.getByRole("button", { name: "Confirm and save" }).click();
   await expect(page.getByRole("dialog")).not.toBeVisible();
   expect(state.lists.find((l) => l.name === "Birthday thoughts")).toMatchObject(
-    { mode: "surprise", modeLocked: true, revealPolicyLocked: true },
+    { mode: "surprise", modeLocked: false, revealPolicyLocked: true },
   );
 });
 

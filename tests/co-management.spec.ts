@@ -107,7 +107,7 @@ test("a consenting co-manager maintains and shares wishes, then loses access on 
     const settings = helper.getByRole("dialog");
     await expect(
       settings.getByRole("radio", { name: /See the plans/ }),
-    ).toBeDisabled(); // Accepting co-management opened this list for shopping.
+    ).toBeEnabled(); // Co-management alone does not create gift activity.
     await settings
       .locator(`input[name="groupIds"][value="${group.id}"]`)
       .check();
