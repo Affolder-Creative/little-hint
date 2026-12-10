@@ -6290,7 +6290,9 @@ test("event dates, linked calendar icons and archive guidance retain their conte
   await page.locator(".privacy-trigger").click();
   await expect(
     page.getByRole("dialog", { name: "Gift privacy" }),
-  ).toContainText("You will see purchased gifts, buyers, and contributors.");
+  ).toContainText(
+    "The summary will show purchased gifts and recorded buyer and contributor names.",
+  );
   await page.getByRole("button", { name: "Close privacy details" }).click();
   await page
     .getByRole("button", { name: "Archived items", exact: true })
