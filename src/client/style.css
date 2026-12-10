@@ -5677,6 +5677,9 @@ a.button:is(:hover, :focus, :active),
   min-width: 0;
   flex: 1;
 }
+.buying-arrival-filters button:focus-visible {
+  outline-offset: -3px;
+}
 .filter-viewport::-webkit-scrollbar {
   display: none;
 }
