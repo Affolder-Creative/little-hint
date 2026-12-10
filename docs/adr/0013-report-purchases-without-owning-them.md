@@ -9,3 +9,5 @@ This revises ADR 0009 for recipients: archive/removal uses uniform permissions a
 Implementation and acceptance are tracked in [issue #331](https://github.com/Affolder-Creative/little-hint/issues/331). Schema 24 introduces reports and the access-based lock; app and worker must upgrade together.
 
 ADR 0014 extends this decision with an explicit whole-report claim by the linked buyer. Reports remain separate until that confirmation; a successful claim replaces their active coverage with an owned purchase and retains immutable report history.
+
+ADR 0015 supersedes only the access-based gifting lock and its no-indirect-lock-signal rule, and adds reviewed app-admin policy overrides. All other report, recipient-removal and historical privacy protections remain in force.

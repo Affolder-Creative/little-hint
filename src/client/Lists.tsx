@@ -1,3 +1,7 @@
+import {
+  GiftingOverrideAction,
+  GiftingOverrideNotice,
+} from "./GiftingPolicyOverride";
 import { WishReuse } from "./WishReuse";
 import { ideaAssignedToList } from "../shared/list-ideas";
 import { EventDate } from "./EventDate";
@@ -132,6 +136,7 @@ export function Lists() {
               : (world.people.find((p) => p.id === list.ownerIds[0])?.name ??
                 "On their wish lists")}
         </Link>
+        <GiftingOverrideNotice target={list} />
         {coManaging && (
           <p className="notice">
             Managing wishes for {coManagedPerson?.name ?? "this person"}. You
@@ -278,6 +283,7 @@ export function Lists() {
                   <TrashButton kind="lists" entry={list} />
                 </>
               )}
+              <GiftingOverrideAction target={list} />
             </ActionMenu>
           ) : !managesListPolicy || list.hasOtherItemEditors ? (
             <FollowButton target="list" targetId={list.id} />

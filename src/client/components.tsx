@@ -1,3 +1,4 @@
+import { PolicyReviewConfirmation } from "./PolicyReviewConfirmation";
 import { RevealAfterGivingIcon } from "./GiftIcons";
 import { GiftContext } from "./GiftContext";
 import { InfoHelp } from "./InfoHelp";
@@ -44,7 +45,7 @@ import { Link, useLocation } from "react-router-dom";
 import { useOnline } from "./pwa";
 import { useApp } from "./context";
 import type { GiftView } from "../shared/model";
-import { dollars, initials } from "./api";
+import { dollars, initials, PolicyReviewError } from "./api";
 
 export function MobileNavigation({ children }: { children: ReactNode }) {
   const ref = useRef<HTMLElement>(null);
@@ -380,6 +381,9 @@ export function Form({
   useEffect(() => {
     if (error) errorRef.current?.focus();
   }, [error]);
+  const [policyReview, setPolicyReview] = useState<PolicyReviewError | null>(
+    null,
+  );
   const reviewRef = useRef<HTMLDivElement>(null);
   const fieldsRef = useRef<HTMLFieldSetElement>(null);
   const wasReviewing = useRef(false);
@@ -414,7 +418,13 @@ export function Form({
   async function send(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = e.currentTarget;
-    if (busy || submitting.current || disabled || (!online && !allowOffline))
+    if (
+      busy ||
+      submitting.current ||
+      disabled ||
+      policyReview ||
+      (!online && !allowOffline)
+    )
       return;
     const data =
       pending?.data ??
@@ -435,6 +445,7 @@ export function Form({
       setDirty(false);
       setPending(null);
     } catch (e) {
+      if (e instanceof PolicyReviewError) setPolicyReview(e);
       setError(actionError(e));
     } finally {
       submitting.current = false;
@@ -470,6 +481,14 @@ export function Form({
           {error}
         </p>
       )}
+      <PolicyReviewConfirmation
+        review={policyReview}
+        onConfirmed={() => {
+          setPolicyReview(null);
+          setError("");
+          setPending(null);
+        }}
+      />
       {!online && !allowOffline && (
         <p role="status">Reconnect to save these changes.</p>
       )}

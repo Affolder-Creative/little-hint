@@ -169,7 +169,7 @@ describe("event lists and permissions", () => {
     for (const list of f.lists(event)) {
       expect(list.groupIds).toEqual([f.group.id]);
       expect(list.pendingOwnerIds).toEqual([]);
-      expect(list.modeLocked).toBe(true);
+      expect(list.modeLocked).toBe(false);
       expect(list.revealPolicyLocked).toBe(true);
     }
     expect(world(f.state, f.actors[3]).lists).toHaveLength(2);
@@ -296,16 +296,16 @@ describe("event lists and permissions", () => {
       expect(() => giftSummary(f.state, f.actors[0], list.id)).toThrow();
     }
   });
-  it("keeps gifting and reveal policy locked on every linked list", () => {
+  it("keeps reveal policy locked while allowing early gifting changes", () => {
     const f = fixture();
     const event = f.create({
       revealAfter: "2099-12-25",
       timeZone: "America/New_York",
     });
-    expect(() => f.update(event, { mode: "transparent" })).toThrow(
-      "Gifting mode",
+    f.update(event, { mode: "transparent" });
+    expect(f.lists(event).every((list) => list.mode === "transparent")).toBe(
+      true,
     );
-    expect(f.lists(event).every((list) => list.mode === "surprise")).toBe(true);
     for (const patch of [
       { timeZone: "UTC" },
       { revealExchangeGivers: true },
@@ -624,7 +624,7 @@ describe("repeat annual events", () => {
         .lists(next)
         .every(
           (l) =>
-            l.modeLocked &&
+            !l.modeLocked &&
             l.revealPolicyLocked &&
             l.mode === "transparent" &&
             !before.lists.some((old) => old.id === l.id),

@@ -1,3 +1,7 @@
+import {
+  GiftingOverrideAction,
+  GiftingOverrideNotice,
+} from "./GiftingPolicyOverride";
 import { InfoHelp } from "./InfoHelp";
 import { EventDate } from "./EventDate";
 import { SpendingSummary } from "./Spending";
@@ -662,6 +666,7 @@ export function GroupEventsSection({ archived }: { archived: boolean }) {
                     <TrashButton kind="group-events" entry={event} />
                   </>
                 )}
+                <GiftingOverrideAction target={event} />
               </ActionMenu>
             </div>
           </article>
@@ -801,6 +806,7 @@ export function EventPage() {
         <ArrowLeft size={16} />
         My lists
       </Link>
+      <GiftingOverrideNotice target={event} />
       <Header
         className="event-heading"
         title={event.name}
@@ -840,6 +846,7 @@ export function EventPage() {
               Repeat event
             </button>
             <TrashButton kind="group-events" entry={event} />
+            <GiftingOverrideAction target={event} />
           </ActionMenu>
         )}
       </Header>

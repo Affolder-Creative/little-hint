@@ -173,6 +173,7 @@ export function listCommand(
           "Wait for everyone to accept shared ownership before sharing this list with a family group.",
         );
       if (listIsArchived(l) && !p.archived) p.archiveAfter = null;
+      if (l.mode !== p.mode) l.policyRevision = (l.policyRevision ?? 0) + 1;
       Object.assign(l, p, {
         revealPolicyLocked: l.revealPolicyLocked || p.groupIds.length > 0,
       });

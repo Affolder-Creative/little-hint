@@ -171,9 +171,14 @@ function applyRow(
 ) {
   if (!row.quantity) return;
   const e = row.entry;
+  // The batch review token binds these policies before commit.
+  const expectedPolicyRevisions = Object.fromEntries(
+    s.lists.map((l) => [l.id, l.policyRevision ?? 0]),
+  );
   if (operation === "purchase") {
     const r = s.reservations.find((r) => r.id === e.id)!;
     command(s, a, "reservations.update", {
+      expectedPolicyRevisions,
       id: e.id,
       revision: e.revision,
       quantity: r.quantity,
@@ -182,6 +187,7 @@ function applyRow(
   } else if (operation === "given" || operation.startsWith("given-to-")) {
     command(s, a, "buying.given", {
       ...e,
+      expectedPolicyRevisions,
       givenQuantity: row.after.given,
       inHandQuantity: row.after.inHand,
       share: !c?.automatic && !!c?.shared,

@@ -63,3 +63,18 @@ Those remain required in [release readiness](V1_READINESS.md). Raw database
 comparison intentionally fails when a future release changes the selected
 records; review and explicitly test the intended migration rather than broadly
 normalizing differences or silently updating expectations.
+
+## Gifting-policy changes (schema 26)
+
+Upgrade app and worker together. Existing mode locks remain locked, even when no
+retained activity explains them. There is no bulk unlock. Authorized app admins
+can review individual exceptions through Override gifting mode. New lists and
+events lock on reservations, purchases and reported purchases; reveal scheduling
+keeps its earlier sharing-based restrictions.
+
+Overrides affect existing and future plans and may reveal previously hidden gift
+information. Require explicit review, including recipient and summary-removal
+warnings. The private audit and generic current-access notice commit with the
+policy. A code rollback cannot undo information already seen; restore a compatible
+backup/runtime pair when recovering an installation. The drill verifies preserved
+historical locks and derives new admin controls only from retained authority.

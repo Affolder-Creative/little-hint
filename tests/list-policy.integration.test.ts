@@ -63,7 +63,7 @@ describe.skipIf(!url)("persisted activity policy", () => {
               (r) => r.status === "rejected",
             ) as PromiseRejectedResult
           ).reason.message,
-        ).toContain("Gifting settings changed.");
+        ).toContain("Gifting policy changed.");
       }
     },
   );

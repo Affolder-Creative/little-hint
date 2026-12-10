@@ -41,3 +41,5 @@ Authorized event managers may change gifting mode before activity; the review ex
 ## Gift history and wish reuse refinement
 
 Participant counts open the existing accessible InfoHelp popover with alphabetical authorized names and bounded overflow. Phone and desktop tests cover keyboard opening, Escape dismissal and focus return.
+
+Gifting mode stays editable after sharing until the first reservation, purchase or reported purchase; reveal scheduling keeps its separate lock. App-admin overrides use a separate reviewed dialog with reason, explicit recipient/schedule confirmations, and a generic notice for everyone with access. Keep the action at the end of collection menus and the primary/Cancel footer on one row. Stale gift actions retain entries and require explicit acknowledgement of the current mode.

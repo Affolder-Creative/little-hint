@@ -99,6 +99,12 @@ describe.skipIf(!url)("persisted purchase reports", () => {
       expect(state.spendingRecords).toEqual([]);
       expect(giftView(state, f.actors[3], state.items[0]).available).toBe(0);
       const after = world(state, f.actors[0]);
+      expect(after.lists.find((l) => l.id === f.lists[0].id)?.modeLocked).toBe(
+        true,
+      );
+      before.lists.find((l) => l.id === f.lists[0].id)!.modeLocked = true;
+      before.lists.sort((a, b) => a.id.localeCompare(b.id));
+      after.lists.sort((a, b) => a.id.localeCompare(b.id));
       for (const key of Object.keys(before) as (keyof typeof before)[])
         expect(after[key], `Recipient ${key} must stay unchanged`).toEqual(
           before[key],
@@ -264,7 +270,7 @@ describe.skipIf(!url)("persisted purchase reports", () => {
         reservation: {
           id: retained.reservationId,
           titleSnapshot: f.item.title,
-          },
+        },
       });
       await db.transact((s) =>
         command(s, donor, "contributions.return-update", {

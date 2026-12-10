@@ -1,3 +1,4 @@
+import { PolicyReviewConfirmation } from "./PolicyReviewConfirmation";
 import { WishReuse } from "./WishReuse";
 import { GiftIdeaReuse } from "./GiftIdeaReuse";
 import { CollectionStatus, useCollection } from "./Pagination";
@@ -38,7 +39,7 @@ import type {
   TrashKind,
 } from "../shared/model";
 import { ordered, priorityLabels, sortLabels } from "../shared/organization";
-import { api, ApiError } from "./api";
+import { api, ApiError, PolicyReviewError } from "./api";
 import { useApp } from "./context";
 import { Confirm } from "./Confirm";
 import { Empty, Field, Form, useModalDismiss } from "./components";
@@ -57,6 +58,9 @@ export function RunButton({
   className?: string;
   disabled?: boolean;
 }) {
+  const [policyReview, setPolicyReview] = useState<PolicyReviewError | null>(
+    null,
+  );
   const [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   return (
@@ -64,7 +68,7 @@ export function RunButton({
       <button
         type="button"
         className={className}
-        disabled={busy || disabled}
+        disabled={busy || disabled || !!policyReview}
         aria-busy={busy}
         onClick={async (event) => {
           const button = event.currentTarget;
@@ -74,6 +78,7 @@ export function RunButton({
             await run();
             dismissActionMenu(button);
           } catch (error) {
+            if (error instanceof PolicyReviewError) setPolicyReview(error);
             setError(actionError(error));
           } finally {
             setBusy(false);
@@ -82,6 +87,13 @@ export function RunButton({
       >
         {busy ? "Saving…" : children}
       </button>
+      <PolicyReviewConfirmation
+        review={policyReview}
+        onConfirmed={() => {
+          setPolicyReview(null);
+          setError("");
+        }}
+      />
       {error && (
         <p className="error" role="alert">
           {error}

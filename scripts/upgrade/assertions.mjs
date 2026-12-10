@@ -918,6 +918,21 @@ function purchaseReportMigrationContract(evidence) {
   return migrated;
 }
 
+function giftingOverrideMigrationContract(baseline) {
+  const migrated = structuredClone(baseline);
+  for (const [email, view] of Object.entries(migrated.views)) {
+    const userId = migrated.users.find((u) => u.email === email)?.id;
+    const admin = migrated.records.some(
+      (r) => r.kind === "people" && r.data.userId === userId && r.data.admin,
+    );
+    for (const list of view.lists ?? [])
+      list.canOverridePolicy = !list.groupEventId && admin && !!list.canEdit;
+    // Existing event views already prove current group access.
+    for (const event of view.groupEvents ?? []) event.canOverridePolicy = admin;
+  }
+  return migrated;
+}
+
 // World lists and buying have no API ordering contract: the UI applies saved sorting.
 // PostgreSQL row updates may change their physical order during migration.
 // Keep every record, permission and explicit itemOrder value in the comparison.
@@ -951,6 +966,8 @@ export function assertPreserved(actual, expected) {
     expected = givingMigrationContract(expected);
   if (actual.schemaVersion >= 24 && (expected.schemaVersion ?? 0) < 24)
     expected = purchaseReportMigrationContract(expected);
+  if (actual.schemaVersion >= 26 && (expected.schemaVersion ?? 0) < 26)
+    expected = giftingOverrideMigrationContract(expected);
   for (const field of ["records", "users", "barrier", "uploadHash", "views"]) {
     assert.ok(Object.hasOwn(actual, field), `Missing ${field} evidence`);
     assert.ok(

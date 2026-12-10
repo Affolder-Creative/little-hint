@@ -199,7 +199,10 @@ import type {
   GiftSummary,
 } from "../shared/model";
 import { canManageGroupEvents, peopleForGroup } from "../shared/group-events";
-import { reconcileListPolicies } from "./list-policy";
+import {
+  reconcileListPolicies,
+  checkReviewedPolicyCommand,
+} from "./list-policy";
 import { giftCoverage, coverageConflict } from "./gift-coverage";
 import {
   giftReports,
@@ -291,6 +294,8 @@ export function syncEventLists(s: State, event: GroupEvent) {
       revealAfter: event.revealAfter,
       timeZone: event.timeZone,
       mode: event.mode,
+      policyRevision: event.policyRevision,
+      policyOverride: event.policyOverride,
       modeLocked: event.modeLocked ?? true,
       revealPolicyLocked: true,
       revealExchangeGivers: event.revealExchangeGivers,
@@ -884,6 +889,7 @@ export function world(
         archived: listIsArchived(event),
         canManage: manages(s, a, "group-events", event.id),
         lifecycle: protection(s, a, "group-events", event.id),
+        canOverridePolicy: isAdmin(s, a),
         canManagePolicy: s.groups.some(
           (g) =>
             g.id === event.groupId &&
@@ -932,6 +938,8 @@ export function world(
         canEdit: listCanEdit(s, a, l),
         lifecycle: protection(s, a, "lists", l.id),
         canManagePolicy: listCanManagePolicy(s, a, l),
+        canOverridePolicy:
+          !l.groupEventId && isAdmin(s, a) && listCanEdit(s, a, l),
         canViewGiftSummary: l.ownerIds.some((id) => controls(s, a, id)),
         hasOtherItemEditors: s.people.some(
           (p) =>
@@ -1471,6 +1479,7 @@ function executeCommand(
     ]),
   );
   const beforeItems = new Map(s.items.map((i) => [i.id, i.revision]));
+  if (commandDepth === 1) checkReviewedPolicyCommand(s, action, raw);
   const result = commandCore(s, a, action, raw, false, groupInviteAccount);
   reconcileListPolicies(s);
   reconcileItemGroups(s);
@@ -1886,6 +1895,8 @@ function commandCore(
       const guidelineChanged =
         p.spendingGuidelineCents !== undefined &&
         (event.spendingGuidelineCents ?? null) !== p.spendingGuidelineCents;
+      if (event.mode !== p.mode)
+        event.policyRevision = (event.policyRevision ?? 0) + 1;
       Object.assign(event, p);
       touch(event);
       syncEventLists(s, event);
