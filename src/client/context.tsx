@@ -31,6 +31,7 @@ export const useApp = () => {
     mutate: async <T = any,>(path: string, body: unknown): Promise<T> => {
       if (
         ![
+          "monetary/save",
           "reservations",
           "reservations/update",
           "contribution-offers",

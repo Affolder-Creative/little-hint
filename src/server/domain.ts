@@ -1,3 +1,5 @@
+import { monetaryProgress, monetaryCommand } from "./monetary-gifts";
+import { monetaryWishInput } from "../shared/monetary-input";
 import { purchaseClaimCommand } from "./purchase-report-claims";
 import {
   canReuseIdea,
@@ -438,6 +440,7 @@ export function giftSummary(s: State, a: Actor, listId: string): GiftSummary {
     ],
   };
 }
+
 export function giftView(s: State, a: Actor, i: Item): GiftView {
   const {
     creatorId,
@@ -678,6 +681,16 @@ export function giftView(s: State, a: Actor, i: Item): GiftView {
         (child) => !child.archived && (child.available ?? 0) > 0,
       ).length;
     view.canShop = false;
+  }
+  if (i.monetary) {
+    view.monetaryProgress = monetaryProgress(s, a, i);
+    view.canReportPurchase = false;
+    view.canOfferContribution = false;
+    delete view.available;
+    delete view.reserved;
+    delete view.purchased;
+    delete view.reservations;
+    delete view.contributionOffers;
   }
   return view;
 }
@@ -1258,6 +1271,7 @@ const productInput = productFields.extend({
   revision: revision.optional(),
 });
 const itemInput = productFields.extend({
+  monetary: monetaryWishInput.nullable().optional(),
   kind: z.literal("group").optional(),
   products: z.array(productInput).min(1).max(50).optional(),
 });
@@ -1580,6 +1594,7 @@ function commandCore(
   wrapping = false,
   groupInviteAccount?: GroupInviteAccount,
 ): unknown {
+  if (action === "monetary.save") return monetaryCommand(s, a, raw);
   if (action === "buying.batch") return buyingBatchCommand(s, a, raw);
   if (
     action === "purchase-reports.claim" ||
@@ -2398,6 +2413,18 @@ function commandCore(
         .parse(b);
       if (p.kind === "group" && !p.products?.length && !wrapping)
         fail(400, "Add at least one product to the group.");
+      if (p.monetary && (p.kind || p.products))
+        fail(400, "Money and gift cards cannot be product groups.");
+      if (p.monetary && !p.listId && p.monetary.targetCents)
+        fail(400, "Shared goals belong to wishes.");
+      if (p.monetary) {
+        p.quantity = 1;
+        p.priceCents = null;
+        p.priceMaxCents = null;
+        p.priceSource = "custom";
+        p.shoppingOffers = [];
+        p.primaryOfferId = undefined;
+      }
       normalizeItemPrice(p);
       normalizeNote(p);
       p.images = itemPhotos(p);
@@ -2669,6 +2696,7 @@ function commandCore(
           "primaryOfferId",
           "products",
           "kind",
+          "monetary",
         ]);
         if (Object.keys(b).some((key) => !allowed.has(key)))
           fail(
@@ -2700,12 +2728,35 @@ function commandCore(
       const i = getItem(s, a, p.id);
       if (!canEdit(s, a, i)) fail(403, "You cannot edit this item.");
       checkRevision(i, p.revision);
+      if (p.monetary === undefined) p.monetary = i.monetary;
+      if (
+        p.monetary?.type !== i.monetary?.type ||
+        p.monetary?.merchant !== i.monetary?.merchant
+      )
+        fail(409, "Create a new wish to change the gift type or store.");
+      if (
+        i.monetary &&
+        (p.kind ||
+          p.products ||
+          (p.recipientIds &&
+            [...p.recipientIds].sort().join() !==
+              [...i.recipientIds].sort().join()))
+      )
+        fail(409, "Create a new gift to change its recipients or grouping.");
       if (p.archived && !i.archived) assertRemovalAllowed(s, a, "items", i.id);
       // Authorize against the current group before changing inherited context.
       const productEdits =
         i.kind === "group" && p.products
           ? prepareGroupProductEdits(s, a, i, p.products)
           : undefined;
+      if (p.monetary) {
+        p.quantity = 1;
+        p.priceCents = null;
+        p.priceMaxCents = null;
+        p.priceSource = "custom";
+        p.shoppingOffers = [];
+        p.primaryOfferId = undefined;
+      }
       normalizeItemPrice(p, i);
       if (i.kind !== "group" && p.kind === "group") {
         if (i.parentItemId) fail(400, "Groups cannot contain other groups.");

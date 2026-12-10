@@ -76,6 +76,9 @@ export function accountCsv(s: State, a: Actor, table: ExportTable) {
         "Item ID",
         "Minimum price (USD)",
         "Maximum price (USD)",
+        "Gift type",
+        "Gift-card merchant",
+        "Giving goal (USD)",
       ],
       ...s.items
         .filter(
@@ -112,6 +115,9 @@ export function accountCsv(s: State, a: Actor, table: ExportTable) {
           i.id,
           money(priceBounds(i).minCents),
           money(priceBounds(i).maxCents),
+          i.monetary?.type ?? "item",
+          i.monetary?.merchant,
+          money(i.monetary?.targetCents),
         ]),
     ];
   } else if (table === "buying") {
@@ -207,6 +213,29 @@ export function accountCsv(s: State, a: Actor, table: ExportTable) {
           ret.id,
         ]);
     }
+    rows[0].push(
+      "Planned value (USD)",
+      "Given value (USD)",
+      "Actual cost (USD)",
+    );
+    for (const row of rows.slice(1)) row.push(null, null, null);
+    for (const p of s.monetaryPlans.filter((p) => p.ownerId === a.id))
+      rows.push([
+        p.gift.type,
+        p.title,
+        names(p.recipientIds),
+        listName(p.listId),
+        null,
+        null,
+        null,
+        p.plannedCents ? "Planned" : p.givenCents ? "Given" : "Cancelled",
+        null,
+        p.createdAt,
+        p.id,
+        money(p.plannedCents),
+        money(p.givenCents),
+        money(p.costCents),
+      ]);
   } else {
     rows = [
       [

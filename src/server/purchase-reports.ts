@@ -207,6 +207,7 @@ function prepare(s: State, a: Actor, raw: unknown, verify = false) {
   const item = s.items.find((i) => i.id === (report?.itemId ?? p.itemId));
   if (
     !item ||
+    !!item.monetary ||
     !canShop(s, a, item) ||
     selfRecipient(s, a, report?.recipientIds ?? [])
   )

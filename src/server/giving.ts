@@ -1,3 +1,8 @@
+import {
+  monetaryReceivedRows,
+  monetaryReceiptVisible,
+  monetaryCanShare,
+} from "./monetary-gifts";
 import { z } from "zod";
 import type {
   Actor,
@@ -126,14 +131,17 @@ function names(s: State, gift: ReceivedGift) {
   );
 }
 export function receivedGiftRows(s: State, a: Actor): ReceivedGiftView[] {
-  return (s.receivedGifts ?? [])
-    .filter(
-      (g) =>
-        receivedGiftVisible(s, g) &&
-        !g.hiddenBy.includes(a.id) &&
-        g.recipientIds.some((p) => controls(s, a, p)),
-    )
-    .map((g) => ({ id: g.id, title: g.title, giverNames: names(s, g) }));
+  return [
+    ...monetaryReceivedRows(s, a),
+    ...(s.receivedGifts ?? [])
+      .filter(
+        (g) =>
+          receivedGiftVisible(s, g) &&
+          !g.hiddenBy.includes(a.id) &&
+          g.recipientIds.some((p) => controls(s, a, p)),
+      )
+      .map((g) => ({ id: g.id, title: g.title, giverNames: names(s, g) })),
+  ];
 }
 export function receivedGifts(s: State, a: Actor, raw: unknown = {}) {
   const q = z
@@ -145,7 +153,9 @@ export function receivedGifts(s: State, a: Actor, raw: unknown = {}) {
     .parse(raw);
   const allowed = q.list
     ? new Set(
-        s.receivedGifts.filter((g) => g.listId === q.list).map((g) => g.id),
+        [...s.receivedGifts, ...(s.monetaryPlans ?? [])]
+          .filter((g) => g.listId === q.list)
+          .map((g) => g.id),
       )
     : undefined;
   const rows = receivedGiftRows(s, a).filter(
@@ -173,17 +183,31 @@ export function givingRecipientNames(s: State, a: Actor, ids: string[]) {
 }
 
 export function sharedGifts(s: State, a: Actor) {
-  return (s.receivedGifts ?? [])
-    .filter((g) => g.ownerId === a.id)
-    .map((g) => ({
-      id: g.id,
-      revision: g.revision,
-      title: g.title,
-      shared: g.shared,
-      visible: receivedGiftVisible(s, g),
-      automatic: g.automatic,
-      recipientNames: givingRecipientNames(s, a, g.recipientIds),
-    }));
+  return [
+    ...s.monetaryPlans
+      .filter((p) => p.ownerId === a.id && p.givenCents > 0)
+      .map((p) => ({
+        id: p.id,
+        revision: p.revision,
+        title: p.title,
+        shared: p.shared,
+        visible: monetaryReceiptVisible(s, p),
+        automatic: !!p.listId,
+        valueCents: p.givenCents,
+        recipientNames: givingRecipientNames(s, a, p.recipientIds),
+      })),
+    ...(s.receivedGifts ?? [])
+      .filter((g) => g.ownerId === a.id)
+      .map((g) => ({
+        id: g.id,
+        revision: g.revision,
+        title: g.title,
+        shared: g.shared,
+        visible: receivedGiftVisible(s, g),
+        automatic: g.automatic,
+        recipientNames: givingRecipientNames(s, a, g.recipientIds),
+      })),
+  ];
 }
 function context(
   s: State,
@@ -202,6 +226,7 @@ function context(
             r.ownerId === a.id &&
             r.kind === "purchase" &&
             !r.reservationId &&
+            !r.monetaryPlanId &&
             !r.voided,
         );
   if (!r) fail(404, "Purchase not found.");
@@ -325,6 +350,17 @@ export function givingCommand(
   }
   if (action === "received-gifts.hide") {
     const p = z.object({ id }).parse(raw);
+    const monetary = s.monetaryPlans?.find(
+      (g) =>
+        g.id === p.id &&
+        monetaryReceiptVisible(s, g) &&
+        g.recipientIds.some((r) => controls(s, a, r)),
+    );
+    if (monetary) {
+      if (!monetary.hiddenBy.includes(a.id)) monetary.hiddenBy.push(a.id);
+      touch(monetary);
+      return { ok: true };
+    }
     const g =
       s.receivedGifts.find(
         (g) =>
@@ -345,6 +381,21 @@ export function givingCommand(
         shared: z.boolean(),
       })
       .parse(raw);
+    const monetary = s.monetaryPlans.find(
+      (g) => g.id === p.id && g.ownerId === a.id && !g.listId,
+    );
+    if (monetary) {
+      checkRevision(monetary, p.revision);
+      if (p.shared && !monetaryCanShare(s, monetary))
+        fail(
+          409,
+          "This gift cannot be shared under its current privacy settings.",
+        );
+      monetary.title = p.title;
+      monetary.shared = p.shared;
+      touch(monetary);
+      return { ok: true };
+    }
     const g =
       s.receivedGifts.find(
         (g) => g.id === p.id && g.ownerId === a.id && !g.automatic,

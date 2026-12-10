@@ -1,3 +1,4 @@
+import { MonetaryGift } from "./MonetaryGifts";
 import { advancePolicyEpoch } from "./api";
 import { ReceivedGifts, SharedGifts } from "./Giving";
 import {
@@ -352,6 +353,7 @@ export function App() {
       client.invalidateQueries({ queryKey: ["world"] }),
       client.invalidateQueries({ queryKey: ["collection"] }),
       client.invalidateQueries({ queryKey: ["spending"] }),
+      client.invalidateQueries({ queryKey: ["monetary"] }),
       client.invalidateQueries({ queryKey: ["buying-history"] }),
       client.invalidateQueries({ queryKey: ["purchase-reports"] }),
       client.invalidateQueries({ queryKey: ["notifications"] }),
@@ -1515,11 +1517,17 @@ function GiftDetail() {
               </p>
             )}
           </div>
-          <div className="gift-detail-pricing">
+          {gift.monetary && <MonetaryGift gift={gift} />}
+          <div className="gift-detail-pricing" hidden={!!gift.monetary}>
             <Price gift={gift} />
             <PriceControls gift={gift} />
           </div>
           <p
+            hidden={
+              !!gift.monetary &&
+              !gift.archived &&
+              gift.publicationState !== "draft"
+            }
             className={
               gift.publicationState !== "draft" &&
               !gift.archived &&
@@ -1567,7 +1575,7 @@ function GiftDetail() {
               ))}
             </div>
           )}
-          <p className="muted">
+          <p className="muted" hidden={!!gift.monetary}>
             {gift.kind === "group"
               ? `${gift.products?.length ?? 0} products in this set`
               : `Quantity wanted: ${gift.quantity}`}
@@ -1626,6 +1634,13 @@ function GiftDetail() {
             ? "This item is archived."
             : "This gift idea is archived."}
         </p>
+      ) : gift.monetary ? (
+        gift.publicationState === "draft" ? (
+          <p className="privacy-note">
+            Publish this draft when you’re ready to share it with your wish-list
+            viewers.
+          </p>
+        ) : null
       ) : gift.canShop === false ||
         (gift.canShop === undefined && gift.isRecipient) ? (
         <p className="privacy-note">

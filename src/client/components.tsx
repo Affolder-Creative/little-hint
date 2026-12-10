@@ -755,7 +755,18 @@ export function GiftCard({
           </span>
         )}
         <div className="gift-meta">
-          <Price gift={gift} compact />
+          {gift.monetary ? (
+            <span className="muted">
+              {gift.monetary.type === "money"
+                ? "Money"
+                : `${gift.monetary.merchant} gift card`}
+              {gift.monetary.targetCents
+                ? ` · ${dollars(gift.monetary.targetCents)} goal`
+                : " · Any amount"}
+            </span>
+          ) : (
+            <Price gift={gift} compact />
+          )}
           <span className="gift-badges">
             {gift.isRecipient && !gift.canShop ? (
               <span className="status quiet">On your list</span>

@@ -78,3 +78,7 @@ warnings. The private audit and generic current-access notice commit with the
 policy. A code rollback cannot undo information already seen; restore a compatible
 backup/runtime pair when recovering an installation. The drill verifies preserved
 historical locks and derives new admin controls only from retained authority.
+
+## Monetary gifts (schema 27)
+
+Upgrade app and worker together. Migration adds the monetaryPlans record kind without rewriting existing gifts. Older runtimes must reject schema 27. Verify money and gift-card creation, partial Planned/Given updates, idempotent retries, recipient-filtered progress and sharing, and private Spending import after enabling tracking. Existing gift receipts must retain their old fields.

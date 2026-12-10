@@ -95,6 +95,7 @@ export function reconcileListPolicies(s: State) {
   const items = new Set([
     ...s.reservations.map((r) => r.itemId),
     ...s.purchaseReports.map((r) => r.itemId),
+    ...(s.monetaryPlans ?? []).map((r) => r.itemId),
   ]);
   const activeLists = new Set(
     s.items.filter((i) => i.listId && items.has(i.id)).map((i) => i.listId),
@@ -156,6 +157,7 @@ export function checkReviewedListMode(
 /** Revisions also detect an A -> B -> A change in disclosure. Nested commands
  * inherit the outer operation's reviewed policy (batch reviews bind full lists). */
 export const reviewedPolicyActions = [
+  "monetary.save",
   "reservations.create",
   "reservations.update",
   "contribution-offers.create",
@@ -171,6 +173,7 @@ export function reviewedCommandList(s: State, action: string, raw: unknown) {
   let reservationId: string | undefined;
   if (
     [
+      "monetary.save",
       "reservations.create",
       "contribution-offers.create",
       "spending.purchase",

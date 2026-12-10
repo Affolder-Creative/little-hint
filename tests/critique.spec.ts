@@ -5,6 +5,7 @@ import { mentionCandidates } from "../src/server/activity";
 import { discussionAudience } from "../src/server/discussion-access";
 import { notificationTopics } from "../src/shared/notifications";
 import { itemPage } from "../src/server/collections";
+import { monetaryPlans } from "../src/server/monetary-gifts";
 import {
   cancelledBuying,
   contributionHistory,
@@ -266,6 +267,8 @@ async function preview(
       return route.fulfill({
         json: cancelledBuying(fixture.state, actor, query),
       });
+    if (path === "/api/v1/monetary")
+      return route.fulfill({ json: monetaryPlans(fixture.state, actor) });
     if (path === "/api/v1/buying/contribution-offers")
       return route.fulfill({ json: { rows: [], nextCursor: null } });
     if (path === "/api/v1/buying/contributions")

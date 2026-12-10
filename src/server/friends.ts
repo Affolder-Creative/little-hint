@@ -224,6 +224,9 @@ export function acceptFriend(s: State, a: Actor, inv: Invitation) {
         (i.creatorId === a.id ||
           s.reservations.some((r) => r.itemId === i.id && r.buyerId === a.id)),
     ) ||
+    s.monetaryPlans.some(
+      (p) => p.ownerId === a.id && p.recipientIds.includes(old),
+    ) ||
     s.spendingRecords.some(
       (r) => r.ownerId === a.id && r.recipientIds.includes(old),
     )
@@ -243,7 +246,7 @@ export function acceptFriend(s: State, a: Actor, inv: Invitation) {
     ];
     touch(i);
   }
-  for (const gift of s.receivedGifts ?? []) {
+  for (const gift of [...(s.receivedGifts ?? []), ...s.monetaryPlans]) {
     if (!gift.recipientIds.includes(old)) continue;
     gift.recipientIds = [
       ...new Set(gift.recipientIds.map((id) => (id === old ? person.id : id))),

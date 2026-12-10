@@ -264,6 +264,7 @@ function copyProduct(item: Item, actor: Actor): Item {
     priceSource: item.priceSource,
     currency: item.currency,
     quantity: item.quantity,
+    monetary: item.monetary ? { ...item.monetary } : undefined,
     tags: item.tags.slice(),
     priority: item.priority,
     kind: item.kind,

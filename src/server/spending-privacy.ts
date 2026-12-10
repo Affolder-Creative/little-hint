@@ -13,10 +13,15 @@ export function protectedSpending(
   if (seen.has(r.id)) return true;
   seen.add(r.id);
   const reservation = s.reservations.find((v) => v.id === r.reservationId);
-  const item = s.items.find((v) => v.id === reservation?.itemId);
+  const monetary = s.monetaryPlans.find((p) => p.id === r.monetaryPlanId);
+  const item = s.items.find(
+    (v) => v.id === (reservation?.itemId ?? monetary?.itemId),
+  );
   const parent = s.spendingRecords.find((v) => v.id === r.sourceId);
   return (
     !!r.protected ||
+    !!monetary?.exchangeId ||
+    !!(r.monetaryPlanId && (!monetary || !item)) ||
     !!item?.excludedUserIds?.some((id) => c?.users.includes(id)) ||
     protectedReservation(reservation) ||
     !!(reservation && reservationNeedsReview(s, reservation)) ||

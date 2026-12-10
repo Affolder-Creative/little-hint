@@ -83,6 +83,7 @@ export function accountExport(s: State, a: Actor) {
         createdAt: i.createdAt,
       })),
     receivedGifts: receivedGiftRows(s, a),
+    monetaryPlans: s.monetaryPlans.filter((p) => p.ownerId === a.id),
     purchaseReports: [
       ...new Map(
         [

@@ -50,10 +50,10 @@ The lowest and highest listed price for one item or gift idea. A range can descr
 The buyer has possession of purchased gift units. This is a private checklist status, separate from delivery to the recipient and receipt of contribution payments.
 
 **Given**:
-Purchased gift units that the buyer has handed over or delivered to the recipient. Given units are no longer in hand; a directly shipped or digital gift can be given without being in hand first.
+Gift units, money, or gift-card value that the giver has handed over or delivered to the recipient. Given units are no longer in hand; a directly shipped or digital gift can be given without being in hand first.
 
 **Reveal after giving**:
-A gifting mode that keeps plans private and shows recipients only the gift name and eligible giver names after the buyer marks the gift Given.
+A gifting mode that keeps plans private and shows recipients the gift name and eligible giver names after the giver marks the gift Given. Money and gift cards also show their Given value.
 
 **Received gift**:
 A record of a gift and the people who gave it, visible to its recipient and the current guardians of a managed recipient. It does not include the giver's planning, purchase, or discussion details.
@@ -69,3 +69,15 @@ A purchase report that keeps the buyer and reporter anonymous to other shoppers,
 
 **Purchase claim**:
 The linked buyer’s explicit acceptance of an entire purchase report as their own purchase. The claim transfers covered quantity to their gift plan and keeps the original report as history.
+
+**Monetary wish**:
+A wish for money or a gift card, welcoming any amount or asking toward a shared goal.
+
+**Planned value**:
+The money or gift-card value a giver still intends to give, excluding value already Given.
+
+**Gift value**:
+The amount of money given or the face value of a gift card, separate from its purchase cost.
+
+**Giving goal**:
+An optional target for a monetary wish. Fully planned means Planned plus Given reaches the goal; Goal met means Given alone reaches it.
