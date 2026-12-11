@@ -74,6 +74,15 @@ try {
         await expect(reserve).toBeDisabled();
         await page.getByRole("checkbox", { name: "Reserve anyway" }).check();
         await expect(reserve).toBeEnabled();
+        const warningBox = await page
+          .locator(".stock-confirmation")
+          .boundingBox();
+        const reserveBox = await reserve.boundingBox();
+        assert.ok(warningBox && reserveBox);
+        assert.ok(
+          reserveBox.y - (warningBox.y + warningBox.height) >= 16,
+          "Reserve gift must have at least 16px separation from the stock warning",
+        );
         await expect(
           page.getByRole("combobox", {
             name: "Back-in-stock alerts",

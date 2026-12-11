@@ -933,6 +933,33 @@ function giftingOverrideMigrationContract(baseline) {
   return migrated;
 }
 
+function stockPreferenceMigrationContract(baseline) {
+  const migrated = structuredClone(baseline);
+  for (const [email, view] of Object.entries(migrated.views)) {
+    const userId = migrated.users.find((u) => u.email === email)?.id;
+    const visit = (value) => {
+      if (!value || typeof value !== "object") return;
+      if (
+        typeof value.isRecipient === "boolean" &&
+        migrated.records.some((r) => r.kind === "items" && r.id === value.id)
+      ) {
+        value.stockPreference = "default";
+        value.stockWatching = migrated.records.some(
+          (r) =>
+            r.kind === "reservations" &&
+            r.data.itemId === value.id &&
+            r.data.buyerId === userId &&
+            !r.data.former &&
+            r.data.quantity > r.data.purchased,
+        );
+      }
+      Object.values(value).forEach(visit);
+    };
+    visit(view);
+  }
+  return migrated;
+}
+
 // World lists and buying have no API ordering contract: the UI applies saved sorting.
 // PostgreSQL row updates may change their physical order during migration.
 // Keep every record, permission and explicit itemOrder value in the comparison.
@@ -968,6 +995,8 @@ export function assertPreserved(actual, expected) {
     expected = purchaseReportMigrationContract(expected);
   if (actual.schemaVersion >= 26 && (expected.schemaVersion ?? 0) < 26)
     expected = giftingOverrideMigrationContract(expected);
+  if (actual.schemaVersion >= 28 && (expected.schemaVersion ?? 0) < 28)
+    expected = stockPreferenceMigrationContract(expected);
   for (const field of ["records", "users", "barrier", "uploadHash", "views"]) {
     assert.ok(Object.hasOwn(actual, field), `Missing ${field} evidence`);
     assert.ok(

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-11T00:05:27.605097+00:00",
+  "generatedAt": "2026-12-11T00:16:29.386670+00:00",
   "title": "Design System: Little Hint",
   "extensions": {
     "peopleDirectory": {
@@ -1444,7 +1444,7 @@
         ".impeccable/review/card-sharing.jpg"
       ]
     },
-    "shopAvailability": "Wrapping soft text badges beside price in both card layouts; separate green Available to reserve quantity status. Native labeled alert preference select and existing notice with Reserve anyway checkbox. Per-shop status and original evidence time remain in shopping-link metadata."
+    "shopAvailability": "Wrapping soft text badges beside price in both card layouts; separate green Available to reserve quantity status. Native labeled alert preference select and existing notice with Reserve anyway checkbox, separated from the reservation button by 16px. Per-shop status and original evidence time remain in shopping-link metadata."
   },
   "components": [
     {

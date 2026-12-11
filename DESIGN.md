@@ -753,7 +753,7 @@ Button-style controls never underline on hover, focus, or activation; ordinary t
 
 Shop stock uses a wrapping text badge beside price and gifting status in both card layouts. Keep photos and photo-count labels unchanged. The stock badge uses the existing soft status treatment; Available to reserve keeps its existing green treatment and describes gifting quantity. Details show per-shop status and dated evidence in the existing shopping-link metadata row.
 
-Back-in-stock alerts use the shared labeled native select, with reservation default, explicit On and Off. Supporting copy explains the effective preference without showing other subscribers. A confirmed all-shop sellout adds the existing soft notice and an unchecked Reserve anyway checkbox before the reservation action, with 12px separation before the button. Purchase recording retains its ordinary controls. Reuse existing light/dark tokens, field labels, focus rings and responsive wrapping.
+Back-in-stock alerts use the shared labeled native select, with reservation default, explicit On and Off. Supporting copy explains the effective preference without showing other subscribers. A confirmed all-shop sellout adds the existing soft notice and an unchecked Reserve anyway checkbox before the reservation action, with 16px separation before the button. Purchase recording retains its ordinary controls. Reuse existing light/dark tokens, field labels, focus rings and responsive wrapping.
 
 ### Price tracking
 

@@ -6038,5 +6038,5 @@ a.button:is(:hover, :focus, :active),
 }
 .stock-confirmation {
   max-width: 32rem;
-  margin-bottom: 12px;
+  margin-bottom: 16px;
 }
