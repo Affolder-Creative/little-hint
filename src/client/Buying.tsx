@@ -1,3 +1,4 @@
+import { StockBadge } from "./Availability";
 import { MonetaryBuying, useMonetaryPlans } from "./MonetaryGifts";
 import { OverflowFilters } from "./OverflowFilters";
 import {
@@ -706,6 +707,7 @@ export function Buying() {
                           ? `For ${r.item.recipientNames.join(" & ")}`
                           : "Access to the original gift has changed."}
                     </p>
+                    {r.item && <StockBadge gift={r.item} />}
                     <p className="buying-price">
                       {r.item?.priceCents != null ? (
                         <>

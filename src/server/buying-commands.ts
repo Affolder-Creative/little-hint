@@ -1,3 +1,4 @@
+import { availability } from "../shared/availability";
 import { protectedReservation, reservationNeedsReview } from "./privacy-review";
 import { recordedGiftCost } from "./shared-cost";
 import {
@@ -230,6 +231,7 @@ export function buyingCommand(
           expectedListMode: z
             .enum(["surprise", "transparent", "after-giving"])
             .optional(),
+          stockAcknowledged: z.boolean().optional(),
           acceptedOffers: acceptedOffersInput,
           poolTotalCents: z.number().int().positive().max(100000000).optional(),
           poolOwnContributionCents: z
@@ -247,10 +249,16 @@ export function buyingCommand(
         })
         .parse(b);
       const i = getItem(s, a, p.itemId);
-      if (i.monetary) fail(400, "Use the money or gift-card plan for this wish.");
+      if (i.monetary)
+        fail(400, "Use the money or gift-card plan for this wish.");
       if (!canShop(s, a, i))
         fail(403, "You cannot reserve a gift for yourself.");
       if (archived(s, i)) fail(409, "This gift is archived.");
+      if (availability(i) === "unavailable" && !p.stockAcknowledged)
+        fail(
+          409,
+          "All linked shops report this product unavailable. Review shop availability and confirm before reserving.",
+        );
       checkReviewedListMode(s, i, p.expectedListMode);
       resolveShoppingContext(s, a, i, p);
       if (p.exchangeId) {

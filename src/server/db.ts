@@ -27,7 +27,7 @@ import {
   type ImportJob,
   type FriendEntry,
 } from "../shared/model";
-const supportedSchemaVersion = 27;
+const supportedSchemaVersion = 28;
 export const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
   max: 10,
@@ -448,7 +448,7 @@ INSERT INTO schema_migration(version) VALUES (2);`);
       "CREATE TABLE IF NOT EXISTS gifting_policy_audit (id uuid PRIMARY KEY, actor_hash text NOT NULL, target_id uuid NOT NULL, target_kind text NOT NULL, old_mode text NOT NULL, new_mode text NOT NULL, reason text NOT NULL, removed_schedule boolean NOT NULL, recipient_override boolean NOT NULL, created_at timestamptz NOT NULL DEFAULT now())",
     );
     await client.query(
-      "INSERT INTO schema_migration(version) VALUES (26), (27) ON CONFLICT DO NOTHING",
+      "INSERT INTO schema_migration(version) VALUES (26), (27), (28) ON CONFLICT DO NOTHING",
     );
     await client.query("COMMIT");
   } catch (e) {
@@ -483,6 +483,8 @@ export async function readBuyingState(userId: string): Promise<State> {
       AND (c.data->>'userId' = $1 OR c.data->>'reservationId' IN (
         SELECT id FROM relevant_reservations WHERE data->>'buyerId' = $1
       ))
+    UNION ALL
+    SELECT 'stockWatches', data FROM app_record WHERE kind = 'stockWatches' AND data->>'userId' = $1
     UNION ALL
     SELECT 'people', data FROM app_record WHERE kind = 'people'
     UNION ALL

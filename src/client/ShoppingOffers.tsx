@@ -1,3 +1,4 @@
+import { ShopStock } from "./Availability";
 import { ProductPrice } from "./ProductPrice";
 import {
   parsePriceInput,
@@ -89,6 +90,7 @@ export function ShoppingLinks({ gift }: { gift: GiftView }) {
                   <small className="shopping-lowest">Lowest checked</small>
                 )}
               </span>
+              <ShopStock offer={offer} />
               {offer.note && (
                 <span className="shopping-offer-note">{offer.note}</span>
               )}

@@ -255,6 +255,7 @@ export async function brightRetailer(
   key: string,
   jobId: string,
   priceCheck = false,
+  stockCheck = false,
 ) {
   await validateUrl(url);
   const dataset = retailerDataset(url, priceCheck ? "price" : "import");
@@ -382,12 +383,46 @@ export async function brightRetailer(
       throw new Error("Etsy listing options cannot be verified");
     if (!requested || !ids.includes(requested))
       throw new Error("Product identity mismatch");
+    if (stockCheck) {
+      const values = [row.in_stock, row.availability].filter((v) => v != null);
+      const unavailable =
+        values.length > 0 &&
+        values.every(
+          (v) =>
+            v === false ||
+            (typeof v === "string" &&
+              /^(outofstock|out_of_stock|out of stock|sold out|soldout|discontinued)$/.test(
+                v.trim().toLowerCase(),
+              )),
+        );
+      const stock = verifiedInStock(row)
+        ? ("in-stock" as const)
+        : unavailable
+          ? ("unavailable" as const)
+          : ("unknown" as const);
+      const result = normalizeRetailer(row, url);
+      return {
+        ...result,
+        stockStatus: stock,
+        priceCents:
+          stock === "in-stock" &&
+          !row.price_type &&
+          !row.subscription_price &&
+          !row.member_price
+            ? result.priceCents
+            : undefined,
+      };
+    }
     if (!verifiedInStock(row))
       throw new Error("In-stock availability cannot be verified");
     if (row.price_type || row.subscription_price || row.member_price)
       throw new Error("Product price cannot be verified");
   }
-  return normalizeRetailer(result[0], url);
+  return {
+    ...normalizeRetailer(result[0], url),
+    stockStatus: undefined as
+      "in-stock" | "unavailable" | "unknown" | undefined,
+  };
 }
 export async function unlockPage(
   url: string,

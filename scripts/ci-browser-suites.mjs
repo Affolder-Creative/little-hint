@@ -26,10 +26,16 @@ export const suites = {
     scripts: [
       "tests/shopping-ui.browser.mjs",
       "tests/price-source.browser.mjs",
+      "tests/availability.browser.mjs",
     ],
   },
   "group-events": {
-    files: ["group-events", "repeat-event", "surprise-privacy", "gifting-policy"],
+    files: [
+      "group-events",
+      "repeat-event",
+      "surprise-privacy",
+      "gifting-policy",
+    ],
   },
   management: {
     files: [

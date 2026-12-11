@@ -573,8 +573,29 @@ it.each([
         ]),
       ),
   );
-  await expect(
-    lookupPrice(etsyUrl, "price", await config(), async () => {}, true),
-  ).rejects.toThrow();
+  const result = lookupPrice(
+    etsyUrl,
+    "price",
+    await config(),
+    async () => {},
+    true,
+  );
+  if (
+    "listing_has_variations" in patch ||
+    "product_id" in patch ||
+    "variations" in patch
+  ) {
+    await expect(result).rejects.toThrow();
+  } else {
+    await expect(result).resolves.toMatchObject({
+      priceCents: undefined,
+      stock:
+        "availability" in patch
+          ? patch.availability === "out_of_stock"
+            ? "unavailable"
+            : "unknown"
+          : "in-stock",
+    });
+  }
   expect(mock.spend).not.toHaveBeenCalled();
 });

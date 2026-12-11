@@ -104,14 +104,14 @@ it("keeps ranged drafts paused after publication and supports independent ranged
   );
   expect(view).toMatchObject({ priceCents: 90000, priceMaxCents: 150000 });
 });
-it("excludes ranges from checks and subscriptions while preserving unsubscribe and explicit exact-price resume", () => {
+it("checks stock for ranges while excluding price subscriptions while preserving unsubscribe and explicit exact-price resume", () => {
   vi.stubEnv("PRICE_CHECK_ENABLED", "true");
   vi.stubEnv("APP_ENV", "test");
   vi.stubEnv("TZ", "UTC");
   const f = fixture();
   expect(priceEligible(f.s, f.i)).toBe(false);
   schedulePrices(f.s, new Date("2026-11-21T12:00:00Z"));
-  expect(f.s.priceChecks).toHaveLength(0);
+  expect(f.s.priceChecks).toHaveLength(1);
   expect(() =>
     priceCommand(f.s, f.reader, "prices.watch", { id: f.i.id, enabled: true }),
   ).toThrow();

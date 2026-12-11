@@ -1269,6 +1269,7 @@ export function spendingCommand(
       fail(400, "This purchase uses the wish list of its linked gift.");
     if (sourceItem) {
       const created = command(s, a, "reservations.create", {
+        stockAcknowledged: true,
         expectedListMode: p.expectedListMode,
         itemId: sourceItem.id,
         ordinary: p.ordinary,

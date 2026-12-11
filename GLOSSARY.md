@@ -81,3 +81,6 @@ The amount of money given or the face value of a gift card, separate from its pu
 
 **Giving goal**:
 An optional target for a monetary wish. Fully planned means Planned plus Given reaches the goal; Goal met means Given alone reaches it.
+
+**Shop availability**:
+Recent explicit stock evidence for a shopping offer. It is independent of price verification and quantity available to reserve. Failed checks and evidence at least 48 hours old are unconfirmed.

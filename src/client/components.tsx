@@ -1,3 +1,4 @@
+import { StockBadge } from "./Availability";
 import { PolicyReviewConfirmation } from "./PolicyReviewConfirmation";
 import { RevealAfterGivingIcon } from "./GiftIcons";
 import { GiftContext } from "./GiftContext";
@@ -768,12 +769,13 @@ export function GiftCard({
             <Price gift={gift} compact />
           )}
           <span className="gift-badges">
+            <StockBadge gift={gift} />
             {gift.isRecipient && !gift.canShop ? (
               <span className="status quiet">On your list</span>
             ) : gift.available === 0 ? (
               <span className="status">Taken care of</span>
             ) : (
-              <span className="status available">Available</span>
+              <span className="status available">Available to reserve</span>
             )}
           </span>
         </div>

@@ -140,13 +140,13 @@ it("accepts an exact USD offer and rejects ambiguous or conditional offers", () 
   expect(() => parsePrice(html() + html(), "https://shop.example/p")).toThrow();
 });
 
-it("excludes missing prices from scheduling, subscriptions, and resume", () => {
+it("checks stock without prices while excluding price subscriptions and resume", () => {
   const f = wishlistFixture(),
     item = f.add();
   item.url = "https://shop.example/product";
   item.priceCents = null;
   schedulePrices(f.s, new Date("2026-11-05T15:00:00Z"));
-  expect(f.s.priceChecks).toHaveLength(0);
+  expect(f.s.priceChecks).toHaveLength(1);
   expect(() =>
     priceCommand(f.s, f.john, "prices.watch", { id: item.id, enabled: true }),
   ).toThrow(/unavailable/);
@@ -160,5 +160,5 @@ it("excludes missing prices from scheduling, subscriptions, and resume", () => {
   // An explicitly free item still has a known price.
   item.priceCents = 0;
   schedulePrices(f.s, new Date("2026-11-06T15:00:00Z"));
-  expect(f.s.priceChecks).toHaveLength(1);
+  expect(f.s.priceChecks).toHaveLength(2);
 });

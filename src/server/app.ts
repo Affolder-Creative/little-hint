@@ -678,6 +678,7 @@ export async function makeApp(options: { browserTest?: boolean } = {}) {
     follows: "follows.update",
     watches: "watches.update",
     "prices/watch": "prices.watch",
+    "stock/watch": "stock.watch",
     "prices/tracking": "prices.tracking",
     exchanges: "exchanges.create",
     "exchanges/update": "exchanges.update",

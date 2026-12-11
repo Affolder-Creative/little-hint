@@ -117,6 +117,7 @@ function copied(i: Item, list: List, actor: Actor): Item {
     ...o,
     id: crypto.randomUUID(),
     pricing: undefined,
+    stock: undefined,
   }));
   const primaryIndex =
     i.shoppingOffers?.findIndex((o) => o.id === i.primaryOfferId) ?? -1;

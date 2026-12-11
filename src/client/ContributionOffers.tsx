@@ -1,3 +1,5 @@
+import { StockConfirmation } from "./Availability";
+import { availability } from "../shared/availability";
 import { useState } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
@@ -250,6 +252,7 @@ export function ReserveWithOffers({
   const { world, mutate, close } = useApp();
   const modeReview = useGiftingModeReview(gift);
   const dismiss = useModalDismiss();
+  const [stockAcknowledged, setStockAcknowledged] = useState(false);
   const [selected, setSelected] = useState<string[]>([]);
   const [total, setTotal] = useState(
     priceEstimateCents(gift) == null
@@ -273,7 +276,10 @@ export function ReserveWithOffers({
       dialogLayout
       className="contribution-dialog"
       submit={selected.length ? "Reserve and accept offers" : "Reserve gift"}
-      disabled={modeReview.blocked}
+      disabled={
+        modeReview.blocked ||
+        (availability(gift) === "unavailable" && !stockAcknowledged)
+      }
       cancel={() => dismiss?.()}
       onSubmit={async () => {
         const poolTotalCents = Math.round(Number(total) * 100),
@@ -287,6 +293,7 @@ export function ReserveWithOffers({
           );
         await modeReview.run((expectedListMode) =>
           mutate("reservations", {
+            stockAcknowledged,
             expectedListMode,
             itemId: gift.id,
             ordinary: true,
@@ -315,6 +322,11 @@ export function ReserveWithOffers({
         gift.
       </p>
       {modeReview.notice}
+      <StockConfirmation
+        gift={gift}
+        checked={stockAcknowledged}
+        onChange={setStockAcknowledged}
+      />
       {ownOffer && (
         <p className="notice">
           Your {dollars(ownOffer.amountCents)} offer will close when you become

@@ -183,12 +183,25 @@ export interface ProductSource {
   method: "extraction" | "web";
   checkedAt: string;
 }
+export interface StockEvidence {
+  status: "in-stock" | "unavailable" | "unknown";
+  checkedAt: string;
+  url: string;
+  identity?: string;
+  lastConfirmed?: { status: "in-stock" | "unavailable"; checkedAt: string };
+}
+export interface StockWatch extends Base {
+  userId: string;
+  itemId: string;
+  enabled: boolean;
+}
 export interface ShoppingOffer {
   id: string;
   url: string;
   label: string;
   note?: string;
   priceCents: number | null;
+  stock?: StockEvidence;
   pricing?: PriceTracking;
 }
 export interface PriceTracking {
@@ -267,6 +280,11 @@ export interface MonetaryProgress {
   givenCents: number;
 }
 export interface Item extends Base {
+  stockComparison?: {
+    links: string;
+    status?: "in-stock" | "unavailable";
+    completedDay?: string;
+  };
   monetary?: MonetaryWish | null;
   lifecycle?: LifecyclePermissions;
   priceSource?: "shops" | "custom";
@@ -281,6 +299,7 @@ export interface Item extends Base {
   spendingAllocations?: import("./spending").SpendingAllocation[];
   spendingListId?: string | null;
   spendingOccasionId?: string | null;
+  stock?: StockEvidence;
   pricing?: PriceTracking;
   friendEntryId?: string;
   productSources?: ProductSource[];
@@ -492,6 +511,7 @@ export interface Exchange extends Base {
   drawnAt?: string;
 }
 export interface Notice extends Base {
+  stockLinks?: string;
   purchaseReportId?: string;
   coverageReservationId?: string;
   contributionOfferId?: string;
@@ -515,7 +535,8 @@ export interface Notice extends Base {
     | "mention"
     | "wishlist"
     | "import"
-    | "price-drop";
+    | "price-drop"
+    | "back-in-stock";
   itemId?: string;
   exchangeId?: string;
   invitationId?: string;
@@ -802,6 +823,7 @@ export interface Records {
   coManagement: import("./co-management").CoManagement;
   recoveredDrafts: import("./co-management").RecoveredDraft;
   priceChecks: PriceCheck;
+  stockWatches: StockWatch;
   priceWatches: PriceWatch;
   priceChanges: PriceChange;
   friendEntries: FriendEntry;
@@ -857,6 +879,7 @@ export const kinds: Kind[] = [
   "coManagement",
   "recoveredDrafts",
   "priceChecks",
+  "stockWatches",
   "priceWatches",
   "priceChanges",
   "friendEntries",
@@ -925,6 +948,8 @@ export interface GiftView extends Omit<
   visibilityScope?: "only-me" | "shared";
   individuallyArchived?: boolean;
   watchingNotes?: boolean;
+  stockWatching?: boolean;
+  stockPreference?: "default" | "on" | "off";
   priceWatching?: boolean;
   recipientNames: string[];
   creatorName?: string;

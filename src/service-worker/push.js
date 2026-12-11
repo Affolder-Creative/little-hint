@@ -110,6 +110,7 @@ self.addEventListener("message", (event) => {
 const pushTitles = {
   invitation: "New invitation",
   "price-drop": "Price drop",
+  "back-in-stock": "Back in stock",
   "ownership-request": "Ownership request",
   mention: "You were mentioned",
   discussion: "New discussion note",

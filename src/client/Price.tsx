@@ -75,7 +75,7 @@ export function Price({
       {!compact && !ranged && gift.priceCents !== null && (
         <>
           {p?.paused ? (
-            <small>Manual price · Automatic checks paused</small>
+            <small>Manual price · Price checks paused</small>
           ) : p?.checkedAt ? (
             <small>
               {stale ? "Last verified price" : "Price checked"} ·{" "}
