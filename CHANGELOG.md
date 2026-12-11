@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.19.0](https://github.com/Affolder-Creative/little-hint/compare/v1.18.0...v1.19.0) (2026-12-11)
+
+
+### Features
+
+* coordinate money and gift-card gifts ([#400](https://github.com/Affolder-Creative/little-hint/issues/400)) ([ed3979a](https://github.com/Affolder-Creative/little-hint/commit/ed3979a115ac194bbeeddc79ac4195d7cb5ea4fb))
+* track product availability and back-in-stock alerts ([#402](https://github.com/Affolder-Creative/little-hint/issues/402)) ([590024a](https://github.com/Affolder-Creative/little-hint/commit/590024ae85262547815bd59099dc89e79796a2d5))
+
+
+### Fixes
+
+* patch css-what security vulnerabilities ([#403](https://github.com/Affolder-Creative/little-hint/issues/403)) ([15906d3](https://github.com/Affolder-Creative/little-hint/commit/15906d39271097f317ffa89b95ad22a3c87a62c4))
+
 ## [1.18.0](https://github.com/Affolder-Creative/little-hint/compare/v1.17.6...v1.18.0) (2026-12-10)
 
 
