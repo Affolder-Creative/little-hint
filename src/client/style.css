@@ -6023,3 +6023,20 @@ a.button:is(:hover, :focus, :active),
 .report-actions .text-button.danger {
   color: var(--error);
 }
+
+.stock-status {
+  white-space: normal;
+}
+.stock-controls {
+  display: grid;
+  gap: 8px;
+  max-width: 32rem;
+  margin-top: 12px;
+}
+.stock-controls > .stock-status {
+  justify-self: start;
+}
+.stock-confirmation {
+  max-width: 32rem;
+  margin-bottom: 16px;
+}

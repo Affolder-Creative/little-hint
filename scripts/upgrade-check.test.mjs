@@ -34,6 +34,66 @@ const original = {
   uploadHash: "original",
   views: { recipient: { items: [{ title: "Gift" }] }, buyer: { purchased: 1 } },
 };
+test("schema 28 derives private stock alerts only from outstanding reservations", () => {
+  const before = structuredClone(original);
+  before.schemaVersion = 27;
+  before.users = ["recipient", "buyer"].map((id) => ({ id, email: id }));
+  const ids = ["outstanding", "purchased", "former"];
+  before.records = ids.flatMap((id) => [
+    { kind: "items", id, data: { id, creatorId: "recipient" } },
+    {
+      kind: "reservations",
+      id: `reservation-${id}`,
+      data: {
+        itemId: id,
+        buyerId: "buyer",
+        quantity: 2,
+        purchased: id === "purchased" ? 2 : 1,
+        former: id === "former",
+      },
+    },
+  ]);
+  before.views = Object.fromEntries(
+    before.users.map(({ id }) => [
+      id,
+      {
+        items: ids.map((itemId) => ({
+          id: itemId,
+          isRecipient: id === "recipient",
+        })),
+      },
+    ]),
+  );
+  const after = structuredClone(before);
+  after.schemaVersion = 28;
+  for (const [user, view] of Object.entries(after.views))
+    for (const item of view.items) {
+      item.stockPreference = "default";
+      item.stockWatching = user === "buyer" && item.id === "outstanding";
+    }
+  assert.doesNotThrow(() => assertPreserved(after, before));
+  for (const corrupt of [
+    (v) => {
+      v.views.recipient.items[0].stockWatching = true;
+    },
+    (v) => {
+      v.views.buyer.items[1].stockWatching = true;
+    },
+    (v) => {
+      v.views.buyer.items[2].stockWatching = true;
+    },
+    (v) => {
+      v.views.buyer.items[0].stockPreference = "on";
+    },
+    (v) => {
+      delete v.views.buyer.items[0].stockWatching;
+    },
+  ]) {
+    const changed = structuredClone(after);
+    corrupt(changed);
+    assert.throws(() => assertPreserved(changed, before), /views changed/);
+  }
+});
 test("schema 24 preserves facts while removing recipient purchase signals", () => {
   const before = structuredClone(original);
   before.schemaVersion = 23;

@@ -58,7 +58,7 @@ test("only critique opts into test sharding; local unsharded commands retain all
     browserCommand("polish").args.filter((arg) => arg.endsWith(".spec.ts")),
     suiteFiles(suites.polish),
   );
-  assert.equal(browserCommand("list-features").scripts.length, 2);
+  assert.equal(browserCommand("list-features").scripts.length, 3);
   for (const { suite, shard } of browserMatrix().include) {
     const { args } = browserCommand(suite, shard);
     for (const required of ["--workers=1", "--max-failures=1", "--retries=0"])

@@ -734,6 +734,7 @@ export function closeAccountData(
     "organization",
     "follows",
     "watches",
+    "stockWatches",
     "priceWatches",
     "replays",
     "notificationBatches",
@@ -757,6 +758,7 @@ export function closeAccountData(
       !soloGroups.has(f.targetId),
   );
   s.watches = s.watches.filter((w) => !removedItems.has(w.itemId));
+  s.stockWatches = s.stockWatches.filter((w) => !removedItems.has(w.itemId));
   s.priceWatches = s.priceWatches.filter((w) => !removedItems.has(w.itemId));
   s.priceChanges = s.priceChanges.filter((c) => !removedItems.has(c.itemId));
   for (const check of s.priceChecks)

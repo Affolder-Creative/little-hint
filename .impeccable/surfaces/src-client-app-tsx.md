@@ -68,3 +68,7 @@ At zero availability, eligible shoppers open Already bought separately? to recor
 Claim purchase appears only for the linked account, in gift details and a private section of Your reports. The shared dialog shows fixed quantity, create/link choice and optional actual amount/date when Spending is enabled. Review requires explicit whole-purchase confirmation. Claimed rows link to Buying for the buyer; reporters retain read-only history. Use the existing warm themes, open rows, fixed footer, 44px actions and supporting typography. Keep Spending-off, empty matches, loading, failure and stale-review states in the same flow. Protected claims omit reporter identity and never surface prices to recipients.
 
 Report actions pair a neutral pencil with Correct report and destructive FileX2 with Withdraw report. Photo editors use borderless star/text Make cover aligned with the checked cover status. Privacy help leads with mode-specific recipient behavior and separates configured summary timing.
+
+## Shop availability
+
+Use text badges in the metadata area for both gift-card layouts. Keep stock separate from Available to reserve. Details use existing shop rows for evidence and a native select for private alerts. All-linked-shop sellouts require Reserve anyway before new reservations, with 16px between the notice and button; factual purchases stay usable.

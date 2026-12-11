@@ -1,4 +1,4 @@
-import { command } from "../src/server/domain";
+import { command, stamp } from "../src/server/domain";
 import { processPrice } from "../src/server/price-worker";
 import { priceIdentity } from "../src/server/price-identity";
 import { beforeEach, afterEach, expect, it, vi } from "vitest";
@@ -139,11 +139,11 @@ it("respects provider-wide limits before price allowances", async () => {
   );
 });
 
-it("does not call a provider for a queued item whose price was removed", async () => {
+it("continues stock checking for a queued item whose price was removed", async () => {
   const { id, i } = fixture();
   mock.state!.items.find((item) => item.id === i.id)!.priceCents = null;
   await processPrice(id);
-  expect(mock.lookup).not.toHaveBeenCalled();
+  expect(mock.lookup).toHaveBeenCalledTimes(1);
   expect(mock.state!.items[0].priceCents).toBeNull();
   expect(mock.state!.priceChanges).toHaveLength(0);
 });
@@ -303,4 +303,41 @@ it("rejects in-flight results after an exact price becomes a range", async () =>
   expect(
     mock.state!.notices.filter((n) => n.event === "price-drop"),
   ).toHaveLength(0);
+});
+
+it("records sold-out stock without replacing a custom amount", async () => {
+  const { id } = fixture();
+  mock.state!.items[0].priceSource = "custom";
+  mock.lookup.mockResolvedValue({
+    stock: "unavailable",
+    identity: "same",
+    source: "direct",
+  });
+  await processPrice(id);
+  expect(mock.state!.items[0].stock?.status).toBe("unavailable");
+  expect(mock.state!.items[0].priceCents).toBe(10000);
+  expect(mock.state!.priceChanges).toHaveLength(0);
+});
+it("records a confirmed restock and cannot duplicate it on a retry", async () => {
+  const { id, i, f } = fixture();
+  const { stockLinks } = await import("../src/shared/availability");
+  const item = mock.state!.items.find((x) => x.id === i.id)!;
+  item.stockComparison = { links: stockLinks(item), status: "unavailable" };
+  mock.state!.stockWatches.push({
+    ...stamp(),
+    userId: f.reader.id,
+    itemId: i.id,
+    enabled: true,
+  });
+  mock.lookup.mockResolvedValue({
+    stock: "in-stock",
+    priceCents: 8000,
+    identity: "same",
+    source: "direct",
+  });
+  await processPrice(id);
+  await processPrice(id);
+  expect(
+    mock.state!.notices.filter((n) => n.event === "back-in-stock"),
+  ).toHaveLength(1);
 });

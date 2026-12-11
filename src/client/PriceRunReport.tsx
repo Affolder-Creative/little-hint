@@ -6,7 +6,7 @@ function Summary({ summary }: { summary: PriceSummary }) {
       {(
         [
           ["Product URLs", summary.total],
-          ["Successful", summary.successful],
+          ["Completed product checks", summary.successful],
           ["Waiting", summary.waiting],
           ["Failed", summary.failed],
           ["Price not verifiable", summary.unverifiable],

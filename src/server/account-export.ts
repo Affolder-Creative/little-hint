@@ -156,6 +156,7 @@ export function accountExport(s: State, a: Actor) {
     organization: s.organization.filter((o) => o.userId === a.id),
     follows: s.follows.filter((f) => f.userId === a.id),
     discussionWatches: s.watches.filter((w) => w.userId === a.id),
+    stockWatches: s.stockWatches.filter((w) => w.userId === a.id),
     priceWatches: s.priceWatches.filter((w) => w.userId === a.id),
     uploads: s.media
       .filter((m) => m.userId === a.id && !m.deletedAt)

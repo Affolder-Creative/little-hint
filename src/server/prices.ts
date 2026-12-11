@@ -1,3 +1,4 @@
+import { stockEligible } from "./availability";
 import { isPriceRange } from "../shared/price";
 import { shoppingOffers, bestShoppingOffer } from "../shared/shopping-offers";
 import { itemTrashed } from "../shared/organization";
@@ -117,7 +118,7 @@ export function schedulePrices(s: State, now = new Date()) {
     string,
     { url: string; targets: State["priceChecks"][number]["targets"] }
   >();
-  for (const i of s.items.filter((i) => priceEligible(s, i))) {
+  for (const i of s.items.filter((i) => stockEligible(s, i))) {
     if (!i.pricing) priceBaseline(i, "when tracking started");
     for (const offer of shoppingOffers(i)) {
       if (i.shoppingOffers && !offer.pricing)
@@ -151,6 +152,9 @@ export function schedulePrices(s: State, now = new Date()) {
     (j) =>
       !["complete", "failed"].includes(j.status) ||
       Date.parse(j.createdAt) > now.getTime() - 7 * 86400000,
+  );
+  s.stockWatches = s.stockWatches.filter((w) =>
+    s.items.some((i) => i.id === w.itemId),
   );
   s.priceWatches = s.priceWatches.filter((w) =>
     s.items.some((i) => i.id === w.itemId),

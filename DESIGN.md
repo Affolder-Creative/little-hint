@@ -749,6 +749,12 @@ Gift-idea imports use the same private Save for later workflow as item imports. 
 
 Button-style controls never underline on hover, focus, or activation; ordinary text links retain their link treatment. Focus uses the existing accent outline for every focusable element. Sharing reviews focus a compact heading; the dialog shell has no redundant outline. Forced-color mode uses the system Highlight color. Follow is omitted for a list’s sole editor and retained when other owners or guardians can add items.
 
+### Shop availability
+
+Shop stock uses a wrapping text badge beside price and gifting status in both card layouts. Keep photos and photo-count labels unchanged. The stock badge uses the existing soft status treatment; Available to reserve keeps its existing green treatment and describes gifting quantity. Details show per-shop status and dated evidence in the existing shopping-link metadata row.
+
+Back-in-stock alerts use the shared labeled native select, with reservation default, explicit On and Off. Supporting copy explains the effective preference without showing other subscribers. A confirmed all-shop sellout adds the existing soft notice and an unchecked Reserve anyway checkbox before the reservation action, with 16px separation before the button. Purchase recording retains its ordinary controls. Reuse existing light/dark tokens, field labels, focus rings and responsive wrapping.
+
 ### Price tracking
 
 Item details group the current price with a quieter original-price comparison and

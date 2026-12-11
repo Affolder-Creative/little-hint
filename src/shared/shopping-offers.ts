@@ -12,7 +12,13 @@ export function shopLabel(url: string) {
 export function shoppingOffers(
   item: Pick<
     Item,
-    "id" | "url" | "priceCents" | "pricing" | "shoppingOffers" | "priceMaxCents"
+    | "id"
+    | "url"
+    | "priceCents"
+    | "pricing"
+    | "shoppingOffers"
+    | "priceMaxCents"
+    | "stock"
   >,
 ): ShoppingOffer[] {
   if (item.shoppingOffers) return item.shoppingOffers;
@@ -21,6 +27,7 @@ export function shoppingOffers(
         {
           id: `${item.id}:primary`,
           url: item.url,
+          stock: item.stock,
           label: shopLabel(item.url),
           priceCents: isPriceRange(item) ? null : item.priceCents,
           pricing: isPriceRange(item) ? undefined : item.pricing,

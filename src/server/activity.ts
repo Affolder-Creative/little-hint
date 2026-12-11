@@ -1,3 +1,4 @@
+import { stockAlertAllowed } from "./availability";
 import { noteVisible } from "./discussion-access";
 import { listCanManagePolicy } from "./co-management";
 import { groupInvitationAuthorized, selfRecipient } from "./domain-access";
@@ -450,6 +451,8 @@ export function activityAllowed(s: State, n: Notice): boolean {
   if (n.itemId) {
     const item = s.items.find((i) => i.id === n.itemId);
     if (!item || !itemVisible(s, a, item)) return false;
+    if (n.event === "back-in-stock")
+      return stockAlertAllowed(s, n.userId, item.id, n.stockLinks);
     if (n.event === "price-drop")
       return priceAlertAllowed(s, n.userId, item.id);
     if (n.event === "wishlist")
@@ -561,7 +564,11 @@ export function topicEnabled(
   channel: "email" | "telegram" | "sms" | "push",
 ) {
   if (n.coManagement) return false;
-  if (n.event === "price-drop" && channel === "sms") return false;
+  if (
+    (n.event === "price-drop" || n.event === "back-in-stock") &&
+    channel === "sms"
+  )
+    return false;
   const p = preferences(s, actor(s, n.userId));
   return channel === "push"
     ? (p.pushEvents ?? defaultPushEvents).includes(n.event as any)
@@ -572,6 +579,7 @@ function renderActivity(s: State, n: Notice): NotificationView {
   const item = s.items.find((i) => i.id === n.itemId);
   const list = s.lists.find((l) => l.id === n.listId);
   const messages: Record<string, string> = {
+    "back-in-stock": "A product you follow is back in stock",
     import: "Your product details are ready to review",
     mention: `${who} mentioned you in a note`,
     discussion: `${who} added a note`,

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-10T23:04:51.998963+00:00",
+  "generatedAt": "2026-12-11T00:16:29.386670+00:00",
   "title": "Design System: Little Hint",
   "extensions": {
     "peopleDirectory": {
@@ -1443,7 +1443,8 @@
         ".impeccable/review/dark.jpg",
         ".impeccable/review/card-sharing.jpg"
       ]
-    }
+    },
+    "shopAvailability": "Wrapping soft text badges beside price in both card layouts; separate green Available to reserve quantity status. Native labeled alert preference select and existing notice with Reserve anyway checkbox, separated from the reservation button by 16px. Per-shop status and original evidence time remain in shopping-link metadata."
   },
   "components": [
     {
@@ -1858,6 +1859,14 @@
       "description": "Given and permitted Planned gift value, with a capped goal meter and equivalent status text.",
       "html": "<section class=\"ds-monetary\" aria-label=\"Gift value\"><p class=\"ds-monetary-caption\">$500 goal</p><div class=\"ds-monetary-amounts\"><p><strong>$40</strong><span>Given</span></p><p><strong>$60</strong><span>Planned</span></p></div><div class=\"ds-monetary-meter\" aria-hidden=\"true\"><span class=\"ds-monetary-given\" style=\"width:8%\"></span><span class=\"ds-monetary-planned\" style=\"width:12%\"></span></div><p class=\"ds-monetary-caption\">$400 remaining to plan</p></section>",
       "css": ".ds-monetary{display:grid;gap:var(--space-related,8px);color:var(--text,#2b201d);font-family:-apple-system,BlinkMacSystemFont,\"Segoe UI\",sans-serif;line-height:1.6}.ds-monetary p{margin:0}.ds-monetary-caption{color:var(--muted,#746057)}.ds-monetary-amounts{display:flex;flex-wrap:wrap;gap:var(--space-section,32px)}.ds-monetary-amounts p{display:grid;gap:var(--space-metadata,4px)}.ds-monetary-amounts strong{font-size:1.5rem;font-weight:700;font-variant-numeric:tabular-nums}.ds-monetary-amounts span{font-size:.875rem;color:var(--muted,#746057)}.ds-monetary-meter{display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--soft,#f4e4da)}.ds-monetary-given{background:var(--accent,#aa4d37)}.ds-monetary-planned{background:repeating-linear-gradient(135deg,var(--control-border,#93796c) 0 3px,var(--soft,#f4e4da) 3px 6px)}@media(max-width:650px){.ds-monetary-amounts{gap:var(--space-section,24px)}}"
+    },
+    {
+      "name": "Shop availability",
+      "kind": "chip",
+      "refersTo": "status",
+      "description": "Confirmed unavailable stock, separate from reservable quantity.",
+      "html": "<span class=\"ds-stock\">Out of stock at linked shops</span>",
+      "css": ".ds-stock { display:inline-block; background:var(--soft); color:var(--muted); border-radius:4px; padding:4px 6px; font-size:12px; white-space:normal; }"
     }
   ],
   "narrative": {

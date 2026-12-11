@@ -1,3 +1,4 @@
+import { stockCommand, stockWatching } from "./availability";
 import { monetaryProgress, monetaryCommand } from "./monetary-gifts";
 import { monetaryWishInput } from "../shared/monetary-input";
 import { purchaseClaimCommand } from "./purchase-report-claims";
@@ -458,6 +459,13 @@ export function giftView(s: State, a: Actor, i: Item): GiftView {
     ...fields,
     visibilityScope: visibilityScope(s, a, i),
     watchingNotes: noteVisible(s, a, i) && watchesItem(s, a.id, i.id),
+    stockWatching: stockWatching(s, a.id, i.id),
+    stockPreference: (() => {
+      const w = s.stockWatches.find(
+        (w) => w.userId === a.id && w.itemId === i.id,
+      );
+      return w ? (w.enabled ? "on" : "off") : "default";
+    })(),
     priceWatching: s.priceWatches.some(
       (w) => w.userId === a.id && w.itemId === i.id,
     ),
@@ -1619,6 +1627,7 @@ function commandCore(
   if (action.startsWith("spending.")) return spendingCommand(s, a, action, raw);
   if (managementActions.includes(action))
     return managementCommand(s, a, action, raw);
+  if (action === "stock.watch") return stockCommand(s, a, raw);
   if (action.startsWith("prices.")) return priceCommand(s, a, action, raw);
   const b = { ...(raw as Record<string, unknown>) };
   if (
@@ -3169,26 +3178,27 @@ function commandCore(
                 "mention",
                 "wishlist",
                 "price-drop",
+                "back-in-stock",
               ]),
             )
-            .max(10),
+            .max(11),
           pushEvents: z
             .array(z.string().refine((v) => topicIds.includes(v as any)))
-            .max(10)
+            .max(11)
             .optional(),
           channelEvents: z
             .object({
               email: z
                 .array(z.string().refine((v) => topicIds.includes(v as any)))
-                .max(10)
+                .max(11)
                 .optional(),
               telegram: z
                 .array(z.string().refine((v) => topicIds.includes(v as any)))
-                .max(10)
+                .max(11)
                 .optional(),
               sms: z
                 .array(z.string().refine((v) => topicIds.includes(v as any)))
-                .max(10)
+                .max(11)
                 .optional(),
             })
             .optional(),

@@ -99,3 +99,15 @@ and one unambiguous USD price. Selected options and incomplete or conflicting
 evidence keep the saved price and verification timestamp. Existing daily/monthly
 limits and collection-resume protections apply. Amazon stock strings are normalized
 for casing; contradictory or unknown stock evidence remains unverified.
+
+## Shop availability
+
+The daily worker also checks stock for all active published product links, including custom prices, ranges and missing prices. Price pauses affect price updates only. Drafts, archived and trashed items are excluded. Existing lookup controls and provider budgets still apply; check the eligible URL count before enabling a deployment.
+
+Explicit matching stock evidence is stored per shop. Failed or inconclusive checks immediately make stock unconfirmed; evidence expires after 48 hours. Details retain the dated last confirmed result. Unsupported variants, missing fields, redirects and blocked requests are not sold-out evidence. There is no manual stock refresh.
+
+A product is unavailable only when every linked shop reliably reports it unavailable. New reservations then require confirmation; recording an existing purchase remains usable. Back-in-stock alerts fire once when an all-unavailable product becomes available at a linked shop, including after intermediate unknown checks. First observations and link changes do not create alerts.
+
+Private product preferences use reservation default, explicit On and explicit Off. Automatic alerts cover only the account's own reserved units still to buy. Explicit watches persist independently of purchases. Inbox alerts recheck access and preferences. Push, email and Telegram require opting into the Back-in-stock topic; SMS does not deliver these alerts.
+
+Schema 28 adds stock subscriptions. Upgrade application and worker together. Existing items start unconfirmed and prices, estimates and purchases retain their values. Retailer fixtures verify explicit Etsy evidence; live responses may still be blocked or unsupported.

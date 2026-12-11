@@ -1,3 +1,4 @@
+import { stockEligible, recordStock, finishStockRun } from "./availability";
 import { priceIdentity } from "./price-identity";
 import type { State, Item, PriceCheck } from "../shared/model";
 import { bestShoppingOffer } from "../shared/shopping-offers";
@@ -16,7 +17,7 @@ function targetEligible(s: State, i: Item, t: PriceCheck["targets"][number]) {
   return (
     i.revision === t.revision &&
     i.pricing?.generation === t.generation &&
-    priceEligible(s, i) &&
+    stockEligible(s, i) &&
     (!t.offerId ||
       i.shoppingOffers?.some(
         (o) =>
@@ -40,7 +41,12 @@ function bumpPriceRevision(s: State, item: Item) {
 function finishProductRuns(s: State, job: PriceCheck) {
   for (const t of job.targets.filter((t) => t.offerId)) {
     const i = s.items.find((i) => i.id === t.id);
-    if (!i || !targetEligible(s, i, t) || i.pricing!.completedDay === job.day)
+    if (
+      !i ||
+      !targetEligible(s, i, t) ||
+      !priceEligible(s, i) ||
+      i.pricing!.completedDay === job.day
+    )
       continue;
     const jobs = s.priceChecks.filter(
       (j) =>
@@ -146,6 +152,25 @@ export async function processPrice(id: string) {
         const offer = t.offerId
           ? i.shoppingOffers!.find((o) => o.id === t.offerId)!
           : undefined;
+        const knownIdentity =
+          (offer ?? i).stock?.identity ??
+          (offer?.pricing ?? i.pricing)?.identity;
+        const sameIdentity =
+          !knownIdentity || priceIdentity(knownIdentity) === identity;
+        recordStock(
+          offer ?? i,
+          offer?.url ?? i.url,
+          sameIdentity ? (result.stock ?? "unknown") : "unknown",
+          knownIdentity ? priceIdentity(knownIdentity) : identity,
+        );
+        if (sameIdentity && result.stock && result.stock !== "unknown")
+          accepted++;
+        if (!priceEligible(s, i) || result.priceCents === undefined) {
+          if (priceEligible(s, i))
+            (offer?.pricing ?? i.pricing!).status = "unavailable";
+          bumpPriceRevision(s, i);
+          continue;
+        }
         const p = offer?.pricing ?? i.pricing!;
         if (p.identity && priceIdentity(p.identity) !== identity) {
           p.status = "unavailable";
@@ -170,7 +195,7 @@ export async function processPrice(id: string) {
           if (offer) offer.priceCents = result.priceCents;
           else {
             i.priceCents = result.priceCents;
-            i.revision++;
+            bumpPriceRevision(s, i);
           }
         }
         for (const offer of i.purchaseOffers ?? [])
@@ -184,7 +209,8 @@ export async function processPrice(id: string) {
       j.status = accepted ? "complete" : "failed";
       if (!accepted) {
         j.outcome = "unverifiable";
-        j.error = "Product identity changed; previous prices retained.";
+        j.error =
+          "Stock and price could not be verified; previous prices retained.";
         j.diagnostics = [
           ...(j.diagnostics ?? []),
           { stage: "identity", reason: j.error },
@@ -195,6 +221,10 @@ export async function processPrice(id: string) {
       }
       delete j.leaseUntil;
       finishProductRuns(s, j);
+      for (const t of j.targets) {
+        const i = s.items.find((i) => i.id === t.id);
+        if (i && targetEligible(s, i, t)) finishStockRun(s, i, j.day);
+      }
     });
   } catch (error) {
     await transact((s) => {
@@ -214,6 +244,13 @@ export async function processPrice(id: string) {
       for (const t of j.targets) {
         const i = s.items.find((i) => i.id === t.id);
         if (i && targetEligible(s, i, t)) {
+          recordStock(
+            t.offerId ? i.shoppingOffers!.find((o) => o.id === t.offerId)! : i,
+            t.offerId
+              ? i.shoppingOffers!.find((o) => o.id === t.offerId)!.url
+              : i.url,
+            "unknown",
+          );
           const pricing = t.offerId
             ? i.shoppingOffers!.find((o) => o.id === t.offerId)!.pricing!
             : i.pricing!;
@@ -222,6 +259,10 @@ export async function processPrice(id: string) {
         }
       }
       finishProductRuns(s, j);
+      for (const t of j.targets) {
+        const i = s.items.find((i) => i.id === t.id);
+        if (i && targetEligible(s, i, t)) finishStockRun(s, i, j.day);
+      }
     });
   }
 }

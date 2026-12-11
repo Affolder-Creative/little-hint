@@ -134,7 +134,12 @@ export function reconcileShoppingOffers(item: Item, previous?: Item) {
       delete pricing.status;
       if (item.pricing) item.pricing.paused = true;
     }
-    return { ...input, label: input.label || shopLabel(input.url), pricing };
+    return {
+      ...input,
+      label: input.label || shopLabel(input.url),
+      pricing,
+      stock: before?.stock,
+    };
   });
   item.primaryOfferId =
     item.shoppingOffers.find((o) => o.id === item.primaryOfferId)?.id ??

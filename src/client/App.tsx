@@ -1,3 +1,5 @@
+import { StockControls, StockConfirmation } from "./Availability";
+import { availability } from "../shared/availability";
 import { MonetaryGift } from "./MonetaryGifts";
 import { advancePolicyEpoch } from "./api";
 import { ReceivedGifts, SharedGifts } from "./Giving";
@@ -1361,6 +1363,8 @@ function GiftDetail() {
     : (world.items.find((i) => i.id === id) ??
       productItems(world.items).find((i) => i.id === id));
   const modeReview = useGiftingModeReview(gift);
+  const [stockAcknowledged, setStockAcknowledged] = useState(false);
+  useEffect(() => setStockAcknowledged(false), [id]);
   const [quantity, setQuantity] = useState(1),
     [exchange, setExchange] = useState(
       new URLSearchParams(noteLocation.search).get("shopping") ?? "",
@@ -1521,6 +1525,7 @@ function GiftDetail() {
           <div className="gift-detail-pricing" hidden={!!gift.monetary}>
             <Price gift={gift} />
             <PriceControls gift={gift} />
+            <StockControls gift={gift} />
           </div>
           <p
             hidden={
@@ -1691,9 +1696,17 @@ function GiftDetail() {
                 context={spendingContext}
                 preview={{ itemId: gift.id, quantity }}
               />
+              <StockConfirmation
+                gift={gift}
+                checked={stockAcknowledged}
+                onChange={setStockAcknowledged}
+              />
               <div className="gift-primary-actions">
                 <Action
-                  disabled={modeReview.blocked}
+                  disabled={
+                    modeReview.blocked ||
+                    (availability(gift) === "unavailable" && !stockAcknowledged)
+                  }
                   onClick={async () => {
                     if (choices.length && !exchange)
                       throw new Error("Choose who this gift is for.");
@@ -1723,6 +1736,7 @@ function GiftDetail() {
                     }
                     await modeReview.run((expectedListMode) =>
                       mutate("reservations", {
+                        stockAcknowledged,
                         expectedListMode,
                         itemId: gift.id,
                         ordinary: exchange === "ordinary",
