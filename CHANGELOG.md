@@ -1,5 +1,24 @@
 # Changelog
 
+## [1.19.1](https://github.com/Affolder-Creative/little-hint/compare/v1.19.0...v1.19.1) (2026-12-14)
+
+
+### Dependencies
+
+* bump the runtime group with 10 updates ([#409](https://github.com/Affolder-Creative/little-hint/issues/409)) ([771cb2a](https://github.com/Affolder-Creative/little-hint/commit/771cb2a419a561dbbc3ab7f64f74790b239259a7))
+
+
+### Build and packaging
+
+* bump cloudflare/cloudflared from `55c7e3e` to `cfe9861` ([#406](https://github.com/Affolder-Creative/little-hint/issues/406)) ([1e19a50](https://github.com/Affolder-Creative/little-hint/commit/1e19a50f0f1710df3be734d6e93738935b4014b9))
+* bump node from `116b800` to `0b01959` ([#405](https://github.com/Affolder-Creative/little-hint/issues/405)) ([e7afada](https://github.com/Affolder-Creative/little-hint/commit/e7afada2b0b8a12eae4b87a0eaba672d3a393f58))
+* bump postgres from 18-alpine to 18-alpine ([#404](https://github.com/Affolder-Creative/little-hint/issues/404)) ([be3858f](https://github.com/Affolder-Creative/little-hint/commit/be3858f8e95eeaa3da86784bb31bead39bfb9893))
+
+
+### Automation
+
+* bump googleapis/release-please-action from 5.0.0 to 5.0.2 in the actions group ([#408](https://github.com/Affolder-Creative/little-hint/issues/408)) ([1a7d692](https://github.com/Affolder-Creative/little-hint/commit/1a7d692e79a56db3c069a09442dc318b84b977dd))
+
 ## [1.19.0](https://github.com/Affolder-Creative/little-hint/compare/v1.18.0...v1.19.0) (2026-12-11)
 
 
