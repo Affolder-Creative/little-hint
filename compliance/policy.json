@@ -42,6 +42,10 @@
       "node_modules/rolldown/LICENSE",
       "node_modules/rolldown/THIRD-PARTY-LICENSE"
     ],
+    "@rolldown/binding-*@1.4.0": [
+      "node_modules/rolldown/LICENSE",
+      "node_modules/rolldown/THIRD-PARTY-LICENSE"
+    ],
     "@rollup/rollup-*@4.64.10": ["node_modules/rollup/LICENSE.md"],
     "@img/sharp-libvips-*@1.3.4": [
       "compliance/licenses/LGPL-3.0.txt",
