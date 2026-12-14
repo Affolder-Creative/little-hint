@@ -10,12 +10,8 @@ COPY public ./public
 RUN npm run build && node scripts/runtime-dependencies.mjs
 
 FROM node:24-alpine@sha256:0b019592717d952c939500c73f855a8441f7b6d0b9ad4b4cdcaf086c7de477c4 AS runtime-files
-# Keep Node and the CA bundle pinned; apply exact Alpine security fixes until
-# an updated official base contains them. Source coverage checks these revisions.
-RUN apk add --no-cache \
-      busybox=1.37.0-r32 busybox-binsh=1.37.0-r32 ssl_client=1.37.0-r32 \
-      libcrypto3=3.5.10-r0 libssl3=3.5.10-r0 \
-    && test -s /etc/ssl/certs/ca-certificates.crt
+# The pinned base includes the BusyBox and OpenSSL security updates.
+RUN test -s /etc/ssl/certs/ca-certificates.crt
 WORKDIR /app
 ENV NODE_ENV=production PORT=3000 UPLOAD_DIR=/data/uploads
 COPY --from=build /app/.local/runtime-dependencies/package*.json ./
@@ -25,8 +21,8 @@ COPY compliance ./compliance
 COPY scripts/licenses.mjs ./scripts/licenses.mjs
 RUN node scripts/licenses.mjs /app/compliance-report \
     && cp /lib/apk/db/installed /app/compliance-report/apk-installed.txt \
-    && test "$(node --version)" = "v24.22.3" \
-    && cp compliance/licenses/node-v24.22.3.txt /app/compliance-report/node-notices.txt \
+    && test "$(node --version)" = "v24.24.0" \
+    && cp compliance/licenses/node-v24.24.0.txt /app/compliance-report/node-notices.txt \
     && rm -rf /usr/local/lib/node_modules /opt/yarn-* \
     && rm -f /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg
 COPY --from=build /app/dist ./dist

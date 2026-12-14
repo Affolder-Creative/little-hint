@@ -3790,22 +3790,21 @@
       ]
     },
     {
-      "file": "alpine-3.24.4-sources.tar.gz",
+      "file": "alpine-3.25.0-sources.tar.gz",
       "covers": [
-        "apk:alpine-baselayout-data@3.7.2-r1#60a7585bbab2fa0f762504eb617dbca90216e31f",
-        "apk:alpine-baselayout@3.7.2-r1#60a7585bbab2fa0f762504eb617dbca90216e31f",
-        "apk:apk-tools@3.0.9-r0#13685e8f2cf1c103cbba2fb9efcfcf19f4918df0",
-        "apk:busybox-binsh@1.37.0-r32#b52cea3aa8201f39769a614bd1a3d422eafc8a1c",
-        "apk:busybox@1.37.0-r32#b52cea3aa8201f39769a614bd1a3d422eafc8a1c",
-        "apk:ca-certificates-bundle@20261020-r0#e78f5987166c6ffbe23f6472e2e8f040298fe2da",
-        "apk:ca-certificates@20261020-r0#e78f5987166c6ffbe23f6472e2e8f040298fe2da",
-        "apk:libapk@3.0.9-r0#13685e8f2cf1c103cbba2fb9efcfcf19f4918df0",
-        "apk:libatomic@15.2.0-r5#423a8ad043d07f2c7546c8ec3e2b0384cda360ae",
-        "apk:libgcc@15.2.0-r5#423a8ad043d07f2c7546c8ec3e2b0384cda360ae",
-        "apk:libstdc++@15.2.0-r5#423a8ad043d07f2c7546c8ec3e2b0384cda360ae",
-        "apk:musl-utils@1.2.6-r3#8f79d39391b46d6dbf1800fb68b8212a21d5ee2e",
-        "apk:scanelf@1.3.9-r1#c61801eeacb3ffcd9c2025b09e402153bb93fb39",
-        "apk:ssl_client@1.37.0-r32#b52cea3aa8201f39769a614bd1a3d422eafc8a1c"
+        "apk:alpine-baselayout-data@3.8.0-r0#5b1304f9d08f9bd7f8780f7d0cf47f99518b6a65",
+        "apk:alpine-baselayout@3.8.0-r0#5b1304f9d08f9bd7f8780f7d0cf47f99518b6a65",
+        "apk:apk-tools@3.0.11-r0#2352a603e541c6c9f08c6099c8c101178779fb7d",
+        "apk:busybox-binsh@1.38.0-r9#670c4c332e98ff2e88db95867c088c82161d1cf5",
+        "apk:busybox@1.38.0-r9#670c4c332e98ff2e88db95867c088c82161d1cf5",
+        "apk:ca-certificates-bundle@20261020-r0#1c5642bff0a86736a8ae3a78f13977867add64ff",
+        "apk:libapk@3.0.11-r0#2352a603e541c6c9f08c6099c8c101178779fb7d",
+        "apk:libatomic@15.2.0-r9#21530a8b7b00b34c648a6b3744d461f32203a885",
+        "apk:libgcc@15.2.0-r9#21530a8b7b00b34c648a6b3744d461f32203a885",
+        "apk:libstdc++@15.2.0-r9#21530a8b7b00b34c648a6b3744d461f32203a885",
+        "apk:musl-utils@1.2.6-r7#68e3a21a1aa6cc7d2b493f6dcf2e3489d85bccac",
+        "apk:scanelf@1.3.11-r0#b52be3442ea62ff9338745ccac4792fd4c57ab46",
+        "apk:ssl_client@1.38.0-r9#670c4c332e98ff2e88db95867c088c82161d1cf5"
       ],
       "review": "Installed APK origin/version/commit matched to exact aports recipes for both architectures. Every external source and local patch/configuration verified against APKBUILD SHA-512 entries; all recipe files and build scripts retained.",
       "localFiles": [
@@ -3817,107 +3816,109 @@
       "inputs": [
         {
           "file": "alpine/alpine-baselayout/aports.tar.gz",
-          "url": "https://codeload.github.com/alpinelinux/aports/tar.gz/60a7585bbab2fa0f762504eb617dbca90216e31f",
-          "sha256": "46aa2ec001e215bb51d0fb72fdf9dc977a3add4c3820b8591e2c2b104bd62b9b",
-          "size": 13522677
+          "url": "https://codeload.github.com/alpinelinux/aports/tar.gz/5b1304f9d08f9bd7f8780f7d0cf47f99518b6a65",
+          "sha256": "9dad61fe52102f542ebe9402796416db2defc47ecbc8c0cab2c89fb01344585e",
+          "size": 14703476
         },
         {
           "file": "alpine/alpine-baselayout/protocols-6.4",
-          "url": "https://distfiles.alpinelinux.org/distfiles/v3.24/protocols-6.4",
+          "url": "https://distfiles.alpinelinux.org/distfiles/v3.25/protocols-6.4",
           "originalUrl": "https://salsa.debian.org/md/netbase/-/raw/v6.4/etc/protocols",
           "sha256": "4959498abbadaa1e50894a266f8d0d94500101cfe5b5f09dcad82e9d5bdfab46",
           "size": 3144
         },
         {
           "file": "alpine/alpine-baselayout/services-6.4",
-          "url": "https://distfiles.alpinelinux.org/distfiles/v3.24/services-6.4",
+          "url": "https://distfiles.alpinelinux.org/distfiles/v3.25/services-6.4",
           "originalUrl": "https://salsa.debian.org/md/netbase/-/raw/v6.4/etc/services",
           "sha256": "f6183055fd949f9c53d49ee620f85d0150123ea691d25ed1bba0c641b4ee2f48",
           "size": 12813
         },
         {
-          "file": "alpine/apk-tools/apk-tools-v3.0.9.tar.gz",
-          "url": "https://distfiles.alpinelinux.org/distfiles/v3.24/apk-tools-v3.0.9.tar.gz",
-          "originalUrl": "https://gitlab.alpinelinux.org/alpine/apk-tools/-/archive/v3.0.9/apk-tools-v3.0.9.tar.gz",
-          "sha256": "0063029a3eb228fd494b6804613ac53c30372a1a79ac83e23cefa78368767726",
-          "size": 392363
+          "file": "alpine/apk-tools/apk-tools-v3.0.11.tar.gz",
+          "url": "https://distfiles.alpinelinux.org/distfiles/v3.25/apk-tools-v3.0.11.tar.gz",
+          "originalUrl": "https://gitlab.alpinelinux.org/alpine/apk-tools/-/archive/v3.0.11/apk-tools-v3.0.11.tar.gz",
+          "sha256": "6098fed5888a392bf5337a728a78ce1707a28cf9ec2650f078e29f21e9bc926f",
+          "size": 406958
         },
         {
           "file": "alpine/apk-tools/aports.tar.gz",
-          "url": "https://codeload.github.com/alpinelinux/aports/tar.gz/13685e8f2cf1c103cbba2fb9efcfcf19f4918df0",
-          "sha256": "96de2037da7e9624bfbfbddb39b99e7ba66d77feddcd00d991c6abe614a73ed7",
-          "size": 14086482
+          "url": "https://codeload.github.com/alpinelinux/aports/tar.gz/2352a603e541c6c9f08c6099c8c101178779fb7d",
+          "sha256": "794e125f7d5908b313a5df98c191872286067379b2a8a3867f9a10097edd70d2",
+          "size": 14603987
         },
         {
           "file": "alpine/busybox/aports.tar.gz",
-          "url": "https://codeload.github.com/alpinelinux/aports/tar.gz/b52cea3aa8201f39769a614bd1a3d422eafc8a1c",
-          "sha256": "70b2d8f2bd6d88139c0b9e870a59f6d42b3f2dcbdfcb918f98eb87ac11decd73",
-          "size": 14194962
+          "url": "https://codeload.github.com/alpinelinux/aports/tar.gz/670c4c332e98ff2e88db95867c088c82161d1cf5",
+          "sha256": "186ad5af876e4d8fef166426451ac57b10750479147597ed80f7a52a42fad7ed",
+          "size": 14710762
         },
         {
-          "file": "alpine/busybox/busybox-1.37.0.tar.bz2",
-          "url": "https://distfiles.alpinelinux.org/distfiles/v3.24/busybox-1.37.0.tar.bz2",
-          "originalUrl": "https://busybox.net/downloads/busybox-1.37.0.tar.bz2",
-          "sha256": "3311dff32e746499f4df0d5df04d7eb396382d7e108bb9250e7b519b837043a4",
-          "size": 2565764
+          "file": "alpine/busybox/busybox-1.38.0.tar.bz2",
+          "url": "https://distfiles.alpinelinux.org/distfiles/v3.25/busybox-1.38.0.tar.bz2",
+          "originalUrl": "https://busybox.net/downloads/busybox-1.38.0.tar.bz2",
+          "sha256": "34f9ea6ff8636f2c9241153b9114eefa9e65674a45318ae1ef95bb5f31c53bb2",
+          "size": 2695723
         },
         {
           "file": "alpine/ca-certificates/aports.tar.gz",
-          "url": "https://codeload.github.com/alpinelinux/aports/tar.gz/e78f5987166c6ffbe23f6472e2e8f040298fe2da",
-          "sha256": "3bdee142c62e7659d013372b830936e76147f38b67c080515ce08e608ba60364",
-          "size": 14040024
+          "url": "https://codeload.github.com/alpinelinux/aports/tar.gz/1c5642bff0a86736a8ae3a78f13977867add64ff",
+          "sha256": "bbb33575a819e2077a68cf0f1be5469a9cc50a85aab454e0ddcb0373d45fd9c9",
+          "size": 14260209
         },
         {
           "file": "alpine/ca-certificates/ca-certificates-20261020.tar.bz2",
-          "url": "https://distfiles.alpinelinux.org/distfiles/v3.24/ca-certificates-20261020.tar.bz2",
+          "url": "https://distfiles.alpinelinux.org/distfiles/v3.25/ca-certificates-20261020.tar.bz2",
           "originalUrl": "https://gitlab.alpinelinux.org/alpine/ca-certificates/-/archive/20261020/ca-certificates-20261020.tar.bz2",
           "sha256": "1048bc7f50fa42a6621bc2f8816173f89a0c0098f26dff072bc8fe40af714400",
           "size": 230531
         },
         {
           "file": "alpine/gcc/aports.tar.gz",
-          "url": "https://codeload.github.com/alpinelinux/aports/tar.gz/423a8ad043d07f2c7546c8ec3e2b0384cda360ae",
-          "sha256": "e2f1c69afc7f9117488e7d8d2da2daf19ba251c1b9a71c29049b5297eb0eb10e",
-          "size": 13906997
+          "url": "https://codeload.github.com/alpinelinux/aports/tar.gz/21530a8b7b00b34c648a6b3744d461f32203a885",
+          "sha256": "86c70c946b87e72b250ed2acf92d29f096db18e12127cbf9eacd57ade757e25c",
+          "size": 14124769
         },
         {
           "file": "alpine/gcc/gcc-15.2.0.tar.xz",
-          "url": "https://distfiles.alpinelinux.org/distfiles/v3.24/gcc-15.2.0.tar.xz",
+          "url": "https://distfiles.alpinelinux.org/distfiles/v3.25/gcc-15.2.0.tar.xz",
           "originalUrl": "https://gcc.gnu.org/pub/gcc/releases/gcc-15.2.0/gcc-15.2.0.tar.xz",
           "sha256": "438fd996826b0c82485a29da03a72d71d6e3541a83ec702df4271f6fe025d24e",
           "size": 101056276
         },
         {
           "file": "alpine/musl/aports.tar.gz",
-          "url": "https://codeload.github.com/alpinelinux/aports/tar.gz/8f79d39391b46d6dbf1800fb68b8212a21d5ee2e",
-          "sha256": "ea30c7a4e842d60d44f71796bbd5ab84a2f9cc5c47f4da1558043fca9a9b79d4",
-          "size": 14072310
+          "url": "https://codeload.github.com/alpinelinux/aports/tar.gz/68e3a21a1aa6cc7d2b493f6dcf2e3489d85bccac",
+          "sha256": "adaca8cb5770a5619aa678c14c1cd4dfb841ef0c5ba7e7dd3167e0cad9b42158",
+          "size": 14707008
         },
         {
           "file": "alpine/musl/musl-1.2.6.tar.gz",
-          "url": "https://distfiles.alpinelinux.org/distfiles/v3.24/musl-1.2.6.tar.gz",
+          "url": "https://distfiles.alpinelinux.org/distfiles/v3.25/musl-1.2.6.tar.gz",
           "originalUrl": "https://musl.libc.org/releases/musl-1.2.6.tar.gz",
           "sha256": "d585fd3b613c66151fc3249e8ed44f77020cb5e6c1e635a616d3f9f82460512a",
           "size": 1082499
         },
         {
           "file": "alpine/pax-utils/aports.tar.gz",
-          "url": "https://codeload.github.com/alpinelinux/aports/tar.gz/c61801eeacb3ffcd9c2025b09e402153bb93fb39",
-          "sha256": "c647ff543eb871b7e3427af4fa4141044a037b2d9d1849682fc52c7c62cf3480",
-          "size": 13516764
+          "url": "https://codeload.github.com/alpinelinux/aports/tar.gz/b52be3442ea62ff9338745ccac4792fd4c57ab46",
+          "sha256": "cd7817f08562884b2ed8f2d1577b9073ccf57fcda274c03e068e4740e6a1d8eb",
+          "size": 14338856
         },
         {
-          "file": "alpine/pax-utils/pax-utils-1.3.9.tar.xz",
-          "url": "https://distfiles.alpinelinux.org/distfiles/v3.24/pax-utils-1.3.9.tar.xz",
-          "originalUrl": "https://dev.gentoo.org/~sam/distfiles/app-misc/pax-utils/pax-utils-1.3.9.tar.xz",
-          "sha256": "7409f246b3c59b3e2d459d2232a6f7374469637ae6cf616c115b8d5830cab840",
-          "size": 123560
+          "file": "alpine/pax-utils/pax-utils-1.3.11.tar.xz",
+          "url": "https://distfiles.alpinelinux.org/distfiles/v3.25/pax-utils-1.3.11.tar.xz",
+          "originalUrl": "https://distfiles.gentoo.org/pub/proj/toolchain/pax-utils/pax-utils-1.3.11.tar.xz",
+          "sha256": "0ca000bca244e22589e38f1db0daaeaf4cc8b2960381fc7cf673cc3296b8d6f5",
+          "size": 123608
         }
       ]
     },
     {
       "file": "web-push-4.0.0-sources.tar.gz",
-      "covers": ["npm:web-push@4.0.0"],
+      "covers": [
+        "npm:web-push@4.0.0"
+      ],
       "review": "Exact npm gitHead for web-push 4.0.0. Unmodified ESM JavaScript source, MPL-2.0 license, package manifest, CLI, tests and build instructions. Library stays external to the app bundle and retains its own license.",
       "localFiles": [
         {

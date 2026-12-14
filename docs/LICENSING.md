@@ -38,7 +38,7 @@ redistribution clearance.
 | Python brand tools                     | fonttools 4.69.1 under MIT, with external notices; uharfbuzz 0.57.0 under Apache 2.0          | Preserve the tool inventory and bundled notices. They are not installed in the app image.                                                                                                                                                                                                |
 | npm brand tools                        | Sharp and Playwright, separately locked                                                       | Audit without running asset generators or changing the original artwork archive.                                                                                                                                                                                                         |
 | Alpine runtime                         | Includes copyleft utilities and libraries as well as permissive components                    | Inventory exact packages and aports source revisions; supply required sources alongside image downloads.                                                                                                                                                                                 |
-| Node runtime                           | The pinned image supplies Node 24.22.3, including embedded third-party components             | Preserve Node's complete upstream LICENSE and the Docker entrypoint license. The build checks the Node version; base-image updates require matching notices. Unused package managers are removed before copying the final filesystem, so their bytes are absent from distributed layers. |
+| Node runtime                           | The pinned image supplies Node 24.24.0, including embedded third-party components             | Preserve Node's complete upstream LICENSE and the Docker entrypoint license. The build checks the Node version; base-image updates require matching notices. Unused package managers are removed before copying the final filesystem, so their bytes are absent from distributed layers. |
 | Optional backup sidecar                | The user controls Housewatch Digital; its public repository currently has no license file     | Separate upstream licensing task. It is not bundled into Little Hint's images or image archives.                                                                                                                                                                                         |
 | External providers                     | SMTP, Telegram, Textbelt, Twilio, OpenAI and scraping services are optional network integrations        | Operator credentials and provider terms are separate from distribution of this code; no service credentials are packaged.                                                                                                                                                                |
 
@@ -69,7 +69,7 @@ are recorded in `compliance/source-bundles.lock.json`.
 
 | Bundle                               | Reviewed materials                                                                                                                                                                                                                |
 | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `alpine-3.24.4-sources.tar.gz`       | Seven exact aports recipe revisions and their external inputs. All source downloads and local patches/configurations match the APKBUILD SHA-512 values. Includes both architectures' configuration and subpackage rules.          |
+| `alpine-3.25.0-sources.tar.gz`       | Seven exact aports recipe revisions and their external inputs. All source downloads and local patches/configurations match the APKBUILD SHA-512 values. Includes both architectures' configuration and subpackage rules.          |
 | `sharp-libvips-1.3.5-sources.tar.gz` | The release recipe, all 28 reported native library versions, four external patches, GLib's pinned GVDB source, and the complete original librsvg Cargo.lock crate set. Both musl platform recipes and inline edits are preserved. |
 | `lightningcss-1.33.0-sources.tar.gz` | The exact npm gitHead source tree, JavaScript wrappers, Rust toolchain/build workflows, Cargo.lock and all locked registry crates. The Git tag changed the toolchain after the npm revision, so the npm revision is used.         |
 
@@ -101,9 +101,8 @@ rehash cached inputs, assemble the bundles, and compare their complete bytes
 with the reviewed archive hashes. A missing input, hash mismatch, corrupt cache,
 changed runtime component, empty inventory, or changed bundle fails the job
 before publication. The base image digest pins the runtime Alpine packages, including its existing
-CA certificate bundle. The runtime applies version-pinned BusyBox and OpenSSL
-security updates from Alpine's signed package repositories; the source gate
-requires the exact updated BusyBox package versions and aports commit.
+CA certificate bundle, BusyBox 1.38.0-r9 and OpenSSL 3.5.10-r0. The source gate
+requires the exact BusyBox package versions and aports commit.
 
 To review a dependency or base-image update:
 
