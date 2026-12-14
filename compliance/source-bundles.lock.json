@@ -47,24 +47,23 @@
     ]
   },
   {
-    "file": "alpine-3.24.4-sources.tar.gz",
-    "sha256": "526748ac04b3d1a650cd93a7e70ece288aa461c06410e8d6ffd96fec9a57fc93",
-    "size": 202849418,
+    "file": "alpine-3.25.0-sources.tar.gz",
+    "sha256": "0ffc0f752b274caa7f683490b4da8cd68569d4486dda416702206e180f24d718",
+    "size": 207099338,
     "covers": [
-      "apk:alpine-baselayout-data@3.7.2-r1#60a7585bbab2fa0f762504eb617dbca90216e31f",
-      "apk:alpine-baselayout@3.7.2-r1#60a7585bbab2fa0f762504eb617dbca90216e31f",
-      "apk:apk-tools@3.0.9-r0#13685e8f2cf1c103cbba2fb9efcfcf19f4918df0",
-      "apk:busybox-binsh@1.37.0-r32#b52cea3aa8201f39769a614bd1a3d422eafc8a1c",
-      "apk:busybox@1.37.0-r32#b52cea3aa8201f39769a614bd1a3d422eafc8a1c",
-      "apk:ca-certificates-bundle@20261020-r0#e78f5987166c6ffbe23f6472e2e8f040298fe2da",
-      "apk:ca-certificates@20261020-r0#e78f5987166c6ffbe23f6472e2e8f040298fe2da",
-      "apk:libapk@3.0.9-r0#13685e8f2cf1c103cbba2fb9efcfcf19f4918df0",
-      "apk:libatomic@15.2.0-r5#423a8ad043d07f2c7546c8ec3e2b0384cda360ae",
-      "apk:libgcc@15.2.0-r5#423a8ad043d07f2c7546c8ec3e2b0384cda360ae",
-      "apk:libstdc++@15.2.0-r5#423a8ad043d07f2c7546c8ec3e2b0384cda360ae",
-      "apk:musl-utils@1.2.6-r3#8f79d39391b46d6dbf1800fb68b8212a21d5ee2e",
-      "apk:scanelf@1.3.9-r1#c61801eeacb3ffcd9c2025b09e402153bb93fb39",
-      "apk:ssl_client@1.37.0-r32#b52cea3aa8201f39769a614bd1a3d422eafc8a1c"
+      "apk:alpine-baselayout-data@3.8.0-r0#5b1304f9d08f9bd7f8780f7d0cf47f99518b6a65",
+      "apk:alpine-baselayout@3.8.0-r0#5b1304f9d08f9bd7f8780f7d0cf47f99518b6a65",
+      "apk:apk-tools@3.0.11-r0#2352a603e541c6c9f08c6099c8c101178779fb7d",
+      "apk:busybox-binsh@1.38.0-r9#670c4c332e98ff2e88db95867c088c82161d1cf5",
+      "apk:busybox@1.38.0-r9#670c4c332e98ff2e88db95867c088c82161d1cf5",
+      "apk:ca-certificates-bundle@20261020-r0#1c5642bff0a86736a8ae3a78f13977867add64ff",
+      "apk:libapk@3.0.11-r0#2352a603e541c6c9f08c6099c8c101178779fb7d",
+      "apk:libatomic@15.2.0-r9#21530a8b7b00b34c648a6b3744d461f32203a885",
+      "apk:libgcc@15.2.0-r9#21530a8b7b00b34c648a6b3744d461f32203a885",
+      "apk:libstdc++@15.2.0-r9#21530a8b7b00b34c648a6b3744d461f32203a885",
+      "apk:musl-utils@1.2.6-r7#68e3a21a1aa6cc7d2b493f6dcf2e3489d85bccac",
+      "apk:scanelf@1.3.11-r0#b52be3442ea62ff9338745ccac4792fd4c57ab46",
+      "apk:ssl_client@1.38.0-r9#670c4c332e98ff2e88db95867c088c82161d1cf5"
     ]
   },
   {
