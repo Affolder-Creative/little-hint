@@ -1,4 +1,4 @@
-FROM node:24-alpine@sha256:0b019592717d952c939500c73f855a8441f7b6d0b9ad4b4cdcaf086c7de477c4 AS build
+FROM node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
@@ -9,7 +9,7 @@ COPY compliance ./compliance
 COPY public ./public
 RUN npm run build && node scripts/runtime-dependencies.mjs
 
-FROM node:24-alpine@sha256:0b019592717d952c939500c73f855a8441f7b6d0b9ad4b4cdcaf086c7de477c4 AS runtime-files
+FROM node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS runtime-files
 # The pinned base includes the BusyBox and OpenSSL security updates.
 RUN test -s /etc/ssl/certs/ca-certificates.crt
 WORKDIR /app
