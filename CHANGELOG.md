@@ -1,5 +1,25 @@
 # Changelog
 
+## [1.19.2](https://github.com/Affolder-Creative/little-hint/compare/v1.19.1...v1.19.2) (2026-12-23)
+
+
+### Dependencies
+
+* bump the runtime group with 8 updates ([#416](https://github.com/Affolder-Creative/little-hint/issues/416)) ([49e5728](https://github.com/Affolder-Creative/little-hint/commit/49e57282c9772ea0386c5551e901f5146273148c))
+* update development tools and Rolldown notices ([#417](https://github.com/Affolder-Creative/little-hint/issues/417)) ([e145f61](https://github.com/Affolder-Creative/little-hint/commit/e145f61784e797968397f9a45c286d10d33a3b5f))
+
+
+### Build and packaging
+
+* bump axllent/mailpit from v1.34.1 to v1.35.1 ([#413](https://github.com/Affolder-Creative/little-hint/issues/413)) ([34465d8](https://github.com/Affolder-Creative/little-hint/commit/34465d84874747f65e13c191a11dadef8f22fe10))
+* bump cloudflare/cloudflared from `cfe9861` to `1984c69` ([#412](https://github.com/Affolder-Creative/little-hint/issues/412)) ([8b7720b](https://github.com/Affolder-Creative/little-hint/commit/8b7720b4a08395433d1d8add41b81911d4e0cd0f))
+* update Node image, patch BusyBox and secure HTML parsing ([#414](https://github.com/Affolder-Creative/little-hint/issues/414)) ([370fecf](https://github.com/Affolder-Creative/little-hint/commit/370fecf088b528780c4b95ba98cb619b5d3dbe82))
+
+
+### Automation
+
+* bump googleapis/release-please-action from 5.0.2 to 5.0.3 in the actions group ([#415](https://github.com/Affolder-Creative/little-hint/issues/415)) ([7c0e507](https://github.com/Affolder-Creative/little-hint/commit/7c0e507918e53438d25d20be0cefbe0926fcbf45))
+
 ## [1.19.1](https://github.com/Affolder-Creative/little-hint/compare/v1.19.0...v1.19.1) (2026-12-14)
 
 
