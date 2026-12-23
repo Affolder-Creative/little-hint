@@ -1,6 +1,7 @@
 FROM node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
+COPY scripts/cheerio-compat.mjs ./scripts/
 RUN npm ci
 COPY tsconfig.json vite.config.ts index.html ./
 COPY src ./src
@@ -16,6 +17,7 @@ RUN test -s /etc/ssl/certs/ca-certificates.crt
 WORKDIR /app
 ENV NODE_ENV=production PORT=3000 UPLOAD_DIR=/data/uploads
 COPY --from=build /app/.local/runtime-dependencies/package*.json ./
+COPY scripts/cheerio-compat.mjs ./scripts/
 RUN npm ci --omit=dev && npm cache clean --force
 COPY LICENSE ./LICENSE
 COPY compliance ./compliance
