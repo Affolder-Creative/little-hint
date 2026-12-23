@@ -26,9 +26,10 @@ its musl-utils subpackage carries additional copyleft code even though the
 primary libc is MIT. Alpine's distfiles mirror copies were verified against the
 original recipe hashes; MANIFEST.json also preserves the original source URLs.
 
-The Node 24.24.0 container base pins Alpine 3.25.0 by digest. It includes
-ca-certificates-bundle 20261020-r0, musl 1.2.6-r7, BusyBox 1.38.0-r9 and
-OpenSSL 3.5.10-r0. No additional APK installation is required. All 153 source,
-patch and configuration inputs match the seven recipes' SHA-512 checksums.
+The Node 24.24.0 container base pins Alpine 3.25.1 by digest. It includes
+ca-certificates-bundle 20261020-r0, musl 1.2.6-r7, apk-tools 3.0.12-r0 and
+OpenSSL 3.5.10-r0. The runtime upgrades busybox, busybox-binsh and ssl_client
+to 1.38.0-r13. All 157 source, patch and configuration inputs match the seven
+recipes' SHA-512 checksums.
 A changed installed package version or aports commit requires a fresh review.
 The release gate checks both identifiers for each covered package.

@@ -1,6 +1,7 @@
-FROM node:24-alpine@sha256:0b019592717d952c939500c73f855a8441f7b6d0b9ad4b4cdcaf086c7de477c4 AS build
+FROM node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
+COPY scripts/cheerio-compat.mjs ./scripts/
 RUN npm ci
 COPY tsconfig.json vite.config.ts index.html ./
 COPY src ./src
@@ -9,12 +10,14 @@ COPY compliance ./compliance
 COPY public ./public
 RUN npm run build && node scripts/runtime-dependencies.mjs
 
-FROM node:24-alpine@sha256:0b019592717d952c939500c73f855a8441f7b6d0b9ad4b4cdcaf086c7de477c4 AS runtime-files
-# The pinned base includes the BusyBox and OpenSSL security updates.
+FROM node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS runtime-files
+# Keep these packages aligned with the reviewed Alpine source bundle.
+RUN apk add --no-cache --upgrade busybox=1.38.0-r13 busybox-binsh=1.38.0-r13 ssl_client=1.38.0-r13
 RUN test -s /etc/ssl/certs/ca-certificates.crt
 WORKDIR /app
 ENV NODE_ENV=production PORT=3000 UPLOAD_DIR=/data/uploads
 COPY --from=build /app/.local/runtime-dependencies/package*.json ./
+COPY scripts/cheerio-compat.mjs ./scripts/
 RUN npm ci --omit=dev && npm cache clean --force
 COPY LICENSE ./LICENSE
 COPY compliance ./compliance
