@@ -69,7 +69,7 @@ are recorded in `compliance/source-bundles.lock.json`.
 
 | Bundle                               | Reviewed materials                                                                                                                                                                                                                |
 | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `alpine-3.25.0-sources.tar.gz`       | Seven exact aports recipe revisions and their external inputs. All source downloads and local patches/configurations match the APKBUILD SHA-512 values. Includes both architectures' configuration and subpackage rules.          |
+| `alpine-3.25.1-sources.tar.gz`       | Seven exact aports recipe revisions and their external inputs. All source downloads and local patches/configurations match the APKBUILD SHA-512 values. Includes both architectures' configuration and subpackage rules.          |
 | `sharp-libvips-1.3.5-sources.tar.gz` | The release recipe, all 28 reported native library versions, four external patches, GLib's pinned GVDB source, and the complete original librsvg Cargo.lock crate set. Both musl platform recipes and inline edits are preserved. |
 | `lightningcss-1.33.0-sources.tar.gz` | The exact npm gitHead source tree, JavaScript wrappers, Rust toolchain/build workflows, Cargo.lock and all locked registry crates. The Git tag changed the toolchain after the npm revision, so the npm revision is used.         |
 
@@ -100,9 +100,10 @@ CI and release jobs inspect the actual built image, fetch or reuse sources,
 rehash cached inputs, assemble the bundles, and compare their complete bytes
 with the reviewed archive hashes. A missing input, hash mismatch, corrupt cache,
 changed runtime component, empty inventory, or changed bundle fails the job
-before publication. The base image digest pins the runtime Alpine packages, including its existing
-CA certificate bundle, BusyBox 1.38.0-r9 and OpenSSL 3.5.10-r0. The source gate
-requires the exact BusyBox package versions and aports commit.
+before publication. The base image pins Alpine 3.25.1, including its CA certificate
+bundle and OpenSSL 3.5.10-r0. The runtime upgrades BusyBox and its subpackages
+to 1.38.0-r13. The source gate requires the exact package versions and aports
+commits.
 
 To review a dependency or base-image update:
 

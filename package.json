@@ -40,7 +40,8 @@
     "test:images:browser": "npm run build && node tests/image-store.browser.mjs && node --import tsx tests/image-ui.browser.mjs && node --import tsx tests/item-photos.browser.mjs",
     "test:spending:browser": "node --import tsx scripts/check-spending-ui.ts",
     "test:upgrade": "node scripts/upgrade-check.mjs",
-    "test:acceptance:ui": "node scripts/acceptance-ui.mjs"
+    "test:acceptance:ui": "node scripts/acceptance-ui.mjs",
+    "postinstall": "node scripts/cheerio-compat.mjs"
   },
   "dependencies": {
     "@better-auth/passkey": "^1.7.30",
@@ -94,6 +95,8 @@
     "css-what": "8.1.0",
     "@fastify/static": {
       "glob": "^14.0.3"
-    }
+    },
+    "parse5": "8.1.1",
+    "domutils": "4.1.2"
   }
 }
