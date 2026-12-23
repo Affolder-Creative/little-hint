@@ -10,7 +10,8 @@ COPY public ./public
 RUN npm run build && node scripts/runtime-dependencies.mjs
 
 FROM node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS runtime-files
-# The pinned base includes the BusyBox and OpenSSL security updates.
+# Keep these packages aligned with the reviewed Alpine source bundle.
+RUN apk add --no-cache --upgrade busybox=1.38.0-r13 busybox-binsh=1.38.0-r13 ssl_client=1.38.0-r13
 RUN test -s /etc/ssl/certs/ca-certificates.crt
 WORKDIR /app
 ENV NODE_ENV=production PORT=3000 UPLOAD_DIR=/data/uploads
