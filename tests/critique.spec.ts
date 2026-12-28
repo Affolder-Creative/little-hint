@@ -6257,13 +6257,14 @@ test("event dates, linked calendar icons and archive guidance retain their conte
   const { state, actor } = await preview(page);
   const person = state.people.find((p) => p.userId === actor.id)!;
   const group = state.groups.find((g) => g.ownerId === actor.id)!;
+  const year = new Date().getUTCFullYear() + 1;
   const result = command(state, actor, "group-events.create", {
     groupId: group.id,
     name: "Dated celebration",
     participantIds: [person.id],
     mode: "surprise",
-    eventDate: "2026-12-25",
-    revealAfter: "2026-12-26",
+    eventDate: `${year}-12-25`,
+    revealAfter: `${year}-12-26`,
     timeZone: "America/Indianapolis",
   }) as { id: string };
   const list = state.lists.find((l) => l.groupEventId === result.id)!;
@@ -6284,11 +6285,11 @@ test("event dates, linked calendar icons and archive guidance retain their conte
     .click();
   await expect(page).toHaveURL(new RegExp(`/events/${result.id}`));
   await expect(
-    page.getByText("December 25, 2026", { exact: true }),
+    page.getByText(`December 25, ${year}`, { exact: true }),
   ).toBeVisible();
   await page.goto(`/lists/${list.id}`);
   await expect(
-    page.getByText("December 25, 2026", { exact: true }),
+    page.getByText(`December 25, ${year}`, { exact: true }),
   ).toBeVisible();
   await page.locator(".privacy-trigger").click();
   await expect(
