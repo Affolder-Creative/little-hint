@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.19.3](https://github.com/Affolder-Creative/little-hint/compare/v1.19.2...v1.19.3) (2026-12-28)
+
+
+### Dependencies
+
+* bump nodemailer from 10.6.7 to 11.2.1 ([#423](https://github.com/Affolder-Creative/little-hint/issues/423)) ([19275a5](https://github.com/Affolder-Creative/little-hint/commit/19275a529516192f2a73a6cf0f07fc39e6e5709a))
+* bump playwright from 1.66.0 to 1.66.1 in /brand/little-hint-final/source in the brand-tools group ([#419](https://github.com/Affolder-Creative/little-hint/issues/419)) ([0b2e4b6](https://github.com/Affolder-Creative/little-hint/commit/0b2e4b63e4607363dad7d9cb56c0bd3f74f3a0eb))
+* bump the development group with 2 updates ([#422](https://github.com/Affolder-Creative/little-hint/issues/422)) ([5c0ddc4](https://github.com/Affolder-Creative/little-hint/commit/5c0ddc4d1d108464478f83bbea9ce93a9e373b57))
+* bump the runtime group with 8 updates ([#421](https://github.com/Affolder-Creative/little-hint/issues/421)) ([9f88d15](https://github.com/Affolder-Creative/little-hint/commit/9f88d159f020490b62034a15d57fd26f91b500ab))
+
+
+### Automation
+
+* bump googleapis/release-please-action from 5.0.3 to 5.0.4 in the actions group ([#420](https://github.com/Affolder-Creative/little-hint/issues/420)) ([3d8f4a1](https://github.com/Affolder-Creative/little-hint/commit/3d8f4a1d416f5bd72ce4989080af65e3f91ae4af))
+
 ## [1.19.2](https://github.com/Affolder-Creative/little-hint/compare/v1.19.1...v1.19.2) (2026-12-23)
 
 
